@@ -23,6 +23,7 @@ export interface Ruleset {
   leftoverRiichiSticks: 'firstPlace' | 'lost';
   kazoe: 'yonbaiman' | 'yakuman' | 'sanbaiman'; // what 13+ counted han scores as
   placementTies: 'splitUma' | 'seatOrder';
+  doubleWindPairFu: 2 | 4;       // pair that is both seat and round wind
   riichiMinWallTiles: number;    // live-wall tiles that must remain to declare riichi
   riichiCost: number;
   honbaRon: number;              // per honba, paid on ron (tsumo: a third from each payer)
@@ -51,6 +52,7 @@ export const WRC: Ruleset = {
   leftoverRiichiSticks: 'lost',   // 10.2
   kazoe: 'yonbaiman',             // 2: 13 han and greater scores yonbaiman
   placementTies: 'splitUma',      // 10.3
+  doubleWindPairFu: 2,            // 11.3
   riichiMinWallTiles: 1,          // 2025 change: riichi allowed with fewer than four tiles left
   riichiCost: 1000, honbaRon: 300, notenPenaltyTotal: 3000,
 };
@@ -62,7 +64,7 @@ export const CLASSIC: Ruleset = {
   endOnBust: true, redFives: { m: 1, p: 1, s: 1 }, kanDoraTiming: 'afterDiscard',
   multipleRon: 'multiple', abortiveDraws: true, nagashiMangan: true, kiriageMangan: false,
   doubleYakuman: true, renhou: 'off', agariYame: true, leftoverRiichiSticks: 'firstPlace',
-  kazoe: 'yakuman', placementTies: 'seatOrder', riichiMinWallTiles: 4,
+  kazoe: 'yakuman', placementTies: 'seatOrder', riichiMinWallTiles: 4, doubleWindPairFu: 4,
 };
 
 export function validateRuleset(r: Ruleset): string[] {
