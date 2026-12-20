@@ -24,5 +24,8 @@
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "idb-keyval": "^6.3.0"
+  }
 }
