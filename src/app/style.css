@@ -22,3 +22,7 @@ canvas { display: block; }
 .panel .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .rotate { position: fixed; inset: 0; display: none; z-index: 50; background: #1F5A47; align-items: center; justify-content: center; text-align: center; font-size: 20px; padding: 24px; }
 @media (orientation: portrait) { .rotate { display: flex; } }
+.card { max-width: min(86vw, 380px); }
+.card .names { font-size: 15px; color: #1F5A47; font-weight: 600; }
+.card .kanji { font-size: 22px; color: #1E2A44; }
+.card p { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }

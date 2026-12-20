@@ -29,7 +29,6 @@ export class GameController {
     this.layout = computeTableLayout(window.innerWidth, window.innerHeight);
     hud.layout(this.layout);
     gate.onChange(() => this.redraw());
-    renderer.onTap(t => gate.tap(t));
   }
 
   stop() { this.stopped = true; }
