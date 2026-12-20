@@ -1,0 +1,47 @@
+import type { Meld } from './agari';
+import type { Ruleset } from './rules';
+import type { Seat, Tile, TileKind } from './tiles';
+import type { Awaiting, DiscardEntry, RoundResult, RoundState } from './round';
+
+export interface PublicPlayer {
+  melds: Meld[];
+  discards: DiscardEntry[];
+  riichi: 'none' | 'riichi' | 'double';
+  handCount: number;
+}
+
+/** Exactly what one seat may see. Computer players decide from this alone. */
+export interface PlayerView {
+  seat: Seat;
+  rules: Ruleset;
+  hand: Tile[];
+  justDrew: Tile | null;
+  forbidden: TileKind[];
+  players: PublicPlayer[];
+  scores: number[];
+  dealer: Seat; roundWind: TileKind; roundNumber: number; honba: number; riichiSticks: number;
+  doraIndicators: Tile[];
+  liveCount: number;
+  dice: [number, number]; breakSide: Seat; breakStack: number;
+  tileSet: 'A' | 'B';
+  awaiting: Awaiting;
+  claimTile: Tile | null;
+  result?: RoundResult;
+}
+
+export function viewFor(s: RoundState, seat: Seat): PlayerView {
+  const me = s.players[seat];
+  const revealHands = !!s.result; // after the hand ends, results carry winning hands already
+  return {
+    seat, rules: s.rules,
+    hand: me.hand.map(t => ({ ...t })), justDrew: me.justDrew ? { ...me.justDrew } : null, forbidden: me.forbidden.slice(),
+    players: s.players.map(p => ({ melds: structuredClone(p.melds), discards: structuredClone(p.discards), riichi: p.riichi, handCount: p.hand.length })),
+    scores: s.scores.slice(), dealer: s.dealer, roundWind: s.roundWind, roundNumber: s.roundNumber,
+    honba: s.honba, riichiSticks: s.riichiSticks,
+    doraIndicators: s.wall.doraIndicators.map(t => ({ ...t })), liveCount: s.wall.live.length,
+    dice: s.wall.dice, breakSide: s.wall.breakSide, breakStack: s.wall.breakStack, tileSet: s.tileSet,
+    awaiting: s.awaiting.kind === 'claims' ? { ...s.awaiting, discard: { ...s.awaiting.discard } } : { ...s.awaiting },
+    claimTile: s.awaiting.kind === 'claims' ? { ...s.awaiting.discard } : null,
+    result: revealHands ? structuredClone(s.result) : undefined,
+  };
+}
