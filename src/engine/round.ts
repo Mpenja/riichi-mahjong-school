@@ -192,16 +192,16 @@ export function legalActions(s: RoundState, seat: Seat): Action[] {
     }
   } else {
     const riichiOk = canRiichi({ closed, shanten: shanten(kindsOf(p.hand), p.melds.length), points: s.scores[seat], liveWallRemaining: s.wall.live.length, rules: s.rules }).ok;
-    const seen = new Set<string>();
+    const riichiByKind = new Map<number, boolean>();
     for (const t of p.hand) {
       if (p.forbidden.includes(t.kind)) continue;
-      const key = `${t.kind}${t.red ? 'r' : ''}${p.justDrew && t.id === p.justDrew.id ? 'd' : ''}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
       out.push({ type: 'discard', tileId: t.id });
       if (riichiOk) {
-        const rest = kindsOf(p.hand.filter(x => x.id !== t.id));
-        if (waits(rest, p.melds.length).length > 0) out.push({ type: 'discard', tileId: t.id, riichi: true });
+        if (!riichiByKind.has(t.kind)) {
+          const rest = kindsOf(p.hand.filter(x => x.id !== t.id));
+          riichiByKind.set(t.kind, waits(rest, p.melds.length).length > 0);
+        }
+        if (riichiByKind.get(t.kind)) out.push({ type: 'discard', tileId: t.id, riichi: true });
       }
     }
     if (p.justDrew && kanAllowedNow(s)) {

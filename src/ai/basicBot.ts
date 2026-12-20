@@ -26,9 +26,13 @@ function evaluateDiscards(view: PlayerView, legal: Action[], p: Personality): Ca
   const meldCount = view.players[view.seat].melds.length;
   const visible = visibleCounts(view);
   const out: Candidate[] = [];
+  const seen = new Set<string>();
   for (const a of legal) {
     if (a.type !== 'discard') continue;
     const tile = view.hand.find(t => t.id === a.tileId)!;
+    const key = `${tile.kind}${tile.red ? 'r' : ''}${a.riichi ? 'R' : ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
     const rest = view.hand.filter(t => t.id !== tile.id).map(t => t.kind);
     const sh = shanten(rest, meldCount);
     out.push({ tile, action: a, shanten: sh, accept: -1, danger: tileDanger(view, tile.kind), value: valueBias(view, tile.kind, p) });
