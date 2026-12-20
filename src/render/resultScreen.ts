@@ -1,0 +1,52 @@
+import type { RoundResult } from '../engine/round';
+import { GLOSSARY } from '../explain/glossary';
+import type { TermId } from '../explain/terms';
+import { svgDataUri, tileFaceSvg } from './tileArt';
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+const LIMIT_TERM: Record<string, TermId> = { mangan: 'mangan', haneman: 'haneman', baiman: 'baiman', sanbaiman: 'sanbaiman', yonbaiman: 'yonbaiman', yakuman: 'yakuman' };
+const ABORT: Record<string, string> = { kyuushu: '九種九牌 Nine different terminals and honors', suufon: '四風連打 Four of the same wind', suucha_riichi: '四家立直 Four riichi', suukaikan: '四開槓 Four kans', sanchahou: '三家和 Triple ron' };
+
+function line(termId: TermId, value: string): string {
+  const t = GLOSSARY[termId];
+  return `<button class="yaku-line" data-term="${termId}"><span class="kanji">${esc(t.kanji)}</span> <span>${esc(t.romaji)} · ${esc(t.english)}</span><span class="val">${esc(value)}</span></button>`;
+}
+const tiles = (kinds: { kind: number; red: boolean }[]) => `<div class="mini-hand">${kinds.map(t => `<img alt="" src="${svgDataUri(tileFaceSvg(t.kind, t.red))}">`).join('')}</div>`;
+
+/** Shows how a hand ended. Every yaku line can be tapped for its explanation. Resolves on "Next hand". */
+export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand'): Promise<void> {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay result';
+  let html = '';
+  if (result.type === 'win') {
+    for (const w of result.wins) {
+      const s = w.score;
+      const how = w.from === null ? `${line('tsumo', '')}` : `<div class="how">Ron on ${esc(names[w.from])}'s discard</div>`;
+      html += `<h2>${esc(names[w.seat])} wins!</h2>${how}${tiles(w.hand)}<div class="lines">`;
+      html += s.yaku.map(y => line(y.id, y.yakuman ? (y.yakuman > 1 ? 'Double yakuman' : 'Yakuman') : `${y.han} han`)).join('');
+      if (s.dora) html += line('dora', `${s.dora} han`);
+      if (s.ura) html += line('ura_dora', `${s.ura} han`);
+      if (s.red) html += `<div class="yaku-line"><span class="kanji">赤</span> <span>Aka · Red fives</span><span class="val">${s.red} han</span></div>`;
+      html += `</div><div class="total">${s.yakumanCount ? '' : `${s.han} han ${s.fu} fu`}${s.limit ? ` · ${line(LIMIT_TERM[s.limit], '')}` : ''}</div>`;
+    }
+  } else if (result.type === 'exhaustive') {
+    html += `<h2>流局 Ryūkyoku · The wall ran out</h2><p>${result.tenpai.length ? `Ready (tenpai): ${result.tenpai.map(s => esc(names[s])).join(', ')}` : 'Nobody was ready.'}</p>`;
+    if (result.nagashi.length) html += `<p>流し満貫 Nagashi mangan: ${result.nagashi.map(s => esc(names[s])).join(', ')}</p>`;
+  } else if (result.type === 'abortive') {
+    html += `<h2>途中流局 Abortive draw</h2><p>${esc(ABORT[result.reason])}</p>`;
+  } else {
+    html += `<h2>${esc(names[result.seat])} flipped the table!</h2><p>That cost 8,000 points. The hand is dealt again.</p>`;
+  }
+  const pays = 'payments' in result ? result.payments : [];
+  const delta = [0, 0, 0, 0];
+  pays.forEach(p => { if (p.from !== -1) delta[p.from] -= p.amount; delta[p.to] += p.amount; });
+  html += `<table class="scores">${names.map((n, i) => `<tr><td>${esc(n)}</td><td>${scoresAfter[i].toLocaleString()}</td><td class="${delta[i] > 0 ? 'up' : delta[i] < 0 ? 'down' : ''}">${delta[i] ? (delta[i] > 0 ? '+' : '') + delta[i].toLocaleString() : ''}</td></tr>`).join('')}</table>`;
+  wrap.innerHTML = `<div class="panel">${html}<div class="row"><button class="btn next">${esc(buttonLabel)}</button></div></div>`;
+  wrap.querySelectorAll<HTMLButtonElement>('button[data-term]').forEach(b => b.addEventListener('click', () => onTerm(b.dataset.term as TermId)));
+  document.body.append(wrap);
+  return new Promise(res => {
+    const btn = wrap.querySelector('.next') as HTMLButtonElement;
+    btn.focus();
+    btn.addEventListener('click', () => { wrap.remove(); res(); });
+  });
+}

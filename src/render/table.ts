@@ -22,6 +22,8 @@ export class TableRenderer {
   wallsVisible = true;
   handsVisible = true;
   deadSlid = true;
+  doraShown = true;
+  handsShown = 14;
 
   constructor(readonly app: Application, readonly tex: TextureBank) {
     app.stage.addChild(this.root);
@@ -51,11 +53,12 @@ export class TableRenderer {
 
     // walls
     if (this.wallsVisible) {
-      for (const st of wallStacks(view, L, this.deadSlid)) {
+      const undealt = this.handsShown >= 14 ? 0 : 4 * (13 - Math.min(13, this.handsShown)) + 1;
+      for (const st of wallStacks({ ...view, liveCount: view.liveCount + undealt }, L, this.deadSlid)) {
         if (st.tiles === 0) continue;
         const g = new Graphics().roundRect(st.rect.x + 0.5, st.rect.y + 0.5, st.rect.w - 1, st.rect.h - 1, 2).fill(st.tiles === 2 ? colorOf(view.tileSet === 'A' ? backs.A : backs.B) : 0xd9d2bf);
         this.root.addChild(g);
-        if (st.doraIndex !== null && this.deadSlid) {
+        if (st.doraIndex !== null && this.doraShown) {
           const ind = view.doraIndicators[st.doraIndex];
           const horizontal = st.seat === 0 || st.seat === 2;
           const size = L.pondTile;
@@ -89,7 +92,7 @@ export class TableRenderer {
       view.players.forEach((p, seat) => {
         if (seat === 0) return;
         const o = L.opponents[seat - 1];
-        const n = p.handCount;
+        const n = Math.min(p.handCount, this.handsShown);
         for (let i = 0; i < n; i++) {
           const r: Rect = seat === 2 ? { x: o.x + i * L.oppTile.w, y: o.y, w: L.oppTile.w, h: L.oppTile.h }
             : { x: o.x, y: o.y + i * L.oppTile.w, w: L.oppTile.h, h: L.oppTile.w };
@@ -118,6 +121,7 @@ export class TableRenderer {
       const targets = computeHitTargets(view, L).filter(t => t.target.kind === 'handTile');
       const order = handOrder(view);
       order.forEach((t, i) => {
+        if (i >= this.handsShown) return;
         const r = targets[i].rect;
         const lift = this.highlight.has(t.id) ? -L.handTile.h * 0.12 : 0;
         const sp = this.sprite(this.tex.face(t.kind, t.red), { ...r, y: r.y + lift });
