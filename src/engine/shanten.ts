@@ -2,34 +2,53 @@ import { toCounts, type TileKind } from './tiles';
 
 const ORPHANS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
 
-function standardShanten(c: number[], need: number): number {
-  let best = 8;
+type Combo = [number, number, number]; // [sets, partial sets, pair 0/1]
+const suitCache = new Map<number, Combo[]>();
+
+function suitCombos(c: number[], off: number, honor: boolean): Combo[] {
+  let key = honor ? 1 : 0;
+  const n = honor ? 7 : 9;
+  for (let i = 0; i < n; i++) key = key * 5 + c[off + i];
+  const hit = suitCache.get(key);
+  if (hit) return hit;
+  const local = c.slice(off, off + n);
+  const found = new Map<string, Combo>();
   const dfs = (i: number, m: number, t: number, p: number) => {
-    while (i < 34 && c[i] === 0) i++;
-    if (i >= 34) {
-      const tt = Math.min(t, need - m);
-      const s = 2 * need - 2 * m - tt - p;
-      if (s < best) best = s;
-      return;
+    while (i < n && local[i] === 0) i++;
+    if (i >= n) { found.set(`${m},${t},${p}`, [m, t, p]); return; }
+    if (local[i] >= 3) { local[i] -= 3; dfs(i, m + 1, t, p); local[i] += 3; }
+    if (!honor && i <= 6 && local[i + 1] && local[i + 2]) { local[i]--; local[i + 1]--; local[i + 2]--; dfs(i, m + 1, t, p); local[i]++; local[i + 1]++; local[i + 2]++; }
+    if (local[i] >= 2) {
+      local[i] -= 2;
+      if (p === 0) dfs(i, m, t, 1);
+      dfs(i, m, t + 1, p);
+      local[i] += 2;
     }
-    // triplet
-    if (c[i] >= 3) { c[i] -= 3; dfs(i, m + 1, t, p); c[i] += 3; }
-    // run
-    if (i < 27 && i % 9 <= 6 && c[i + 1] && c[i + 2]) {
-      c[i]--; c[i + 1]--; c[i + 2]--; dfs(i, m + 1, t, p); c[i]++; c[i + 1]++; c[i + 2]++;
-    }
-    // pair (as the head)
-    if (p === 0 && c[i] >= 2) { c[i] -= 2; dfs(i, m, t, 1); c[i] += 2; }
-    // partial sets
-    if (m + t < need) {
-      if (c[i] >= 2) { c[i] -= 2; dfs(i, m, t + 1, p); c[i] += 2; }
-      if (i < 27 && i % 9 <= 7 && c[i + 1]) { c[i]--; c[i + 1]--; dfs(i, m, t + 1, p); c[i]++; c[i + 1]++; }
-      if (i < 27 && i % 9 <= 6 && c[i + 2]) { c[i]--; c[i + 2]--; dfs(i, m, t + 1, p); c[i]++; c[i + 2]++; }
-    }
-    // leave as a floating tile
-    const save = c[i]; c[i] = 0; dfs(i + 1, m, t, p); c[i] = save;
+    if (!honor && i <= 7 && local[i + 1]) { local[i]--; local[i + 1]--; dfs(i, m, t + 1, p); local[i]++; local[i + 1]++; }
+    if (!honor && i <= 6 && local[i + 2]) { local[i]--; local[i + 2]--; dfs(i, m, t + 1, p); local[i]++; local[i + 2]++; }
+    const save = local[i]; local[i] = 0; dfs(i + 1, m, t, p); local[i] = save;
   };
   dfs(0, 0, 0, 0);
+  // keep Pareto-maximal combos only
+  const all = [...found.values()];
+  const keep = all.filter(x => !all.some(y => y !== x && y[0] >= x[0] && y[1] >= x[1] && y[2] >= x[2] && (y[0] > x[0] || y[1] > x[1] || y[2] > x[2])));
+  if (suitCache.size > 500000) suitCache.clear();
+  suitCache.set(key, keep);
+  return keep;
+}
+
+function standardShanten(c: number[], need: number): number {
+  const groups = [suitCombos(c, 0, false), suitCombos(c, 9, false), suitCombos(c, 18, false), suitCombos(c, 27, true)];
+  let best = 8;
+  for (const a of groups[0]) for (const b of groups[1]) for (const d of groups[2]) for (const e of groups[3]) {
+    const m = a[0] + b[0] + d[0] + e[0];
+    const t = a[1] + b[1] + d[1] + e[1];
+    const p = Math.min(1, a[2] + b[2] + d[2] + e[2]);
+    const mm = Math.min(m, need);
+    const tt = Math.min(t, need - mm);
+    const sh = 2 * need - 2 * mm - tt - p;
+    if (sh < best) best = sh;
+  }
   return best;
 }
 
@@ -54,11 +73,36 @@ export function shanten(concealed: TileKind[], meldCount: number): number {
 }
 
 /** Kinds that would complete a 13-tile (3n+1) hand; kinds the player holds all four of are excluded. */
+/** Kinds that could possibly change the hand's shape: neighbours within two of a held tile, or (for seven pairs / thirteen orphans) any held or orphan tile. */
+function relevantKinds(c: number[], meldCount: number): boolean[] {
+  const rel = new Array(34).fill(false);
+  for (let k = 0; k < 34; k++) {
+    if (!c[k]) continue;
+    rel[k] = true;
+    if (k < 27) for (let d = -2; d <= 2; d++) { const j = k + d; if (j >= 0 && Math.floor(j / 9) === Math.floor(k / 9)) rel[j] = true; }
+  }
+  if (meldCount === 0 && ORPHANS.filter(k => c[k]).length >= 8) ORPHANS.forEach(k => { rel[k] = true; });
+  return rel;
+}
+
+const waitCache = new Map<string, TileKind[]>();
+
 export function waits(concealed: TileKind[], meldCount: number): TileKind[] {
   const c = toCounts(concealed);
+  const key = c.join('') + meldCount;
+  const hit = waitCache.get(key);
+  if (hit) return hit.slice();
+  const res = computeWaits(c, concealed, meldCount);
+  if (waitCache.size > 100000) waitCache.clear();
+  waitCache.set(key, res);
+  return res.slice();
+}
+
+function computeWaits(c: number[], concealed: TileKind[], meldCount: number): TileKind[] {
+  const rel = relevantKinds(c, meldCount);
   const out: TileKind[] = [];
   for (let k = 0; k < 34; k++) {
-    if (c[k] >= 4) continue;
+    if (c[k] >= 4 || !rel[k]) continue;
     if (shanten([...concealed, k], meldCount) === -1) out.push(k);
   }
   return out;
@@ -67,8 +111,12 @@ export function waits(concealed: TileKind[], meldCount: number): TileKind[] {
 /** Tiles that lower shanten of a 3n+1 hand, with how many remain unseen. `visible` counts every tile the player can see, own hand included. */
 export function acceptance(concealed: TileKind[], meldCount: number, visible: number[]): { kind: TileKind; remaining: number }[] {
   const base = shanten(concealed, meldCount);
+  const c = toCounts(concealed);
+  const chiitoi = meldCount === 0 && chiitoitsuShanten(c) === base;
+  const rel = relevantKinds(c, meldCount);
   const out: { kind: TileKind; remaining: number }[] = [];
   for (let k = 0; k < 34; k++) {
+    if (!rel[k] && !chiitoi) continue;
     const remaining = 4 - visible[k];
     if (remaining <= 0) continue;
     if (shanten([...concealed, k], meldCount) < base) out.push({ kind: k, remaining });
