@@ -155,3 +155,37 @@ test('a player view hides other hands, the live wall and ura dora', () => {
   const hidden = [...s.players[0].hand, ...s.players[2].hand, ...s.players[3].hand, ...s.wall.live, ...s.wall.uraIndicators];
   for (const t of hidden) expect(v).not.toMatch(new RegExp(`"id":${t.id}[,}]`));
 });
+
+const F1 = '268m268p268s567z', F3 = '37m37p37s1234z9m19p';
+test('rinshan kaihou: winning on the replacement tile after a kan', () => {
+  let s = start({ hands: ['1111z234m567p444s', F1, '234m678m345s678s7z'.replace('7z', '6z'), F3.replace('1234z', '234z3z')], live: '5p', dead: '5p' });
+  s = act(s, 0, { type: 'kan', kind: EAST, variant: 'closed' });
+  expect(legalActions(s, 0)).toContainEqual({ type: 'tsumo' });
+  s = act(s, 0, { type: 'tsumo' });
+  expect(s.result?.type === 'win' && s.result.wins[0].score.yaku.map(y => y.id)).toContain('rinshan');
+});
+test('haitei: winning on the last tile of the wall', () => {
+  let s = start({ hands: ['159m159p159s1234z', F1, '234m345p678s22s46p', F3], live: '1z2z3z4z1z2z5p', fill: false });
+  while (s.awaiting.kind !== 'done') {
+    if (s.awaiting.kind === 'claims') { s = passAll(s); continue; }
+    const seat = s.awaiting.seat;
+    if (legalActions(s, seat).some(a => a.type === 'tsumo')) { s = act(s, seat, { type: 'tsumo' }); break; }
+    s = act(s, seat, { type: 'discard', tileId: s.players[seat].justDrew!.id });
+  }
+  expect(s.result?.type === 'win' && s.result.wins[0].score.yaku.map(y => y.id)).toContain('haitei');
+});
+test('houtei: winning on the very last discard', () => {
+  let s = start({ hands: ['159m159p159s1234z', F1, '234m345p678s22s46p', F3], live: '1z2z3z5p', fill: false });
+  while (s.awaiting.kind === 'turn' && s.awaiting.seat !== 3) {
+    s = act(s, s.awaiting.seat, { type: 'discard', tileId: s.players[s.awaiting.seat].justDrew!.id });
+    s = passAll(s);
+  }
+  s = act(s, 3, { type: 'discard', tileId: s.players[3].justDrew!.id });
+  s = act(s, 2, { type: 'ron' });
+  expect(s.result?.type === 'win' && s.result.wins[0].score.yaku.map(y => y.id)).toContain('houtei');
+});
+test('no fifth kan once four kans are on the table', () => {
+  const s = start({ hands: ['2222z28m28p345z9p3p', '1z6z7z5p', '19p234m567m88p', '37m37p37s567z4m4p6s5s'],
+    melds: [[], ['ankan:1111m', 'ankan:9999m', 'ankan:1111s'], ['ankan:9999s'], []], live: '8p' });
+  expect(legalActions(s, 0).some(a => a.type === 'kan')).toBe(false);
+});

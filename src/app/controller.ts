@@ -39,6 +39,7 @@ export class GameController {
     this.redraw();
   }
 
+  get backs(): Backs { return this.opts.backs; }
   setBacks(b: Backs) { this.opts.backs = b; this.redraw(); }
 
   redraw() {

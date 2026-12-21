@@ -1,2 +1,23 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ server: { host: '127.0.0.1', port: 5173 }, build: { target: 'es2020', chunkSizeWarningLimit: 2000 } });
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  server: { host: '127.0.0.1', port: 5173 },
+  preview: { host: '127.0.0.1', port: 4173 },
+  build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
+  plugins: [VitePWA({
+    registerType: 'autoUpdate',
+    injectRegister: 'auto',
+    includeAssets: ['icons/*.png'],
+    manifest: {
+      name: 'Riichi Mahjong School', short_name: 'Riichi School', description: 'Learn and play riichi mahjong against computer players, offline.',
+      start_url: '/', scope: '/', display: 'standalone', orientation: 'landscape', background_color: '#1F5A47', theme_color: '#1F5A47',
+      icons: [
+        { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+        { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    },
+    workbox: { globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,ogg,mp3,woff2}'], maximumFileSizeToCacheInBytes: 8 * 1024 * 1024, navigateFallback: '/index.html' },
+  })],
+});
