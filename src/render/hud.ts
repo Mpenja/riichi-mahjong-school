@@ -12,6 +12,8 @@ const LABELS: Record<string, string> = {
   riichi: 'リーチ Riichi', pass: 'Skip', abortive: '九種九牌 Abort hand', tableFlip: 'Flip table',
 };
 
+const escHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
 const place = (el: HTMLElement, r: Rect) => Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
 
 /** DOM overlay: action buttons, the tip area, and an accessible mirror of the hand. */
@@ -23,6 +25,7 @@ export class Hud {
   readonly status = document.createElement('div');
   readonly label = document.createElement('div');
   readonly riichiPanel = document.createElement('div');
+  readonly oppLabels = [1, 2, 3].map(() => document.createElement('div'));
 
   constructor(parent: HTMLElement, private gate: InputGate) {
     this.root.className = 'hud';
@@ -37,7 +40,8 @@ export class Hud {
     this.status.setAttribute('aria-live', 'polite');
     this.label.className = 'player-label';
     this.riichiPanel.className = 'riichi-panel';
-    this.root.append(this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
+    this.oppLabels.forEach((el, i) => { el.className = 'opp-label'; el.dataset.seat = String(i + 1); });
+    this.root.append(...this.oppLabels, this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
     parent.append(this.root);
   }
 
@@ -45,6 +49,7 @@ export class Hud {
     place(this.bar, L.actionBar);
     place(this.callout, L.callout);
     place(this.label, L.playerLabel);
+    this.oppLabels.forEach((el, i) => place(el, L.oppLabels[i]));
   }
 
   update(view: PlayerView, legal: Action[], backColor = '#E9B949') {
@@ -88,10 +93,18 @@ export class Hud {
       b.addEventListener('click', () => this.gate.tap({ kind: 'handTile', tileId: t.id }));
       return b;
     }));
+    const turn = view.awaiting.kind === 'turn' ? view.awaiting.seat : -1;
+    this.oppLabels.forEach((el, i) => {
+      const seat = i + 1;
+      const wind = (seat - view.dealer + 4) % 4;
+      const riichi = view.players[seat].riichi !== 'none';
+      el.classList.toggle('active', turn === seat);
+      el.innerHTML = `<span class="seat">${['東', '南', '西', '北'][wind]}</span><span class="who"><span class="name">${escHtml(this.names[seat])}</span>${this.stars[seat] ? `<span class="stars" aria-label="${this.stars[seat]} star">${'★'.repeat(this.stars[seat])}</span>` : ''}${riichi ? '<span class="riichi-tag">リーチ</span>' : ''}<span class="pts">${view.scores[seat].toLocaleString()}${seat === view.dealer ? ' · dealer' : ''}</span></span>`;
+    });
     this.a11yHand.dataset.count = String(view.hand.length);
     this.a11yHand.dataset.pond = String(view.players[0].discards.length);
     const seatWind = ['East', 'South', 'West', 'North'][(view.seat - view.dealer + 4) % 4];
-    this.label.innerHTML = `<span class="seat">${['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4]}</span> ${this.playerName.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))} · ${seatWind}${view.seat === view.dealer ? ' (dealer)' : ''}<br>${view.scores[0].toLocaleString()}`;
+    this.label.innerHTML = `<span class="seat">${['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4]}</span> ${escHtml(this.playerName)} · ${seatWind}${view.seat === view.dealer ? ' (dealer)' : ''}<br>${view.scores[0].toLocaleString()}`;
   }
 
   /** Player's choice to tuck the tenpai helper away; it stays tucked until they open it again. */
@@ -159,7 +172,10 @@ export class Hud {
   }
 
   private playerName = 'You';
-  setName(name: string) { this.playerName = name; }
+  private names: string[] = ['You', '', '', ''];
+  private stars: number[] = [0, 0, 0, 0];
+  /** Names for every seat (0 is you) and each computer player's star level. */
+  setNames(names: string[], stars: number[]) { this.names = names.slice(); this.stars = stars.slice(); this.playerName = names[0]; }
 
   tip(html: string | null) {
     this.callout.innerHTML = html ?? '';

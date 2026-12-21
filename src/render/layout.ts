@@ -13,6 +13,7 @@ export interface TableLayout {
   callout: Rect;
   actionBar: Rect;
   playerLabel: Rect;
+  oppLabels: Rect[];            // name tags for seats 1 (right), 2 (top), 3 (left)
 }
 
 /** Pure landscape layout (spec 6.3). Ponds pinwheel around the center screen inside the wall square. */
@@ -50,7 +51,8 @@ export function computeTableLayout(W: number, H: number): TableLayout {
   const sideW = W - m - oppT - 2 * g - sideX;
   const barH = Math.round(0.11 * H);
   const actionBar: Rect = { x: sideX, y: regionBottom - barH, w: sideW, h: barH };
-  const callout: Rect = { x: sideX, y: regionTop, w: sideW, h: actionBar.y - g - regionTop };
+  const lh = Math.max(24, Math.round(0.1 * H));
+  const callout: Rect = { x: sideX, y: regionTop + lh + g, w: sideW, h: actionBar.y - 2 * g - regionTop - lh };
   const colH = Math.min(13 * oppS, regionBottom - regionTop);
   const opponents: Rect[] = [
     { x: W - m - oppT, y: regionTop, w: oppT, h: colH },
@@ -58,8 +60,15 @@ export function computeTableLayout(W: number, H: number): TableLayout {
     { x: m, y: regionTop, w: oppT, h: colH },
   ];
   const playerLabel: Rect = { x: m, y: hand.y, w: Math.max(0, hand.x - 2 * m), h: th };
+  const topEnd = opponents[1].x + opponents[1].w + 2 * g;
+  const leftX = m + oppT + 2 * g;
+  const oppLabels: Rect[] = [
+    { x: sideX, y: regionTop, w: sideW, h: lh },
+    { x: topEnd, y: m, w: W - m - topEnd, h: Math.max(24, oppT) },
+    { x: leftX, y: regionTop, w: walls[3].x - g - leftX, h: lh },
+  ];
   return {
     width: W, height: H, hand, handTile: { w: tw, h: th }, opponents, oppTile: { w: oppS, h: oppT },
-    ponds, pondTile: { w: ds, h: dt }, walls, wallThickness: t, center, callout, actionBar, playerLabel,
+    ponds, pondTile: { w: ds, h: dt }, walls, wallThickness: t, center, callout, actionBar, playerLabel, oppLabels,
   };
 }

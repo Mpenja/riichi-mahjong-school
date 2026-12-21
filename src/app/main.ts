@@ -51,7 +51,7 @@ async function boot() {
   const ctl: GameController = new GameController(renderer, hud, gate, { botDelayMs: fast ? 0 : 450, backs: options.backs }, {
     async onRoundStart(g) {
       names = g.players.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
-      hud.setName(options.playerName);
+      hud.setNames(names, g.players.map(p => (p.kind === 'human' ? 0 : personalityById(p.botId).stars)));
       const r = g.round;
       ctl.game = g;
       const midHand = r.players.some(p => p.discards.length > 0 || p.melds.length > 0) || !!r.result;
