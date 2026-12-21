@@ -11,12 +11,14 @@ export function wallStacks(view: Pick<PlayerView, 'breakSide' | 'breakStack' | '
   const breakRing = (RING_ORDER.indexOf(view.breakSide) * 17 + view.breakStack) % 68;
   const drawn = 122 - view.liveCount;          // tiles taken from the live end (incl. the deal)
   const kans = view.doraIndicators.length - 1;
+  // The gap separates the dead wall from the END of the live wall (the start is dealt away at once).
+  const farRing = (breakRing - 7 + 68) % 68;
+  const gapSeat = RING_ORDER[Math.floor(farRing / 17)], gapJ = farRing % 17;
   const out: WallStack[] = [];
   for (let seat = 0; seat < 4; seat++) {
     const r = L.walls[seat];
     const horizontal = seat === 0 || seat === 2;
     const len = horizontal ? r.w : r.h;
-    const step = len / 17;
     for (let j = 0; j < 17; j++) {
       const ring = RING_ORDER.indexOf(seat) * 17 + j;
       const fromBreak = (ring - breakRing + 68) % 68;   // 0..60 live, 61..67 dead
@@ -35,16 +37,16 @@ export function wallStacks(view: Pick<PlayerView, 'breakSide' | 'breakStack' | '
         if (doraStack >= 0 && doraStack < view.doraIndicators.length) doraIndex = doraStack;
         if (deadIdx < 2 && kans > 0) tiles = Math.max(0, 2 - Math.max(0, kans - deadIdx * 2)) as 0 | 1 | 2;
       }
-      // position along the wall: owner's right end is j = 0
+      // position along the wall (owner's right end is j = 0). Stacks take 17 of 18 slots: the spare
+      // slot becomes the dead-wall gap once it opens, otherwise it's split between the two ends.
+      const slot = len / 18;
+      const gapHere = deadSlide && seat === gapSeat;
+      const along = gapHere ? (j < gapJ ? j : j + 1) * slot : (j + 0.5) * slot;
       let x: number, y: number, w: number, h: number;
-      if (seat === 0) { x = r.x + r.w - (j + 1) * step; y = r.y; w = step; h = r.h; }
-      else if (seat === 2) { x = r.x + j * step; y = r.y; w = step; h = r.h; }
-      else if (seat === 1) { x = r.x; y = r.y + j * step; w = r.w; h = step; }
-      else { x = r.x; y = r.y + r.h - (j + 1) * step; w = r.w; h = step; }
-      if (dead && deadSlide) {
-        const off = L.wallThickness * 0.35;
-        if (seat === 0) y += off; else if (seat === 2) y -= off; else if (seat === 1) x += off; else x -= off;
-      }
+      if (seat === 0) { x = r.x + r.w - along - slot; y = r.y; w = slot; h = r.h; }
+      else if (seat === 2) { x = r.x + along; y = r.y; w = slot; h = r.h; }
+      else if (seat === 1) { x = r.x; y = r.y + along; w = r.w; h = slot; }
+      else { x = r.x; y = r.y + r.h - along - slot; w = r.w; h = slot; }
       out.push({ ring, seat, index: j, rect: { x, y, w, h }, tiles, dead, doraIndex });
     }
   }

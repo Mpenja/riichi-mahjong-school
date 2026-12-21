@@ -42,9 +42,9 @@ export async function wallsRise3d(L: TableLayout, backColor: string, durationMs:
   const stacks: Stack[] = [];
   L.walls.forEach((r, wall) => {
     const horiz = wall === 0 || wall === 2;
-    const step = (horiz ? r.w : r.h) / 17;
+    const step = (horiz ? r.w : r.h) / 18; // same slots as the 2D walls (wallModel.ts)
     for (let j = 0; j < 17; j++)
-      stacks.push(horiz ? { x: r.x + j * step + step / 2, y: r.y + r.h / 2, w: step * 0.92, h: r.h, wall } : { x: r.x + r.w / 2, y: r.y + j * step + step / 2, w: r.w, h: step * 0.92, wall });
+      stacks.push(horiz ? { x: r.x + (j + 1) * step, y: r.y + r.h / 2, w: step * 0.92, h: r.h, wall } : { x: r.x + r.w / 2, y: r.y + (j + 1) * step, w: r.w, h: step * 0.92, wall });
   });
 
   const start = performance.now();
