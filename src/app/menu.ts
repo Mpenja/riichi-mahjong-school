@@ -5,7 +5,7 @@ export type MenuChoice = 'continue' | 'new' | 'options';
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** Main menu. "Continue East 2, 1 honba" appears when a saved game exists. */
-export function showMenu(saved: SavedGame | null): Promise<MenuChoice> {
+export function showMenu(saved: SavedGame | null, rulesName = ''): Promise<MenuChoice> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay menu';
   const label = saved ? `Continue ${saved.summary.roundLabel}, ${saved.summary.honba} honba` : '';
@@ -13,7 +13,7 @@ export function showMenu(saved: SavedGame | null): Promise<MenuChoice> {
     <div class="title"><span class="kanji">麻雀</span> Riichi Mahjong School</div>
     <div class="col">
       ${saved ? `<button class="btn big" data-choice="continue">${esc(label)}</button>` : ''}
-      <button class="btn big" data-choice="new">New game</button>
+      <button class="btn big" data-choice="new">New game${rulesName ? `<small>${esc(rulesName)} rules</small>` : ''}</button>
       <button class="btn" data-choice="options">Options</button>
     </div></div>`;
   document.body.append(wrap);

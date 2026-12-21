@@ -19,6 +19,7 @@ import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
 import { showMenu, toast } from './menu';
 import { loadOptions, showOptions } from './options';
+import { rulesFor } from './settings';
 
 const params = new URLSearchParams(location.search);
 const fast = params.has('fast');
@@ -37,7 +38,7 @@ async function boot() {
   const hud = new Hud(document.body, gate);
   const sound = new SoundManager();
   window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
-  let names = ['You', '', '', ''];
+  let names = [options.playerName, '', '', ''];
   let saveWarned = false;
   const canSave = await storageAvailable();
 
@@ -49,7 +50,8 @@ async function boot() {
 
   const ctl: GameController = new GameController(renderer, hud, gate, { botDelayMs: fast ? 0 : 450, backs: options.backs }, {
     async onRoundStart(g) {
-      names = g.players.map(p => (p.kind === 'human' ? 'You' : personalityById(p.botId).name));
+      names = g.players.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
+      hud.setName(options.playerName);
       const r = g.round;
       ctl.game = g;
       const midHand = r.players.some(p => p.discards.length > 0 || p.melds.length > 0) || !!r.result;
@@ -100,7 +102,7 @@ async function boot() {
   for (;;) {
     hud.root.hidden = true;
     const saved = await loadGame();
-    const choice = await showMenu(saved);
+    const choice = await showMenu(saved, options.rulesetId === 'custom' ? 'Custom' : options.rulesetId === 'classic' ? 'Classic' : 'WRC');
     if (choice === 'options') {
       options = await showOptions(options, sound);
       await tex.load([options.backs.A, options.backs.B]);
@@ -108,7 +110,7 @@ async function boot() {
       continue;
     }
     hud.root.hidden = false;
-    const g = choice === 'continue' && saved ? saved.game : newGame(WRC, (Date.now() % 1e9) >>> 0, newPlayers());
+    const g = choice === 'continue' && saved ? saved.game : newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers());
     await ctl.run(g);
   }
 }

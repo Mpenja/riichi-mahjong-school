@@ -91,7 +91,7 @@ export class Hud {
     this.a11yHand.dataset.count = String(view.hand.length);
     this.a11yHand.dataset.pond = String(view.players[0].discards.length);
     const seatWind = ['East', 'South', 'West', 'North'][(view.seat - view.dealer + 4) % 4];
-    this.label.innerHTML = `<span class="seat">${['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4]}</span> You · ${seatWind}${view.seat === view.dealer ? ' (dealer)' : ''}<br>${view.scores[0].toLocaleString()}`;
+    this.label.innerHTML = `<span class="seat">${['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4]}</span> ${this.playerName.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))} · ${seatWind}${view.seat === view.dealer ? ' (dealer)' : ''}<br>${view.scores[0].toLocaleString()}`;
   }
 
   /** Player's choice to tuck the tenpai helper away; it stays tucked until they open it again. */
@@ -157,6 +157,9 @@ export class Hud {
       b.addEventListener('click', () => this.gate.tap({ kind: 'handTile', tileId: Number(b.dataset.tileId) })));
     panel.querySelector('.rp-hide')?.addEventListener('click', () => { this.tenpaiHidden = true; this.showDiscardPanel(view, mode, ids, backColor); });
   }
+
+  private playerName = 'You';
+  setName(name: string) { this.playerName = name; }
 
   tip(html: string | null) {
     this.callout.innerHTML = html ?? '';
