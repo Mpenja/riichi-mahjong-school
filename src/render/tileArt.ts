@@ -5,6 +5,8 @@
  */
 import type { TileKind } from '../engine/tiles';
 import { GLYPHS } from './glyphs';
+import { brushPath } from './brush';
+import { HONOR_STROKES } from './honorArt';
 
 export const DEFAULT_BACKS = { A: '#E9B949', B: '#2F6DB5' } as const;
 export const INKS = { black: '#141414', red: '#B4161B', navy: '#1A2A57', green: '#1D4A2C', hatsu: '#0E2416' } as const;
@@ -98,8 +100,8 @@ function pin(n: number, red: boolean): string {
 
 // ---------- bamboo (sou) ----------
 /** One bamboo stick: knobbed ends and a joint in ink, with a white inlay down each section. */
-function stick(x: number, y: number, h: number, c: string, rot = 0): string {
-  const w = 4.6, k = 5.2, f = (v: number) => v.toFixed(2);
+function stick(x: number, y: number, h: number, c: string, rot = 0, fat = 1): string {
+  const w = 4.6 * fat, k = 5.2 * fat, f = (v: number) => v.toFixed(2);
   const top = y - h / 2, bot = y + h / 2;
   const g = `<rect x="${f(x - w / 2)}" y="${f(top)}" width="${w}" height="${h}" rx="1.8" fill="${c}"/>` +
     `<ellipse cx="${x}" cy="${f(top + 1.7)}" rx="${k}" ry="2" fill="${c}"/>` +
@@ -117,41 +119,79 @@ const SOU: Record<number, Stick[]> = {
   5: [[16, 18, 26, 'g'], [44, 18, 26, 'g'], [30, 35.5, 26, 'r'], [16, 53, 26, 'g'], [44, 53, 26, 'g']],
   6: [[16, 18, 26, 'g'], [30, 18, 26, 'g'], [44, 18, 26, 'g'], [16, 53, 26, 'g'], [30, 53, 26, 'g'], [44, 53, 26, 'g']],
   7: [[30, 11, 17, 'r'], [16, 35, 18, 'g'], [30, 35, 18, 'g'], [44, 35, 18, 'g'], [16, 58, 18, 'g'], [30, 58, 18, 'g'], [44, 58, 18, 'g']],
-  // an M over a W: outer sticks upright, inner pairs leaning in to meet at the top, then at the bottom
-  8: [[9.5, 18, 26, 'g'], [22, 18.5, 24, 'g', 20], [38, 18.5, 24, 'g', -20], [50.5, 18, 26, 'g'],
-    [9.5, 53, 26, 'g'], [22, 52.5, 24, 'g', -20], [38, 52.5, 24, 'g', 20], [50.5, 53, 26, 'g']],
   9: [[16, 12, 18, 'g'], [30, 12, 18, 'r'], [44, 12, 18, 'g'], [16, 35.5, 18, 'g'], [30, 35.5, 18, 'r'], [44, 35.5, 18, 'g'],
     [16, 59, 18, 'g'], [30, 59, 18, 'r'], [44, 59, 18, 'g']],
 };
-/** The 1 of bamboo: an original peacock under a raised dome of eyed feathers. */
+/** The 1 of bamboo: an original waterbird in outline, checkered wings and tail, under a spiky pod of white rings. */
 function peacock(): string {
-  const f = (v: number) => v.toFixed(1);
-  let s = `<path d="M7 36 A23 23 0 0 1 53 36 Z" fill="${NAVY}"/>`;          // the fan
-  s += `<path d="M10 35 A20 20 0 0 1 50 35" fill="none" stroke="${WHITE}" stroke-width=".9"/>`;
-  const rings: [number, number, number][] = [[18.5, 11, 2.7], [12.5, 8, 2.4], [6.8, 5, 2]];
-  for (const [rad, n, er] of rings) {
-    for (let i = 0; i < n; i++) {
-      const a = Math.PI + ((i + 0.5) / n) * Math.PI;
-      const x = 30 + rad * Math.cos(a), y = 35 + rad * Math.sin(a);
-      s += `<circle cx="${f(x)}" cy="${f(y)}" r="${er}" fill="${WHITE}"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(er * 0.55)}" fill="${GRN}"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(er * 0.22)}" fill="${RED}"/>`;
-    }
+  const f = (v: number) => v.toFixed(2);
+  let s = '';
+  // the pod: a rounded hexagon with a bristled edge
+  const pod: [number, number][] = [[20, 9], [40, 9], [47, 19], [42, 30], [18, 30], [13, 19]];
+  s += `<path d="M${pod.map(([x, y]) => `${x} ${y}`).join(' L')} Z" fill="${NAVY}" stroke="${NAVY}" stroke-width="3" stroke-linejoin="round"/>`;
+  for (let i = 0; i < 40; i++) {                        // bristles around the edge
+    const t = i / 40, idx = Math.floor(t * 6), u = t * 6 - idx;
+    const [x1, y1] = pod[idx], [x2, y2] = pod[(idx + 1) % 6];
+    const x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u;
+    const dx = x - 30, dy = y - 19.5, d = Math.hypot(dx, dy);
+    if (y > 29) continue;
+    s += `<line x1="${f(x)}" y1="${f(y)}" x2="${f(x + (dx / d) * 3.2)}" y2="${f(y + (dy / d) * 3.2)}" stroke="${NAVY}" stroke-width=".8"/>`;
   }
-  // body facing left, wing with white scale marks
-  s += `<path d="M14 47 C15 40 22 37 30 38 C38 39 44 43 48 49 C51 53 53 57 54 60 C48 58 43 57 38 58 C29 60 18 57 14 47 Z" fill="${GRN}"/>`;
-  for (const [x, y] of [[25, 45], [31, 44], [37, 46], [28, 50], [34, 50], [40, 52], [31, 55], [37, 56]])
-    s += `<path d="M${x - 2.6} ${y} q 2.6 2.6 5.2 0" stroke="${WHITE}" stroke-width=".9" fill="none"/>`;
-  // neck and head
-  s += `<path d="M19 43 C16 39 14 35 13.5 31 C13 27.5 15.5 25.5 18 26.5 C20.5 27.5 20.5 31 21 35 C21.4 38 23 40 24 41 Z" fill="${NAVY}"/>`;
-  s += `<path d="M14 27.6 L9 29.4 L14 30.4 Z" fill="${RED}"/><circle cx="16.4" cy="28" r=".9" fill="${WHITE}"/>`;
-  s += `<path d="M16.5 26.3 L15 22.2 M18 26.4 L18.6 22 M19.3 27.2 L21.4 23.4" stroke="${NAVY}" stroke-width=".9"/>`;
-  s += `<circle cx="15" cy="21.8" r=".95" fill="${RED}"/><circle cx="18.6" cy="21.6" r=".95" fill="${RED}"/><circle cx="21.6" cy="23" r=".95" fill="${RED}"/>`;
-  // legs and perch
-  s += `<path d="M27 58.5 L25.5 65 M32 59 L33 65" stroke="${RED}" stroke-width="1.4" stroke-linecap="round"/>`;
-  s += `<path d="M22.5 65.4 L27.5 65.4 M30.5 65.4 L35.5 65.4" stroke="${RED}" stroke-width="1.1" stroke-linecap="round"/>`;
+  for (const [x, y] of [[25.5, 13.5], [34.5, 13.5], [21, 19.5], [30, 19.5], [39, 19.5], [25.5, 25.5], [34.5, 25.5]])
+    s += `<circle cx="${x}" cy="${y}" r="2.7" fill="${WHITE}"/><circle cx="${x}" cy="${y}" r="1.2" fill="${NAVY}"/>`;
+  // stalk: fine vertical lines joining the pod to the bird
+  for (const x of [26, 28.5, 31, 33.5]) s += `<line x1="${x}" y1="30.5" x2="${x}" y2="37" stroke="${GRN}" stroke-width="1.1"/>`;
+  // tail plumes sweeping up to the right
+  s += `<path d="M38 44 C42 38 47 34 53 32.5 C48 36 44 40 41 45 Z" fill="${GRN}"/>`;
+  s += `<path d="M40 46 C44 41 49 38 54 37.5 C50 40.5 46 44 43 47.5 Z" fill="${GRN}"/>`;
+  // back wing / tail block with checkered bars
+  s += `<path d="M30 40 C37 38 45 44 51 55 L35 55 Z" fill="${GRN}"/>`;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 3; c++) {
+    const x = 35 + c * 4.2 + r * 1.6, y = 44.4 + r * 2.7;
+    if (x > 49 - (3 - r) * 1.2) continue;
+    s += `<rect x="${f(x)}" y="${f(y)}" width="2.6" height="1.3" rx=".5" fill="${WHITE}" transform="rotate(28 ${f(x)} ${f(y)})"/>`;
+  }
+  // front wing sweeping down-left, checkered
+  s += `<path d="M27 47 L7.5 59.5 L25 58 Z" fill="${GRN}"/>`;
+  for (let i = 0; i < 4; i++) {
+    const x = 11.5 + i * 3.6, y = 57.2 - i * 2.2;
+    s += `<rect x="${f(x)}" y="${f(y)}" width="2.4" height="1.2" rx=".5" fill="${WHITE}" transform="rotate(-32 ${f(x)} ${f(y)})"/>`;
+    s += `<rect x="${f(x + 3.4)}" y="${f(y + 0.6)}" width="2.2" height="1.1" rx=".5" fill="${WHITE}" transform="rotate(-32 ${f(x + 3.4)} ${f(y + 0.6)})"/>`;
+  }
+  // the bird: white body drawn in outline, head to the left
+  s += `<path d="M20 49 C18 45 19.5 40.5 23.5 40.2 C27.6 40 28.8 43.4 28 46.4 C27.2 49.4 29 51.2 33.5 51.2 C38 51.2 42 52.4 43 55.4 C37 58.6 26 59.2 20.6 56.4 C18 55 18.6 51.6 20 49 Z" fill="${WHITE}" stroke="${GRN}" stroke-width="1.6" stroke-linejoin="round"/>`;
+  s += `<path d="M24 52 C27 53.6 31 54.2 36 54" stroke="${GRN}" stroke-width=".9" fill="none"/>`;
+  s += `<circle cx="23.6" cy="43.6" r="1.7" fill="${WHITE}" stroke="${GRN}" stroke-width=".8"/><circle cx="23.6" cy="43.6" r=".85" fill="${RED}"/>`;
+  s += `<path d="M18.8 42 L12.6 40.4 M18.6 44 L13 44.4" stroke="${RED}" stroke-width="1" stroke-linecap="round"/>`;
+  // red feet
+  s += `<path d="M26.5 58.8 L25 64.2 M33 59 L32 64.2" stroke="${RED}" stroke-width="1.3" stroke-linecap="round"/>`;
+  s += `<path d="M21.6 65 L27 63.6 M28.6 65 L34 63.6" stroke="${RED}" stroke-width="1.1" stroke-linecap="round"/>`;
+  return s;
+}
+/** The 8 of bamboo: two linked groups. In each, upright outer sticks are joined by an inner pair that
+ *  climbs from low on the outer sticks to a Y-shaped join at the top (upper group), mirrored below. */
+function eightSou(c: string): string {
+  const f = (v: number) => v.toFixed(2);
+  const lean = (x1: number, y1: number, x2: number, y2: number) => {
+    const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2, len = Math.hypot(x2 - x1, y2 - y1);
+    const rot = (Math.atan2(x2 - x1, -(y2 - y1)) * 180) / Math.PI;
+    return stick(cx, cy, len, c, rot, 1.1);
+  };
+  const join = (x: number, y: number, up: boolean) =>
+    `<circle cx="${x}" cy="${y}" r="3.4" fill="${c}"/>` +
+    `<path d="M${x} ${f(up ? y + 1.6 : y - 1.6)} L${x} ${f(up ? y - 0.4 : y + 0.4)} M${f(x - 1.5)} ${f(up ? y - 1.2 : y + 1.2)} L${x} ${f(up ? y - 0.2 : y + 0.2)} L${f(x + 1.5)} ${f(up ? y - 1.2 : y + 1.2)}" stroke="${WHITE}" stroke-width=".9" fill="none" stroke-linecap="round"/>`;
+  let s = '';
+  // upper group: outer sticks, inner pair rising to the join
+  s += stick(11, 18.5, 28, c, 0, 1.15) + stick(49, 18.5, 28, c, 0, 1.15);
+  s += lean(14.2, 27.5, 28.6, 13.4) + lean(45.8, 27.5, 31.4, 13.4) + join(30, 12.4, true);
+  // lower group, mirrored
+  s += stick(11, 52.5, 28, c, 0, 1.15) + stick(49, 52.5, 28, c, 0, 1.15);
+  s += lean(14.2, 43.5, 28.6, 57.6) + lean(45.8, 43.5, 31.4, 57.6) + join(30, 58.6, false);
   return s;
 }
 function sou(n: number, red: boolean): string {
   if (n === 1) return body(peacock(), 's1');
+  if (n === 8) return body(eightSou(red ? RED : GRN), `s8${red ? 'r' : ''}`);
   return body(SOU[n].map(([x, y, h, c, rot]) => stick(x, y, h, red || c === 'r' ? RED : GRN, rot ?? 0)).join(''), `s${n}${red ? 'r' : ''}`);
 }
 
@@ -161,8 +201,9 @@ function honor(k: TileKind): string {
   if (i === 4) return body('', 'z5'); // white dragon: a blank face
   const ch = ['東', '南', '西', '北', '', '發', '中'][i];
   const color = i === 5 ? HATSU : i === 6 ? RED : INK;
-  const weight = i === 5 ? 24 : 30;
-  return body(glyph(ch, 30, CY, 46, color, weight), `z${i + 1}`);
+  const weight = i === 5 ? 1.75 : i === 6 ? 1.15 : 1.4;   // engraved tiles carry heavy strokes; 發 is the most intricate
+  const strokes = HONOR_STROKES[ch as keyof typeof HONOR_STROKES].map(st => st.map(([x, y, w]) => [x, y, w * weight] as [number, number, number]));
+  return body(`<path d="${brushPath(strokes)}" fill="${color}"/>`, `z${i + 1}`);
 }
 
 /** A face-up tile. `back` is the colour of its set's back layer, which shows along the tile's edge. */
