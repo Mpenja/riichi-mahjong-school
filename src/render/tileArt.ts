@@ -5,8 +5,6 @@
  */
 import type { TileKind } from '../engine/tiles';
 import { GLYPHS } from './glyphs';
-import { brushPath } from './brush';
-import { HONOR_STROKES } from './honorArt';
 
 export const DEFAULT_BACKS = { A: '#E9B949', B: '#2F6DB5' } as const;
 export const INKS = { black: '#141414', red: '#B4161B', navy: '#1A2A57', green: '#1D4A2C', hatsu: '#0E2416' } as const;
@@ -201,9 +199,8 @@ function honor(k: TileKind): string {
   if (i === 4) return body('', 'z5'); // white dragon: a blank face
   const ch = ['東', '南', '西', '北', '', '發', '中'][i];
   const color = i === 5 ? HATSU : i === 6 ? RED : INK;
-  const weight = i === 5 ? 1.75 : i === 6 ? 1.15 : 1.4;   // engraved tiles carry heavy strokes; 發 is the most intricate
-  const strokes = HONOR_STROKES[ch as keyof typeof HONOR_STROKES].map(st => st.map(([x, y, w]) => [x, y, w * weight] as [number, number, number]));
-  return body(`<path d="${brushPath(strokes)}" fill="${color}"/>`, `z${i + 1}`);
+  const weight = i === 5 ? 24 : 30;
+  return body(glyph(ch, 30, CY, 46, color, weight), `z${i + 1}`);
 }
 
 /** A face-up tile. `back` is the colour of its set's back layer, which shows along the tile's edge. */
