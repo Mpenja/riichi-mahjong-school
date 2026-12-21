@@ -1,7 +1,10 @@
 import { CLASSIC, WRC, validateRuleset, type Ruleset } from '../engine/rules';
 import { DEFAULT_BACKS } from '../render/tileArt';
 
-export type RulesetId = 'wrc' | 'classic' | 'custom';
+export type RulesetId = 'wrc' | 'classic' | 'house';
+
+/** House Rules as they come out of the box, before the player edits them. */
+export const HOUSE_DEFAULT: Ruleset = { ...WRC, id: 'house', name: 'House Rules' };
 export interface AppOptions { backs: { A: string; B: string }; rulesetId: RulesetId; custom: Ruleset; playerName: string }
 
 export const NAME_MAX = 16;
@@ -19,13 +22,14 @@ export function normalizeOptions(raw: unknown): AppOptions {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const b = (o.backs && typeof o.backs === 'object' ? o.backs : {}) as Record<string, unknown>;
   const backs = { A: HEX.test(String(b.A)) ? String(b.A) : DEFAULT_BACKS.A, B: HEX.test(String(b.B)) ? String(b.B) : DEFAULT_BACKS.B };
-  const rulesetId: RulesetId = o.rulesetId === 'classic' || o.rulesetId === 'custom' ? o.rulesetId : 'wrc';
+  // 'custom' was House Rules' old name; with nothing chosen yet, House Rules are the default
+  const rulesetId: RulesetId = o.rulesetId === 'wrc' || o.rulesetId === 'classic' ? o.rulesetId : 'house';
   return { backs, rulesetId, custom: cleanCustom(o.custom), playerName: cleanName(o.playerName) };
 }
 
-/** Custom rules over WRC defaults; any value that would break a game is put back to WRC's. */
+/** House Rules over their defaults; any value that would break a game is put back to WRC's. */
 function cleanCustom(raw: unknown): Ruleset {
-  const r: Ruleset = { ...WRC, ...(raw && typeof raw === 'object' ? raw as Partial<Ruleset> : {}), id: 'custom', name: 'Custom' };
+  const r: Ruleset = { ...HOUSE_DEFAULT, ...(raw && typeof raw === 'object' ? raw as Partial<Ruleset> : {}), id: 'house', name: 'House Rules' };
   r.redFives = { ...WRC.redFives, ...r.redFives };
   const bad = validateRuleset(r);
   if (bad.some(e => e.startsWith('startingPoints') || e.startsWith('returnPoints'))) { r.startingPoints = WRC.startingPoints; r.returnPoints = WRC.returnPoints; }
@@ -37,7 +41,7 @@ function cleanCustom(raw: unknown): Ruleset {
 }
 
 export function rulesFor(o: AppOptions): Ruleset {
-  return o.rulesetId === 'classic' ? CLASSIC : o.rulesetId === 'custom' ? cleanCustom(o.custom) : WRC;
+  return o.rulesetId === 'classic' ? CLASSIC : o.rulesetId === 'house' ? cleanCustom(o.custom) : WRC;
 }
 
 /** One control in the custom-rules editor: a group, a label, a line of help and its choices. */
@@ -118,3 +122,20 @@ export const RULE_FIELDS: RuleField[] = [
   pick('honbaRon', 'Scoring', 'Honba bonus', 'Each repeat counter adds 300 to a win (100 from each player on tsumo).', [[300, '300']]),
   pick('notenPenaltyTotal', 'Scoring', 'No-ten payments', 'At a draw, players who are not ready pay a total of 3,000 to those who are.', [[3000, '3,000']]),
 ];
+
+/** A short text copy of a ruleset (only what differs from WRC), for sharing or backing up. */
+export function rulesCode(r: Ruleset): string {
+  const diff: Record<string, unknown> = {};
+  for (const k of Object.keys(WRC) as (keyof Ruleset)[]) {
+    if (k === 'id' || k === 'name') continue;
+    if (JSON.stringify(r[k]) !== JSON.stringify(WRC[k])) diff[k] = r[k];
+  }
+  return `RMS1:${JSON.stringify(diff)}`;
+}
+
+/** Reads a code from rulesCode; null when it isn't one. */
+export function parseRulesCode(code: string): Ruleset | null {
+  const m = /^\s*RMS1:(\{.*\})\s*$/s.exec(code);
+  if (!m) return null;
+  try { return cleanCustom({ ...WRC, ...JSON.parse(m[1]) }); } catch { return null; }
+}

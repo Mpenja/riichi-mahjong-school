@@ -102,7 +102,7 @@ async function boot() {
   for (;;) {
     hud.root.hidden = true;
     const saved = await loadGame();
-    const choice = await showMenu(saved, options.rulesetId === 'custom' ? 'Custom' : options.rulesetId === 'classic' ? 'Classic' : 'WRC');
+    const choice = await showMenu(saved, options.rulesetId === 'house' ? 'House Rules' : options.rulesetId === 'classic' ? 'Classic' : 'WRC');
     if (choice === 'options') {
       options = await showOptions(options, sound);
       await tex.load([options.backs.A, options.backs.B]);

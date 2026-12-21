@@ -1,12 +1,31 @@
 import { CLASSIC, WRC, validateRuleset, type Ruleset } from '../../src/engine/rules';
-import { RULE_FIELDS, cleanName, normalizeOptions, rulesFor } from '../../src/app/settings';
+import { HOUSE_DEFAULT, RULE_FIELDS, cleanName, normalizeOptions, parseRulesCode, rulesCode, rulesFor } from '../../src/app/settings';
 
-test('stored options from before this update still load, with WRC rules and the name "You"', () => {
+test('with nothing chosen yet, House Rules are the default, and the name is "You"', () => {
   const o = normalizeOptions({ backs: { A: '#112233' } });
   expect(o.playerName).toBe('You');
-  expect(o.rulesetId).toBe('wrc');
+  expect(o.rulesetId).toBe('house');
   expect(o.backs.A).toBe('#112233');
-  expect(rulesFor(o)).toEqual(WRC);
+  expect(rulesFor(o)).toEqual(HOUSE_DEFAULT);
+  expect(rulesFor(o).name).toBe('House Rules');
+});
+
+test('rules saved as "custom" before the rename come back as House Rules, values intact', () => {
+  const o = normalizeOptions({ rulesetId: 'custom', custom: { ...WRC, tableFlip: true } });
+  expect(o.rulesetId).toBe('house');
+  expect(rulesFor(o).tableFlip).toBe(true);
+});
+
+test('choosing WRC still gives WRC', () => {
+  expect(rulesFor(normalizeOptions({ rulesetId: 'wrc' }))).toEqual(WRC);
+});
+
+test('a rules code copied from the editor reads back as the same rules', () => {
+  const r = { ...CLASSIC, tableFlip: true, redFives: { m: 1, p: 2, s: 1 }, id: 'house', name: 'House Rules' };
+  const code = rulesCode(r);
+  expect(code.length).toBeLessThan(400);
+  expect(parseRulesCode(code)).toEqual(rulesFor(normalizeOptions({ rulesetId: 'house', custom: r })));
+  expect(parseRulesCode('not a code')).toBeNull();
 });
 
 test('player names are trimmed, kept short, and never blank', () => {
@@ -17,17 +36,17 @@ test('player names are trimmed, kept short, and never blank', () => {
   expect(cleanName('<b>Bo</b>')).toBe('<b>Bo</b>'); // stored as typed; escaped wherever shown
 });
 
-test('the ruleset picker gives WRC, Classic, or the saved custom rules', () => {
+test('the ruleset picker gives WRC, Classic, or the saved House Rules', () => {
   expect(rulesFor(normalizeOptions({ rulesetId: 'classic' }))).toEqual(CLASSIC);
   const custom = { ...WRC, redFives: { m: 1, p: 2, s: 1 }, tableFlip: true };
-  const r = rulesFor(normalizeOptions({ rulesetId: 'custom', custom }));
+  const r = rulesFor(normalizeOptions({ rulesetId: 'house', custom }));
   expect(r.redFives).toEqual({ m: 1, p: 2, s: 1 });
   expect(r.tableFlip).toBe(true);
-  expect(r.id).toBe('custom');
+  expect(r.id).toBe('house');
 });
 
 test('broken custom rules fall back to WRC values rather than starting a game that cannot work', () => {
-  const r = rulesFor(normalizeOptions({ rulesetId: 'custom', custom: { ...WRC, uma: [50, 5, -5, -15], startingPoints: -3 } }));
+  const r = rulesFor(normalizeOptions({ rulesetId: 'house', custom: { ...WRC, uma: [50, 5, -5, -15], startingPoints: -3 } }));
   expect(validateRuleset(r)).toEqual([]);
   expect(r.uma).toEqual(WRC.uma);
   expect(r.startingPoints).toBe(WRC.startingPoints);

@@ -1,7 +1,8 @@
 import type { SoundManager } from '../audio/sound';
+import { toast } from './menu';
 import { DEFAULT_BACKS } from '../render/tileArt';
 import { CLASSIC, WRC, type Ruleset } from '../engine/rules';
-import { NAME_MAX, RULE_FIELDS, normalizeOptions, type AppOptions, type RulesetId } from './settings';
+import { NAME_MAX, RULE_FIELDS, normalizeOptions, rulesCode, type AppOptions, type RulesetId } from './settings';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -30,8 +31,8 @@ export function showOptions(o: AppOptions, sound: SoundManager): Promise<AppOpti
     <div class="opt">Rules <select id="opt-rules">
         <option value="wrc"${o.rulesetId === 'wrc' ? ' selected' : ''}>WRC (World Riichi Championship)</option>
         <option value="classic"${o.rulesetId === 'classic' ? ' selected' : ''}>Classic (red fives)</option>
-        <option value="custom"${o.rulesetId === 'custom' ? ' selected' : ''}>Custom</option>
-      </select> <button class="btn small" id="opt-edit">Edit custom rules</button></div>
+        <option value="house"${o.rulesetId === 'house' ? ' selected' : ''}>House Rules</option>
+      </select> <button class="btn small" id="opt-edit">Edit House Rules</button></div>
     <p class="note">Rule changes apply from your next new game. A saved game keeps the rules it started with.</p>
     <div class="row"><button class="btn" id="opt-done">Done</button></div></div>`;
   document.body.append(wrap);
@@ -42,7 +43,7 @@ export function showOptions(o: AppOptions, sound: SoundManager): Promise<AppOpti
   let custom = o.custom;
   $<HTMLButtonElement>('opt-edit').addEventListener('click', async () => {
     const edited = await showRulesEditor(custom);
-    if (edited) { custom = edited; $<HTMLSelectElement>('opt-rules').value = 'custom'; }
+    if (edited) { custom = edited; $<HTMLSelectElement>('opt-rules').value = 'house'; }
   });
   return new Promise(res => {
     $<HTMLButtonElement>('opt-done').addEventListener('click', () => {
@@ -65,8 +66,10 @@ export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
   const draw = () => {
     const groups = [...new Set(RULE_FIELDS.map(f => f.group))];
     wrap.innerHTML = `<div class="panel rules-panel">
-      <h2>Custom rules</h2>
-      <div class="row start-from">Start from: <button class="btn small" data-from="wrc">WRC</button><button class="btn small" data-from="classic">Classic</button></div>
+      <h2>House Rules</h2>
+      <div class="row start-from">Start from: <button class="btn small" data-from="wrc">WRC</button><button class="btn small" data-from="classic">Classic</button>
+        <button class="btn small ghost" id="rules-copy">Copy rules code</button></div>
+      <textarea id="rules-code" class="rules-code" readonly hidden></textarea>
       ${groups.map(g => `<section><h3>${esc(g)}</h3>${RULE_FIELDS.filter(f => f.group === g).map(f => {
         const cur = f.get(rules);
         const opts = f.choices.some(c => c.value === cur) ? f.choices : [...f.choices, { value: cur, label: cur }];
@@ -83,7 +86,7 @@ export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
     }));
     wrap.querySelectorAll<HTMLButtonElement>('[data-from]').forEach(b => b.addEventListener('click', () => {
       const base = b.dataset.from === 'classic' ? CLASSIC : WRC;
-      rules = { ...base, redFives: { ...base.redFives }, id: 'custom', name: 'Custom' };
+      rules = { ...base, redFives: { ...base.redFives }, id: 'house', name: 'House Rules' };
       const top = wrap.querySelector('.rules-panel')!.scrollTop;
       draw();
       wrap.querySelector('.rules-panel')!.scrollTop = top;
@@ -94,7 +97,14 @@ export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
   return new Promise(res => {
     wrap.addEventListener('click', e => {
       const id = (e.target as HTMLElement).id;
-      if (id === 'rules-save') { wrap.remove(); res({ ...rules, id: 'custom', name: 'Custom' }); }
+      if (id === 'rules-save') { wrap.remove(); res({ ...rules, id: 'house', name: 'House Rules' }); }
+      if (id === 'rules-copy') {
+        const box = wrap.querySelector<HTMLTextAreaElement>('#rules-code')!;
+        box.value = rulesCode(rules);
+        box.hidden = false;
+        box.select();
+        navigator.clipboard?.writeText(box.value).then(() => toast('Rules code copied.'), () => toast('Select the code and copy it.'));
+      }
       if (id === 'rules-cancel') { wrap.remove(); res(null); }
     });
   });

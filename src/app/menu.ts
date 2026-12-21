@@ -13,7 +13,7 @@ export function showMenu(saved: SavedGame | null, rulesName = ''): Promise<MenuC
     <div class="title"><span class="kanji">麻雀</span> Riichi Mahjong School</div>
     <div class="col">
       ${saved ? `<button class="btn big" data-choice="continue">${esc(label)}</button>` : ''}
-      <button class="btn big" data-choice="new">New game${rulesName ? `<small>${esc(rulesName)} rules</small>` : ''}</button>
+      <button class="btn big" data-choice="new">New game${rulesName ? `<small>Rules: ${esc(rulesName)}</small>` : ''}</button>
       <button class="btn" data-choice="options">Options</button>
     </div></div>`;
   document.body.append(wrap);
