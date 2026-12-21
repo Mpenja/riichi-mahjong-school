@@ -24,6 +24,8 @@ The framing the owner approved for that hang-up:
 4. **Lessons 1–6** of the beginner path, each a few minutes on the real table and ending with a practice hand.
 5. **Term cards:** about 40 new cards, more places to tap, and an Options setting with three levels.
 6. **Options:** Coach on/off, Hints on/off, Term cards Off / Standard / Everything, Reset coach.
+7. **Yaku list:** a cheat sheet of every yaku, reachable from the main menu and from a 役 button during a game (section 7a).
+8. **Main menu:** Continue · New game · Lessons · Yaku list · Options. Scoring joins in stage 3; no placeholder before then.
 
 **Non-goals (later stages)**
 - Lessons 7–12: a stage 2 follow-up, written after the owner reviews 1–6.
@@ -122,11 +124,22 @@ Each term card covered by a lesson gets **Show lesson →**.
 - Waits: 待ち Machi Wait · 両面 Ryanmen Two-sided · 嵌張 Kanchan Middle · 辺張 Penchan Edge · 双碰 Shanpon Two pairs · 単騎 Tanki Single
 - Yaku: 役 Yaku · 役なし Yaku nashi No yaku
 - Safety: 現物 Genbutsu · 筋 Suji · 安牌 Anpai Safe tile · 危険牌 Kikenhai Dangerous tile · ベタオリ Betaori Folding
+- Open vs closed: 食い下がり Kuisagari "Open hands lose a han" · 門前限定 Menzen-only "Closed hands only"
 - Game: 局 Kyoku Hand · 半荘 Hanchan Half game · 流局 Ryūkyoku Draw · 途中流局 Tochū ryūkyoku Abortive draw · ノーテン罰符 Nōten bappu No-ten payment · 連荘 Renchan Dealer repeat · オーラス Ōrasu Last hand · あがりやめ Agari-yame · ウマ Uma Placement bonus · オカ Oka First-place bonus
+
+Every yaku card also shows its value both ways: "Closed 3 han · Open 2 han", or "Closed only". The coach's first-call card links to Kuisagari and Menzen-only; lesson 6 mentions them (full treatment in lesson 8).
 
 Plus one card per tile kind (34) for the Everything level, built from the existing tile names rather than written one by one.
 
 All new card text is collected in one review file, `docs/teaching/term-cards.md`, which the owner reviews; the app reads the same text.
+
+## 7a. Yaku list (cheat sheet)
+
+- Every yaku, grouped by value: 1 han, 2 han, 3 han, 6 han, mangan, yakuman. Each row: kanji · romaji · English, closed / open value with a "closed only" mark, a one-line description, and a small example hand in real tiles. Tapping a row opens the full card.
+- **Common / All** toggle, default Common: riichi, menzen tsumo, pinfu, tanyao, yakuhai, iipeikou, chiitoitsu, toitoi, sanshoku, ittsu, honitsu, chanta.
+- Follows the active ruleset (for example, open tanyao shown as allowed or not, double yakuman on or off).
+- Every example hand is checked by the real scoring engine in the tests: it must score that yaku.
+- Opens from the main menu (**Yaku list**) and from a small **役** button on the table during a game. During a game the list opens over the table, play waits, and closing it returns to the exact same moment.
 
 ## 8. Play log
 
@@ -144,7 +157,7 @@ All new card text is collected in one review file, `docs/teaching/term-cards.md`
 
 ## 10. Decided "how"
 
-Owner decided: lessons 1–6 now and 7–12 next; the stricter no-yaku moment; term cards for "basically everything"; three term-card levels defaulting to Standard; press and hold for hand tiles and buttons; the poker framing.
+Owner decided: the yaku list with a Common/All toggle, in the menu and in game; kuisagari and menzen-only cards; lessons 1–6 now and 7–12 next; the stricter no-yaku moment; term cards for "basically everything"; three term-card levels defaulting to Standard; press and hold for hand tiles and buttons; the poker framing.
 
 Builder's calls (owner may override):
 - The yaku-in-reach rules in 5.3, deliberately limited to starter yaku.

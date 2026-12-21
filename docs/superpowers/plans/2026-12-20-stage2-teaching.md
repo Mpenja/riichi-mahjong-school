@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make the table teach: play log, adaptive coach, hints with exact safety markers, term-card levels with ~40 new cards and more tap spots, and lessons 1–6.
+**Goal:** Make the table teach: play log, adaptive coach, hints with exact safety markers, term-card levels with ~40 new cards and more tap spots, a yaku cheat sheet, and lessons 1–6.
 
 **Architecture:** Teaching logic lives in pure modules under `src/teach/` that read only a `PlayerView` plus legal actions (fair by construction) and are unit-tested in Node. The app layer (`src/app/`) wires them into the existing controller, HUD and menu. Lessons are data (step lists over preset deals) run by one runner on the real table.
 
@@ -169,12 +169,13 @@
 
 **Interfaces:**
 - Produces:
-  - New `TermId`s (spec section 7 list) with ids: `manzu pinzu souzu jihai kazehai sangenpai yaochuuhai aka_dora mentsu shuntsu koutsu kantsu jantou agari menzen fuuro shanten taatsu ukeire machi ryanmen kanchan penchan shanpon tanki yaku yaku_nashi genbutsu suji anpai kikenhai betaori kyoku hanchan ryuukyoku tochuu_ryuukyoku noten_bappu renchan oorasu agari_yame uma oka`
+  - New `TermId`s (spec section 7 list) with ids: `manzu pinzu souzu jihai kazehai sangenpai yaochuuhai aka_dora mentsu shuntsu koutsu kantsu jantou agari menzen fuuro shanten taatsu ukeire machi ryanmen kanchan penchan shanpon tanki yaku yaku_nashi genbutsu suji anpai kikenhai betaori kyoku hanchan ryuukyoku tochuu_ryuukyoku noten_bappu renchan oorasu agari_yame uma oka kuisagari menzen_only`
+  - `YAKU_VALUE: Record<YakuId, { closed: number | 'yakuman' | 'double'; open: number | 'yakuman' | null }>` in `src/explain/yakuValue.ts` (`null` = closed only); yaku cards render a value line from it ("Closed 3 han · Open 2 han" / "Closed only").
   - Card bodies may link terms with `[[term_id|visible text]]`; `renderBody(id, ctx): { html: string }` turns links into `<button class="term-link" data-term="…">` (escaped).
   - `tileCard(kind: TileKind): Term` (three names from `termForTile`, plus one line by type: terminal, simple, honor, wind, dragon).
   - `showExplainer(termId | { tile: TileKind }, ctx, onLesson)`.
   - `Term.lessonId` set to `'1'..'6'` for cards those lessons cover (mapping table in glossary.ts).
-- [ ] **Step 1: Write failing tests:** `every TermId has kanji, romaji, english and a body of at most three sentences`; `every [[link]] names a real TermId`; `tileCard covers all 34 kinds with three names`; `docs/teaching/term-cards.md is up to date` (compares the export function's output with the file).
+- [ ] **Step 1: Write failing tests:** `every TermId has kanji, romaji, english and a body of at most three sentences`; `every [[link]] names a real TermId`; `tileCard covers all 34 kinds with three names`; `docs/teaching/term-cards.md is up to date` (compares the export function's output with the file); `YAKU_VALUE matches the engine` (for each yaku, a closed and, where allowed, an open example hand scored by `scoreHand` contains that yaku with those han; examples shared with Task 11b).
 - [ ] **Step 2: Run** `npx vitest run tests/explain` → FAIL.
 - [ ] **Step 3: Write** the ~40 cards (plain language, poker framing on `yaku` and `yaku_nashi`, "Know your yaku before you call."), links, tile cards, and generate the review file.
 - [ ] **Step 4: Run** → PASS.
@@ -268,6 +269,29 @@
 - [ ] **Step 3: Write** the six lessons (spec section 6 content; lesson 6 uses the poker framing and the three fixes).
 - [ ] **Step 4: Run** `npx vitest run && npx playwright test` → PASS.
 - [ ] **Step 5: Commit** `git commit -m "lessons 1-6"`
+
+### Task 11b: Yaku list (cheat sheet) and main menu
+
+**Files:**
+- Create: `src/explain/yakuExamples.ts`, `src/app/yakuList.ts`
+- Modify: `src/app/menu.ts` (`MenuChoice` gains `'yaku'`; order Continue · New game · Lessons · Yaku list · Options), `src/render/hud.ts` (small 役 button, top-left corner of the table, left of the left player's name tag area), `src/app/main.ts`
+- Test: `tests/explain/yakuExamples.test.ts`, `e2e/yakuList.spec.ts`
+
+**Interfaces:**
+- Consumes: `YAKU_VALUE` (Task 6), `GLOSSARY`, `scoreHand`, `tileFaceSvg`, active `Ruleset` (`rulesFor`).
+- Produces:
+  - `interface YakuExample { yaku: YakuId; hand: string /*parseKinds notation, 14 tiles incl. win tile*/; melds?: string[] /*preset meld notation*/; win: string; tsumo: boolean; riichi?: boolean; seatWind?: TileKind; roundWind?: TileKind }`
+  - `YAKU_EXAMPLES: YakuExample[]` (one per yaku the engine knows)
+  - `COMMON_YAKU: YakuId[]` = riichi, menzen_tsumo, pinfu, tanyao, yakuhai (all yakuhai ids), iipeikou, chiitoitsu, toitoi, sanshoku, ittsu, honitsu, chanta
+  - `yakuGroups(rules: Ruleset, common: boolean): { title: string; rows: YakuId[] }[]` (pure; groups 1 han, 2 han, 3 han, 6 han, mangan, yakuman; hides yaku the rules turn off, e.g. open tanyao note when `kuitan` false, double yakuman per rules)
+  - `showYakuList(rules: Ruleset, onTerm: (id: TermId) => void): Promise<void>` (overlay; Common/All toggle default Common; tapping a row opens the card; Close resolves)
+- In game, opening the list pauses bot moves (the controller awaits the overlay) and closing returns to the same decision.
+
+- [ ] **Step 1: Write failing tests:** `every example scores its yaku with the engine`; `every yaku has an example`; `common filter shows exactly COMMON_YAKU`; `groups follow the ruleset (kuitan off marks tanyao closed only)`; e2e `menu Yaku list opens Common, toggling All shows yakuman`; `in game 役 opens the list and closing returns to the same turn`.
+- [ ] **Step 2: Run** `npx vitest run tests/explain && npx playwright test e2e/yakuList.spec.ts` → FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** `npx vitest run && npx playwright test` → PASS.
+- [ ] **Step 5: Commit** `git commit -m "yaku list: cheat sheet in the menu and in game"`
 
 ### Task 12: Play log wiring and test page
 
