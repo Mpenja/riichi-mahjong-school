@@ -34,7 +34,17 @@ export function newGame(rules: Ruleset, seed: number, players: PlayerSlot[]): Ga
   return { ...base, round: beginRound(base) };
 }
 
-export function advanceAfterRound(g: GameState): GameState {
+/** True when the dealer has just won the last hand while in first place and the rules let them stop there (agari-yame). */
+export function agariYameOffered(g: GameState): boolean {
+  const res = g.round.result;
+  if (!g.rules.agariYame || !res || res.type !== 'win' || !res.wins.some(w => w.seat === g.dealer)) return false;
+  const isLastHand = g.roundWind === EAST + g.rules.rounds - 1 && g.roundNumber === 4;
+  const scores = g.round.scores;
+  return isLastHand && scores[g.dealer] === Math.max(...scores);
+}
+
+/** Moves to the next hand, or ends the game. `keepPlaying`: the dealer turned down agari-yame and plays on. */
+export function advanceAfterRound(g: GameState, choice: { keepPlaying?: boolean } = {}): GameState {
   const r = g.round;
   if (!r.result) throw new Error('round not finished');
   const res = r.result;
@@ -57,9 +67,8 @@ export function advanceAfterRound(g: GameState): GameState {
       dealer = ((dealer + 1) % 4) as Seat;
       if (dealer === g.firstDealer) { roundWind += 1; roundNumber = 1; } else roundNumber += 1;
     }
-  } else if (isLastHand && g.rules.agariYame && res.type === 'win') {
-    const top = Math.max(...scores);
-    if (scores[dealer] === top) over = true;
+  } else if (agariYameOffered(g) && !choice.keepPlaying) {
+    over = true;
   }
   const nextBase = { ...g, scores, dealer, roundWind, roundNumber, honba, riichiSticks: r.riichiSticks, handIndex: g.handIndex + 1, over };
   if (over) return { ...nextBase, round: r };

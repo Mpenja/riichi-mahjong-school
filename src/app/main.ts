@@ -74,6 +74,17 @@ async function boot() {
       await persist(g);
       await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B);
     },
+    askKeepPlaying() {
+      const wrap = document.createElement('div');
+      wrap.className = 'overlay';
+      wrap.innerHTML = `<div class="panel agari-yame">
+        <h2>あがりやめ Agari-yame</h2>
+        <p>You won the last hand as dealer and you're in first place. You can stop now and finish first, or keep the deal and play another hand for a bigger lead.</p>
+        <p class="note">If you keep playing and someone else wins or you aren't ready at a draw, the game ends with whatever the scores are then.</p>
+        <div class="row"><button class="btn" data-keep="0">Stop here</button><button class="btn ghost" data-keep="1">Keep playing</button></div></div>`;
+      document.body.append(wrap);
+      return new Promise<boolean>(res => wrap.querySelectorAll<HTMLButtonElement>('[data-keep]').forEach(b => b.addEventListener('click', () => { wrap.remove(); res(b.dataset.keep === '1'); })));
+    },
     async onGameOver(g) {
       await clearGame();
       const st = finalStandings(g);

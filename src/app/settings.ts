@@ -106,7 +106,7 @@ export const RULE_FIELDS: RuleField[] = [
   },
   pick('placementTies', 'Game', 'Tied placements', 'When two players finish level: share the uma for those places, or the player nearer the first dealer ranks higher.', [['splitUma', 'Share the uma'], ['seatOrder', 'By seat order']]),
   bool('endOnBust', 'Game', 'End when a player goes below zero', 'With this on, the game stops as soon as anyone drops under 0 points.'),
-  bool('agariYame', 'Game', 'Agari-yame', 'In the last hand, a dealer who wins while in first place ends the game there instead of dealing again.'),
+  bool('agariYame', 'Game', 'Agari-yame', 'In the last hand, a dealer who wins while in first place may stop the game there instead of dealing again. You get the choice; computer players always stop.'),
   pick('leftoverRiichiSticks', 'Game', 'Riichi sticks left at the end', 'Sticks still on the table when the game ends either go to first place or are lost.', [['lost', 'Lost'], ['firstPlace', 'To first place']]),
   bool('tableFlip', 'Game', 'Table flip', 'Lets you flip the table to throw in a hand. It costs 8,000 points and the hand is dealt again.'),
 

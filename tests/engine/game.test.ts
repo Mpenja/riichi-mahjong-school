@@ -64,3 +64,31 @@ test('scores carry into the next round', () => {
   expect(g.scores).toEqual([26000, 38000, 26000, 30000]);
   expect(g.round.scores).toEqual(g.scores);
 });
+
+import { agariYameOffered } from '../../src/engine/game';
+function toLastHand(rules = { ...WRC, agariYame: true }): GameState {
+  let g = { ...g0(), rules };
+  for (let i = 0; i < 7; i++) g = finish(g, win(((g.dealer + 1) % 4) as Seat));
+  return g;
+}
+const topForDealer = (g: GameState) => [0, 1, 2, 3].map(s => (s === g.dealer ? 50000 : 23000));
+
+test('agari-yame: a leading dealer who wins the last hand is offered the choice to stop', () => {
+  const g = toLastHand();
+  const done = { ...g, round: { ...g.round, result: win(g.dealer), scores: topForDealer(g) } };
+  expect(agariYameOffered(done)).toBe(true);
+  expect(finish(g, win(g.dealer), topForDealer(g)).over).toBe(true);              // stop (the default)
+  const on = advanceAfterRound({ ...done, round: { ...done.round, awaiting: { kind: 'done' } } }, { keepPlaying: true });
+  expect(on.over).toBe(false);                                                       // keep playing
+  expect([on.roundWind, on.roundNumber, on.honba, on.dealer]).toEqual([SOUTH, 4, 1, g.dealer]);
+});
+
+test('agari-yame is not offered when the rule is off, the dealer is not leading, or it is not the last hand', () => {
+  const off = toLastHand(WRC);
+  expect(agariYameOffered({ ...off, round: { ...off.round, result: win(off.dealer), scores: topForDealer(off) } })).toBe(false);
+  const g = toLastHand();
+  const behind = [0, 1, 2, 3].map(s => (s === g.dealer ? 20000 : 33000));
+  expect(agariYameOffered({ ...g, round: { ...g.round, result: win(g.dealer), scores: behind } })).toBe(false);
+  const early = { ...g0(), rules: { ...WRC, agariYame: true } };
+  expect(agariYameOffered({ ...early, round: { ...early.round, result: win(early.dealer), scores: topForDealer(early) } })).toBe(false);
+});

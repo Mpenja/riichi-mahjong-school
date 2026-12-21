@@ -1,6 +1,6 @@
 import { decide } from '../ai/basicBot';
 import { personalityById } from '../ai/personality';
-import { advanceAfterRound, type GameState } from '../engine/game';
+import { advanceAfterRound, agariYameOffered, type GameState } from '../engine/game';
 import type { GameEvent } from '../engine/events';
 import { createRng } from '../engine/rng';
 import { applyAction, legalActions, viewFor, type Action, type RoundState } from '../engine/round';
@@ -14,6 +14,8 @@ export interface ControllerHooks {
   onEvents?(events: GameEvent[], state: RoundState): void | Promise<void>;
   onRoundStart?(g: GameState): Promise<void>;
   onRoundEnd?(g: GameState): Promise<void>;
+  /** Agari-yame offered to you as dealer: resolve true to keep playing, false to end the game. */
+  askKeepPlaying?(g: GameState): Promise<boolean>;
   onHumanDecision?(g: GameState): void | Promise<void>;
   onGameOver?(g: GameState): Promise<void>;
 }
@@ -95,7 +97,9 @@ export class GameController {
       this.game = { ...this.game, round: r };
       this.redraw();
       await this.hooks.onRoundEnd?.(this.game);
-      this.game = advanceAfterRound(this.game);
+      const yours = agariYameOffered(this.game) && this.game.players[this.game.dealer].kind === 'human';
+      const keepPlaying = yours ? (await this.hooks.askKeepPlaying?.(this.game)) ?? false : false;
+      this.game = advanceAfterRound(this.game, { keepPlaying });
     }
     if (this.game.over) await this.hooks.onGameOver?.(this.game);
     return this.game;
