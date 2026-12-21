@@ -82,6 +82,8 @@ async function boot() {
       await new Promise<void>(res => wrap.querySelector('button')!.addEventListener('click', () => { wrap.remove(); res(); }));
     },
   });
+  // Development only: lets browser tests read the round and play the human seat like a bot.
+  if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor };
   renderer.onTap(t => { if (t.kind === 'term') explain(t.termId); else { sound.unlock(); gate.tap(t); } });
   window.addEventListener('resize', () => ctl.resize(window.innerWidth, window.innerHeight));
   document.body.dataset.ready = '1';

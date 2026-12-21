@@ -3,7 +3,9 @@ import type { PlayerView } from '../engine/view';
 import { termForTile } from '../engine/tiles';
 import type { InputGate } from './input';
 import type { Rect, TableLayout } from './layout';
-import { handOrder } from './hitTargets';
+import { handOrder, handSortKey } from './hitTargets';
+import { riichiPreview } from '../engine/riichiPreview';
+import { svgDataUri, tileFaceSvg } from './tileArt';
 
 const LABELS: Record<string, string> = {
   tsumo: 'ツモ Tsumo', ron: 'ロン Ron', pon: 'ポン Pon', chi: 'チー Chi', kan: 'カン Kan',
@@ -20,6 +22,7 @@ export class Hud {
   readonly a11yHand = document.createElement('div');
   readonly status = document.createElement('div');
   readonly label = document.createElement('div');
+  readonly riichiPanel = document.createElement('div');
 
   constructor(parent: HTMLElement, private gate: InputGate) {
     this.root.className = 'hud';
@@ -33,7 +36,8 @@ export class Hud {
     this.status.id = 'a11y-status';
     this.status.setAttribute('aria-live', 'polite');
     this.label.className = 'player-label';
-    this.root.append(this.bar, this.callout, this.label, this.a11yHand, this.status);
+    this.riichiPanel.className = 'riichi-panel';
+    this.root.append(this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
     parent.append(this.root);
   }
 
@@ -43,7 +47,8 @@ export class Hud {
     place(this.label, L.playerLabel);
   }
 
-  update(view: PlayerView, legal: Action[]) {
+  update(view: PlayerView, legal: Action[], backColor = '#E9B949') {
+    this.showRiichiPanel(this.gate.armed && legal.length > 0 ? view : null, backColor);
     this.bar.replaceChildren();
     const human = legal.length > 0;
     const add = (key: string, onClick: () => void, extra = '') => {
@@ -87,6 +92,36 @@ export class Hud {
     this.a11yHand.dataset.pond = String(view.players[0].discards.length);
     const seatWind = ['East', 'South', 'West', 'North'][(view.seat - view.dealer + 4) % 4];
     this.label.innerHTML = `<span class="seat">${['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4]}</span> You · ${seatWind}${view.seat === view.dealer ? ' (dealer)' : ''}<br>${view.scores[0].toLocaleString()}`;
+  }
+
+  /** While riichi is armed: every allowed discard, what it would wait on, how many of those are left, and what a win is worth. */
+  private showRiichiPanel(view: PlayerView | null, backColor: string) {
+    if (!view) { this.riichiPanel.replaceChildren(); this.riichiPanel.classList.remove('show'); return; }
+    const img = (kind: number, red: boolean) => `<img alt="${termForTile(kind).english}" src="${svgDataUri(tileFaceSvg(kind, red, backColor))}">`;
+    const pts = (n: number) => n.toLocaleString();
+    const range = (xs: (number | null)[]) => {
+      const v = xs.filter((x): x is number => x !== null);
+      if (!v.length) return '—';
+      const lo = Math.min(...v), hi = Math.max(...v);
+      return lo === hi ? pts(lo) : `${pts(lo)}–${pts(hi)}`;
+    };
+    const seen = new Set<string>();
+    const rows = this.gate.riichiTiles().map(id => view.hand.find(t => t.id === id)!)
+      .filter(t => { const key = `${t.kind}${t.red}`; if (seen.has(key)) return false; seen.add(key); return true; })
+      .map(t => ({ t, p: riichiPreview(view, t.id) }))
+      .map(r => ({ ...r, left: r.p.waits.reduce((a, w) => a + w.remaining, 0) }))
+      .sort((a, b) => b.left - a.left || (b.p.max ?? 0) - (a.p.max ?? 0) || handSortKey(a.t.kind) - handSortKey(b.t.kind));
+    const html = rows.map(({ t, p, left }) => `<div class="rp-row${left === 0 ? ' dead' : ''}">
+      <button class="rp-discard" data-tile-id="${t.id}" aria-label="Discard ${termForTile(t.kind).english} and declare riichi">${img(t.kind, t.red)}<span>Discard</span></button>
+      <div class="rp-waits">${p.waits.map(w => `<figure${w.remaining === 0 ? ' class="none"' : ''}>${img(w.kind, false)}<figcaption>${w.remaining} left</figcaption></figure>`).join('')}</div>
+      <div class="rp-vals"><div><b>Ron</b> ${p.furiten ? '<span class="rp-furiten">furiten</span>' : range(p.waits.map(w => w.ron))}</div><div><b>Tsumo</b> ${range(p.waits.map(w => w.tsumo))}</div></div>
+    </div>`).join('');
+    this.riichiPanel.innerHTML = `<h3>リーチ Riichi · pick your discard</h3>
+      <div class="rp-head"><span>Discard</span><span>Winning tiles</span><span>Win value</span></div>${html}
+      <p class="rp-note">Values count riichi only. Ippatsu, ura dora and bonus sticks can add more.${rows.some(r => r.p.furiten) ? ' Furiten: one of your winning tiles is in your own discards, so you can only win by tsumo.' : ''}</p>`;
+    this.riichiPanel.querySelectorAll<HTMLButtonElement>('.rp-discard').forEach(b =>
+      b.addEventListener('click', () => this.gate.tap({ kind: 'handTile', tileId: Number(b.dataset.tileId) })));
+    this.riichiPanel.classList.add('show');
   }
 
   tip(html: string | null) {

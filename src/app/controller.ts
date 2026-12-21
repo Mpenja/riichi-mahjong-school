@@ -51,7 +51,7 @@ export class GameController {
     const dim = this.gate.armed ? view.hand.filter(t => !riichi.includes(t.id)).map(t => t.id) : [];
     this.renderer.setHighlights(riichi, dim);
     this.renderer.render(view, this.layout, this.opts.backs);
-    this.hud.update(view, legal);
+    this.hud.update(view, legal, view.tileSet === 'A' ? this.opts.backs.A : this.opts.backs.B);
   }
 
   private async step(r: RoundState): Promise<RoundState> {
