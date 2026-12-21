@@ -5,6 +5,7 @@ import { drawCenterScreen } from './centerScreen';
 import { claimHighlightRect, computeHitTargets, handOrder, meldRects, pondCells } from './hitTargets';
 import { HOLD_MS } from './hud';
 import type { TermCardLevel } from '../app/settings';
+import type { SafetyMark } from '../teach/safety';
 import type { HitTarget } from './input';
 import type { Rect, TableLayout } from './layout';
 import type { TextureBank } from './textures';
@@ -32,6 +33,9 @@ export class TableRenderer {
   }
 
   onTap(cb: (t: HitTarget) => void) { this.tapCb = cb; }
+  private safety: Map<number, SafetyMark> | null = null;
+  /** Safety markers on your hand tiles while an opponent is in riichi (null: none shown). */
+  setSafety(marks: Map<number, SafetyMark> | null) { this.safety = marks && marks.size ? marks : null; }
   /** How much of the table opens term cards. */
   termLevel: TermCardLevel = 'standard';
   setHighlights(ids: number[], dimIds: number[] = []) { this.highlight = new Set(ids); this.dim = new Set(dimIds); }
@@ -136,6 +140,7 @@ export class TableRenderer {
     if (this.handsVisible) {
       const targets = computeHitTargets(view, L).filter(t => t.target.kind === 'handTile');
       const order = handOrder(view);
+      const badges: Container[] = [];
       order.forEach((t, i) => {
         if (i >= this.handsShown) return;
         const r = targets[i].rect;
@@ -144,6 +149,15 @@ export class TableRenderer {
         if (this.dim.has(t.id)) sp.alpha = 0.45;
         sp.eventMode = 'static';
         sp.cursor = 'pointer';
+        const mark = this.safety?.get(t.id);
+        if (mark) {
+          const size = L.handTile.w * 0.46, cx = r.x + r.w - size * 0.42, cy = r.y + lift + size * 0.42;
+          const badge = new Graphics().circle(cx, cy, size / 2)
+            .fill(0xffffff).stroke({ color: mark === 'genbutsu' ? 0x1f7a4d : mark === 'suji' ? 0xc9962a : 0xb23a3a, width: 2 });
+          const txt = new Text({ text: SAFETY_GLYPH[mark], style: { fontFamily: 'system-ui', fontSize: size * 0.62, fill: mark === 'genbutsu' ? 0x1f7a4d : mark === 'suji' ? 0xa07414 : 0xb23a3a, fontWeight: '700' } });
+          txt.anchor.set(0.5); txt.position.set(cx, cy);
+          badges.push(badge, txt);
+        }
         // Everything level: hold a hand tile for its card; a quick tap still discards
         let held = false, timer: ReturnType<typeof setTimeout> | null = null;
         if (this.termLevel === 'everything') {
@@ -154,6 +168,7 @@ export class TableRenderer {
         sp.on('pointertap', () => { if (held) { held = false; return; } this.tapCb?.({ kind: 'handTile', tileId: t.id }); });
         this.root.addChild(sp);
       });
+      badges.forEach(b => { b.eventMode = 'none'; this.root.addChild(b); });
     }
 
     // invisible tap zones for terms
@@ -181,5 +196,7 @@ export class TableRenderer {
     return t;
   }
 }
+
+const SAFETY_GLYPH: Record<SafetyMark, string> = { genbutsu: '🛡', suji: '◐', danger: '⚠' };
 
 function colorOf(hex: string): number { return parseInt(hex.replace('#', ''), 16); }

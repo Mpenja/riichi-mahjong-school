@@ -6,6 +6,8 @@ import { createRng } from '../engine/rng';
 import { applyAction, legalActions, viewFor, type Action, type RoundState } from '../engine/round';
 import type { Seat } from '../engine/tiles';
 import type { PlayerView } from '../engine/view';
+import { safetyMarks } from '../teach/safety';
+import { hintLine } from '../teach/hints';
 import type { Hud } from '../render/hud';
 import type { InputGate } from '../render/input';
 import { computeTableLayout, type TableLayout } from '../render/layout';
@@ -30,6 +32,10 @@ export class GameController {
   game: GameState | null = null;
   /** Tiles the coach is talking about, lit on the table. */
   coachTiles: number[] = [];
+  /** Hints switch: the how-far line. */
+  showHints = false;
+  /** Safety markers: on with hints, or for the rest of a hand once the coach explained an opponent's riichi. */
+  showSafety = false;
   private rng = createRng(Date.now() >>> 0);
   private stopped = false;
 
@@ -59,8 +65,11 @@ export class GameController {
     const riichi = this.gate.armed ? this.gate.riichiTiles() : this.coachTiles;
     const dim = this.gate.armed ? view.hand.filter(t => !riichi.includes(t.id)).map(t => t.id) : [];
     this.renderer.setHighlights(riichi, dim);
+    this.renderer.setSafety(this.showSafety ? safetyMarks(view) : null);
     this.renderer.render(view, this.layout, this.opts.backs);
     this.hud.update(view, legal, view.tileSet === 'A' ? this.opts.backs.A : this.opts.backs.B);
+    this.hud.setHint(this.showHints && legal.some(a => a.type === 'discard') ? hintLine(view) : null);
+    this.hud.setSafetyAttrs(this.showSafety ? safetyMarks(view) : null);
   }
 
   private async step(r: RoundState): Promise<RoundState> {

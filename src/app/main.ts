@@ -58,8 +58,11 @@ async function boot() {
   const canSave = await storageAvailable();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
-  const applyTermLevel = () => { renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain); };
-  applyTermLevel();
+  let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
+  const applyTermLevel = () => {
+    renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain);
+    ctl.showHints = options.hints; ctl.showSafety = options.hints || riichiExplained;
+  };
   const persist = async (g: GameState) => {
     const { ok } = canSave ? await saveGame(g) : { ok: false };
     if (!ok && !saveWarned) { saveWarned = true; toast("This browser mode can't save, so progress won't be kept if you close the app."); }
@@ -69,6 +72,7 @@ async function boot() {
     async onRoundStart(g) {
       names = g.players.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
       handMoments = []; pending = []; opponentRiichiPending = false; lastDiscardView = null;
+      riichiExplained = false; applyTermLevel();
       hud.setNames(names, g.players.map(p => (p.kind === 'human' ? 0 : personalityById(p.botId).stars)));
       const r = g.round;
       ctl.game = g;
@@ -93,6 +97,7 @@ async function boot() {
       const stage = stageOf('opponent_riichi', coach);
       if (stage === 'silent') return;
       opponentRiichiPending = true;
+      riichiExplained = true; applyTermLevel(); ctl.redraw();
       const text = coachText({ id: 'opponent_riichi', stage, tiles: [] }, view);
       if (stage === 'nudge') showNudge(ctl.layout.callout, text.nudge);
       else await showCoachCard(ctl.layout.callout, text, [{ label: 'Got it', action: null, primary: true }], () => explain(text.more));
@@ -155,6 +160,7 @@ async function boot() {
       await new Promise<void>(res => wrap.querySelector('button')!.addEventListener('click', () => { wrap.remove(); res(); }));
     },
   });
+  applyTermLevel();
   // Development only: lets browser tests read the round and play the human seat like a bot.
   if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor };
   renderer.onTap(t => { if (t.kind === 'term') explain(t.termId); else if (t.kind === 'tile') explain({ tile: t.tileKind }); else { sound.unlock(); gate.tap(t); } });

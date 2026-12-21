@@ -32,6 +32,7 @@ export class Hud {
   readonly status = document.createElement('div');
   readonly label = document.createElement('div');
   readonly riichiPanel = document.createElement('div');
+  readonly hint = document.createElement('div');
   readonly oppLabels = [1, 2, 3].map(() => document.createElement('div'));
 
   private termLevel: TermCardLevel = 'standard';
@@ -56,8 +57,9 @@ export class Hud {
     this.status.setAttribute('aria-live', 'polite');
     this.label.className = 'player-label';
     this.riichiPanel.className = 'riichi-panel';
+    this.hint.className = 'hint-line';
     this.oppLabels.forEach((el, i) => { el.className = 'opp-label'; el.dataset.seat = String(i + 1); });
-    this.root.append(...this.oppLabels, this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
+    this.root.append(...this.oppLabels, this.hint, this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
     parent.append(this.root);
     this.root.addEventListener('click', e => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-term], [data-tile-card]');
@@ -71,6 +73,7 @@ export class Hud {
   layout(L: TableLayout) {
     place(this.bar, L.actionBar);
     place(this.callout, L.callout);
+    place(this.hint, { ...L.callout, h: Math.min(L.callout.h, 64) });
     place(this.label, L.playerLabel);
     this.oppLabels.forEach((el, i) => place(el, L.oppLabels[i]));
   }
@@ -207,6 +210,20 @@ export class Hud {
   private stars: number[] = [0, 0, 0, 0];
   /** Names for every seat (0 is you) and each computer player's star level. */
   setNames(names: string[], stars: number[]) { this.names = names.slice(); this.stars = stars.slice(); this.playerName = names[0]; }
+
+  /** The hints line in the tip area (null hides it). Tapping it opens the shanten card. */
+  setHint(text: string | null) {
+    this.hint.innerHTML = text ? this.term('shanten', escHtml(text)) : '';
+    this.hint.classList.toggle('show', !!text);
+  }
+
+  /** Mirrors safety markers onto the accessible hand (also used by browser tests). */
+  setSafetyAttrs(marks: Map<number, string> | null) {
+    this.a11yHand.querySelectorAll<HTMLButtonElement>('button').forEach(b => {
+      const m = marks?.get(Number(b.dataset.tileId));
+      if (m) b.dataset.safety = m; else delete b.dataset.safety;
+    });
+  }
 
   tip(html: string | null) {
     this.callout.innerHTML = html ?? '';
