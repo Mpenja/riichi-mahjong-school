@@ -43,7 +43,7 @@ async function boot() {
 
   const explain = (id: TermId) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
   const persist = async (g: GameState) => {
-    const { ok } = await saveGame(g);
+    const { ok } = canSave ? await saveGame(g) : { ok: false };
     if (!ok && !saveWarned) { saveWarned = true; toast("This browser mode can't save, so progress won't be kept if you close the app."); }
   };
 

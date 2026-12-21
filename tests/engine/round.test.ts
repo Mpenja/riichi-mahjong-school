@@ -189,3 +189,12 @@ test('no fifth kan once four kans are on the table', () => {
     melds: [[], ['ankan:1111m', 'ankan:9999m', 'ankan:1111s'], ['ankan:9999s'], []], live: '8p' });
   expect(legalActions(s, 0).some(a => a.type === 'kan')).toBe(false);
 });
+
+test('a chi that would leave no legal discard is not offered', () => {
+  // seat 1 holds 3m4m5m5m with three called sets; chi 2m with 3m-4m would leave 5m5m, and both 2m and 5m are banned
+  let s = start({ hands: ['2m19m19s1234567z9p8p', '3455m', '234m345p678s22s46p', '37m37p37s567z4m4p6s5s'],
+    melds: [[], ['pon:111p', 'pon:999p', 'pon:111s'], [], []], live: '7p' });
+  s = act(s, 0, discardKind(s, 0, 1));
+  const chis = s.awaiting.kind === 'claims' ? legalActions(s, 1).filter(a => a.type === 'chi') : [];
+  expect(chis).toEqual([]);
+});

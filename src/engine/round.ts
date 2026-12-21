@@ -263,8 +263,16 @@ function openClaims(s: RoundState, discarder: Seat, tile: Tile, kind: 'discard' 
     if (canRon(s, other, tile, kind === 'chankan')) opts.push({ type: 'ron' });
     if (kind === 'discard' && p.riichi === 'none' && !lastTile) {
       if (openKanOption(p.hand, tile) && kanAllowedNow(s)) opts.push({ type: 'kan', kind: tile.kind, variant: 'open' });
-      if (ponOption(p.hand, tile)) opts.push({ type: 'pon' });
-      for (const pair of chiOptions(p.hand, tile, other === next(discarder))) opts.push({ type: 'chi', tileIds: [pair[0].id, pair[1].id] });
+      const leavesDiscard = (used: Tile[], type: 'chi' | 'pon') => {
+        const rest = p.hand.filter(t => !used.some(u => u.id === t.id));
+        const kinds = [...used, tile].map(t => t.kind).sort((a, b) => a - b);
+        const banned = forbiddenDiscardsAfterCall({ type, kinds, open: true, calledId: tile.id });
+        return rest.some(t => !banned.includes(t.kind)); // WRC 8.3: no call that leaves only banned discards
+      };
+      const pon = ponOption(p.hand, tile);
+      if (pon && leavesDiscard(pon, 'pon')) opts.push({ type: 'pon' });
+      for (const pair of chiOptions(p.hand, tile, other === next(discarder)))
+        if (leavesDiscard(pair, 'chi')) opts.push({ type: 'chi', tileIds: [pair[0].id, pair[1].id] });
     }
     if (opts.length) options[other] = opts;
   }

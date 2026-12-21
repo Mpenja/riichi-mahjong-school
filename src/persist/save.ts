@@ -5,6 +5,14 @@ import type { TileKind } from '../engine/tiles';
 export interface SavedGame { version: 1; savedAt: number; game: GameState; summary: { roundLabel: string; honba: number } }
 
 const KEY = 'riichi-save';
+/** Some browsers' storage hangs instead of failing; give up after this long so play never waits on it. */
+export const STORAGE_TIMEOUT_MS = 1500;
+function withTimeout<T>(p: Promise<T>): Promise<T> {
+  return new Promise((res, rej) => {
+    const t = setTimeout(() => rej(new Error('storage timed out')), STORAGE_TIMEOUT_MS);
+    p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+  });
+}
 let store: UseStore | null = null;
 function getStore(): UseStore {
   if (!store) store = createStore('riichi-school', 'kv');
@@ -20,7 +28,7 @@ export function roundLabel(roundWind: TileKind, roundNumber: number): string {
 export async function saveGame(g: GameState): Promise<{ ok: boolean }> {
   try {
     const rec: SavedGame = { version: 1, savedAt: Date.now(), game: g, summary: { roundLabel: roundLabel(g.roundWind, g.roundNumber), honba: g.honba } };
-    await set(KEY, rec, getStore());
+    await withTimeout(set(KEY, rec, getStore()));
     return { ok: true };
   } catch {
     store = null;
@@ -30,7 +38,7 @@ export async function saveGame(g: GameState): Promise<{ ok: boolean }> {
 
 export async function loadGame(): Promise<SavedGame | null> {
   try {
-    const rec = await get(KEY, getStore());
+    const rec = await withTimeout(get(KEY, getStore()));
     if (!rec || typeof rec !== 'object' || rec.version !== 1 || !rec.game?.round || !rec.summary) return null;
     return rec as SavedGame;
   } catch {
@@ -40,13 +48,13 @@ export async function loadGame(): Promise<SavedGame | null> {
 }
 
 export async function clearGame(): Promise<void> {
-  try { await del(KEY, getStore()); } catch { store = null; }
+  try { await withTimeout(del(KEY, getStore())); } catch { store = null; }
 }
 
 export async function storageAvailable(): Promise<boolean> {
   try {
-    await set('probe', 1, getStore());
-    await del('probe', getStore());
+    await withTimeout(set('probe', 1, getStore()));
+    await withTimeout(del('probe', getStore()));
     return true;
   } catch {
     store = null;
