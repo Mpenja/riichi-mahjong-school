@@ -23,7 +23,7 @@ import { showYakuList } from './yakuList';
 import { LESSONS } from '../teach/lessons/content';
 import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
-import { loadCoach, loadLog, resetCoach, saveCoach } from '../persist/playLog';
+import { appendHand, handRecordFor, loadCoach, loadLog, resetCoach, saveCoach } from '../persist/playLog';
 import { judge, momentFromEvents, momentsBeforeDecision, recordMoment, stageOf, type MomentId } from '../teach/coach';
 import { coachText } from '../teach/coachText';
 import { DEV_PRESETS } from '../teach/devPresets';
@@ -144,6 +144,7 @@ async function boot() {
         const kinds = [...new Set(lastDiscardView.hand.filter(t => { const m = marks.get(t.id); return m === 'genbutsu' || m === 'suji'; }).map(t => t.kind))];
         teach = { title: 'Safe tiles you held when you dealt in:', kinds };
       }
+      await appendHand(handRecordFor(g, handMoments)); // never throws; skips nothing, lessons' practice hands count too
       await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach);
     },
     askKeepPlaying() {
