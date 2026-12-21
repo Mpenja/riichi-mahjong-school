@@ -1,10 +1,17 @@
 import { CLASSIC, WRC, validateRuleset, type Ruleset } from '../engine/rules';
 import { DEFAULT_BACKS } from '../render/tileArt';
 
-export type RulesetId = 'wrc' | 'classic' | 'house';
+export type RulesetId = 'wrc' | 'classic' | 'house' | 'custom';
 
-/** House Rules as they come out of the box, before the player edits them. */
-export const HOUSE_DEFAULT: Ruleset = { ...WRC, id: 'house', name: 'House Rules' };
+/** House Rules as they come out of the box: WRC with the group's own changes. */
+export const HOUSE_DEFAULT: Ruleset = {
+  ...WRC, id: 'house', name: 'House Rules',
+  endOnBust: true,                    // the game ends when someone drops below zero
+  redFives: { m: 1, p: 1, s: 2 },     // one red five each of characters and dots, two of bamboo
+  tableFlip: true,
+  multipleRon: 'multiple',            // everyone who can ron on a tile wins
+  abortiveDraws: true,
+};
 export interface AppOptions { backs: { A: string; B: string }; rulesetId: RulesetId; custom: Ruleset; playerName: string }
 
 export const NAME_MAX = 16;
@@ -22,14 +29,15 @@ export function normalizeOptions(raw: unknown): AppOptions {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
   const b = (o.backs && typeof o.backs === 'object' ? o.backs : {}) as Record<string, unknown>;
   const backs = { A: HEX.test(String(b.A)) ? String(b.A) : DEFAULT_BACKS.A, B: HEX.test(String(b.B)) ? String(b.B) : DEFAULT_BACKS.B };
-  // 'custom' was House Rules' old name; with nothing chosen yet, House Rules are the default
-  const rulesetId: RulesetId = o.rulesetId === 'wrc' || o.rulesetId === 'classic' ? o.rulesetId : 'house';
+  // with nothing chosen yet, House Rules are the default
+  const ids: RulesetId[] = ['wrc', 'classic', 'house', 'custom'];
+  const rulesetId: RulesetId = ids.includes(o.rulesetId as RulesetId) ? o.rulesetId as RulesetId : 'house';
   return { backs, rulesetId, custom: cleanCustom(o.custom), playerName: cleanName(o.playerName) };
 }
 
-/** House Rules over their defaults; any value that would break a game is put back to WRC's. */
+/** Custom rules, starting from House Rules; any value that would break a game is put back to WRC's. */
 function cleanCustom(raw: unknown): Ruleset {
-  const r: Ruleset = { ...HOUSE_DEFAULT, ...(raw && typeof raw === 'object' ? raw as Partial<Ruleset> : {}), id: 'house', name: 'House Rules' };
+  const r: Ruleset = { ...HOUSE_DEFAULT, ...(raw && typeof raw === 'object' ? raw as Partial<Ruleset> : {}), id: 'custom', name: 'Custom' };
   r.redFives = { ...WRC.redFives, ...r.redFives };
   const bad = validateRuleset(r);
   if (bad.some(e => e.startsWith('startingPoints') || e.startsWith('returnPoints'))) { r.startingPoints = WRC.startingPoints; r.returnPoints = WRC.returnPoints; }
@@ -41,7 +49,7 @@ function cleanCustom(raw: unknown): Ruleset {
 }
 
 export function rulesFor(o: AppOptions): Ruleset {
-  return o.rulesetId === 'classic' ? CLASSIC : o.rulesetId === 'house' ? cleanCustom(o.custom) : WRC;
+  return o.rulesetId === 'classic' ? CLASSIC : o.rulesetId === 'house' ? HOUSE_DEFAULT : o.rulesetId === 'custom' ? cleanCustom(o.custom) : WRC;
 }
 
 /** One control in the custom-rules editor: a group, a label, a line of help and its choices. */
