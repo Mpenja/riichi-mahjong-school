@@ -1,0 +1,74 @@
+export type Rect = { x: number; y: number; w: number; h: number };
+
+export interface TableLayout {
+  width: number; height: number;
+  hand: Rect; handTile: { w: number; h: number };
+  opponents: Rect[];            // seats 1 (right), 2 (top), 3 (left)
+  oppTile: { w: number; h: number };
+  ponds: Rect[];                // index = seat; 0 bottom, 1 right, 2 top, 3 left
+  pondTile: { w: number; h: number };
+  walls: Rect[];                // index = seat whose wall it is
+  wallThickness: number;
+  center: Rect;
+  callout: Rect;
+  actionBar: Rect;
+  playerLabel: Rect;
+  oppLabels: Rect[];            // name tags for seats 1 (right), 2 (top), 3 (left)
+}
+
+/** Pure landscape layout (spec 6.3). Ponds pinwheel around the center screen inside the wall square. */
+export function computeTableLayout(W: number, H: number): TableLayout {
+  const m = Math.round(0.012 * H);
+  const g = Math.round(0.008 * H) + 1;
+  const th = Math.round(0.13 * H), tw = Math.round(th * 0.75);
+  const oppT = Math.round(0.075 * H), oppS = Math.round(oppT * 0.75);
+  const dt = Math.round(0.062 * H), ds = Math.round(dt * 0.75);
+  const cs = Math.round(0.25 * H);
+  const t = Math.round(0.03 * H);
+  const pondW = 6 * ds, pondH = 3 * dt;
+
+  const regionTop = m + oppT + m;
+  const regionBottom = H - m - th - m;
+  const cx = W / 2, cy = (regionTop + regionBottom) / 2;
+  const half = cs / 2 + 2 * g + pondH + t;
+
+  const center: Rect = { x: cx - cs / 2, y: cy - cs / 2, w: cs, h: cs };
+  const ponds: Rect[] = [
+    { x: cx - cs / 2, y: cy + cs / 2 + g, w: pondW, h: pondH },
+    { x: cx + cs / 2 + g, y: cy + cs / 2 - pondW, w: pondH, h: pondW },
+    { x: cx + cs / 2 - pondW, y: cy - cs / 2 - g - pondH, w: pondW, h: pondH },
+    { x: cx - cs / 2 - g - pondH, y: cy - cs / 2, w: pondH, h: pondW },
+  ];
+  const walls: Rect[] = [
+    { x: cx - half, y: cy + half - t, w: 2 * half, h: t },
+    { x: cx + half - t, y: cy - half + t, w: t, h: 2 * half - 2 * t },
+    { x: cx - half, y: cy - half, w: 2 * half, h: t },
+    { x: cx - half, y: cy - half + t, w: t, h: 2 * half - 2 * t },
+  ];
+  const handW = Math.round(tw * 14.5);
+  const hand: Rect = { x: Math.round((W - handW) / 2), y: H - m - th, w: handW, h: th };
+  const sideX = cx + half + 2 * g;
+  const sideW = W - m - oppT - 2 * g - sideX;
+  const barH = Math.round(0.11 * H);
+  const actionBar: Rect = { x: sideX, y: regionBottom - barH, w: sideW, h: barH };
+  const lh = Math.max(24, Math.round(0.1 * H));
+  const callout: Rect = { x: sideX, y: regionTop + lh + g, w: sideW, h: actionBar.y - 2 * g - regionTop - lh };
+  const colH = Math.min(13 * oppS, regionBottom - regionTop);
+  const opponents: Rect[] = [
+    { x: W - m - oppT, y: regionTop, w: oppT, h: colH },
+    { x: Math.round(cx - (13 * oppS) / 2), y: m, w: 13 * oppS, h: oppT },
+    { x: m, y: regionTop, w: oppT, h: colH },
+  ];
+  const playerLabel: Rect = { x: m, y: hand.y, w: Math.max(0, hand.x - 2 * m), h: th };
+  const topEnd = opponents[1].x + opponents[1].w + 2 * g;
+  const leftX = m + oppT + 2 * g;
+  const oppLabels: Rect[] = [
+    { x: sideX, y: regionTop, w: sideW, h: lh },
+    { x: topEnd, y: m, w: W - m - topEnd, h: Math.max(24, oppT) },
+    { x: leftX, y: regionTop, w: walls[3].x - g - leftX, h: lh },
+  ];
+  return {
+    width: W, height: H, hand, handTile: { w: tw, h: th }, opponents, oppTile: { w: oppS, h: oppT },
+    ponds, pondTile: { w: ds, h: dt }, walls, wallThickness: t, center, callout, actionBar, playerLabel, oppLabels,
+  };
+}

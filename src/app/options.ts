@@ -1,0 +1,102 @@
+import type { SoundManager } from '../audio/sound';
+import { DEFAULT_BACKS } from '../render/tileArt';
+import { CLASSIC, WRC, type Ruleset } from '../engine/rules';
+import { HOUSE_DEFAULT, NAME_MAX, OPTIONS_VERSION, RULE_FIELDS, migrateStored, normalizeOptions, type AppOptions, type RulesetId } from './settings';
+
+const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+export type { AppOptions } from './settings';
+const KEY = 'riichi-options';
+
+export function loadOptions(): AppOptions {
+  try { return normalizeOptions(migrateStored(JSON.parse(localStorage.getItem(KEY) ?? '{}'))); } catch { return normalizeOptions({}); }
+}
+export function saveOptions(o: AppOptions) { try { localStorage.setItem(KEY, JSON.stringify({ ...o, v: OPTIONS_VERSION })); } catch { /* storage off */ } }
+
+/** Options: your name, sound effects, tile back colors, and the rules for new games. */
+export function showOptions(o: AppOptions, sound: SoundManager): Promise<AppOptions> {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay';
+  const s = sound.settings.sfx;
+  wrap.innerHTML = `<div class="panel options">
+    <h2>Options</h2>
+    <label class="opt" for="opt-name">Your name <input type="text" id="opt-name" maxlength="${NAME_MAX}" autocomplete="nickname" value="${esc(o.playerName)}"></label>
+    <label class="opt"><input type="checkbox" id="opt-sfx" ${s.enabled ? 'checked' : ''}> Sound effects</label>
+    <label class="opt" for="opt-vol">Volume <input type="range" id="opt-vol" min="0" max="100" step="1" value="${Math.round(s.volume * 100)}"></label>
+    <div class="opt">Tile backs (alternate every hand):
+      <label>Set A <input type="color" id="opt-a" value="${o.backs.A}"></label>
+      <label>Set B <input type="color" id="opt-b" value="${o.backs.B}"></label>
+      <button class="btn small" id="opt-reset">Yellow &amp; blue</button></div>
+    <div class="opt">Rules <select id="opt-rules">
+        <option value="wrc"${o.rulesetId === 'wrc' ? ' selected' : ''}>WRC (World Riichi Championship)</option>
+        <option value="classic"${o.rulesetId === 'classic' ? ' selected' : ''}>Classic (red fives)</option>
+        <option value="house"${o.rulesetId === 'house' ? ' selected' : ''}>House Rules</option>
+        <option value="custom"${o.rulesetId === 'custom' ? ' selected' : ''}>Custom</option>
+      </select> <button class="btn small" id="opt-edit">Edit custom rules</button></div>
+    <p class="note">Rule changes apply from your next new game. A saved game keeps the rules it started with.</p>
+    <div class="row"><button class="btn" id="opt-done">Done</button></div></div>`;
+  document.body.append(wrap);
+  const $ = <T extends HTMLElement>(id: string) => wrap.querySelector(`#${id}`) as T;
+  $<HTMLInputElement>('opt-sfx').addEventListener('change', e => sound.setEnabled('sfx', (e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('opt-vol').addEventListener('input', e => { sound.setVolume('sfx', Number((e.target as HTMLInputElement).value) / 100); sound.play('discard'); });
+  $<HTMLButtonElement>('opt-reset').addEventListener('click', () => { $<HTMLInputElement>('opt-a').value = DEFAULT_BACKS.A; $<HTMLInputElement>('opt-b').value = DEFAULT_BACKS.B; });
+  let custom = o.custom;
+  $<HTMLButtonElement>('opt-edit').addEventListener('click', async () => {
+    const edited = await showRulesEditor(custom);
+    if (edited) { custom = edited; $<HTMLSelectElement>('opt-rules').value = 'custom'; }
+  });
+  return new Promise(res => {
+    $<HTMLButtonElement>('opt-done').addEventListener('click', () => {
+      const out = normalizeOptions({
+        backs: { A: $<HTMLInputElement>('opt-a').value.toUpperCase(), B: $<HTMLInputElement>('opt-b').value.toUpperCase() },
+        rulesetId: $<HTMLSelectElement>('opt-rules').value as RulesetId, custom, playerName: $<HTMLInputElement>('opt-name').value,
+      });
+      saveOptions(out);
+      wrap.remove();
+      res(out);
+    });
+  });
+}
+
+/** Every rule, grouped, each with a line saying what it does. Resolves with the new rules, or null on Cancel. */
+export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
+  const wrap = document.createElement('div');
+  wrap.className = 'overlay rules-editor';
+  let rules = { ...start, redFives: { ...start.redFives } };
+  const draw = () => {
+    const groups = [...new Set(RULE_FIELDS.map(f => f.group))];
+    wrap.innerHTML = `<div class="panel rules-panel">
+      <h2>Custom rules</h2>
+      <div class="row start-from">Start from: <button class="btn small" data-from="house">House Rules</button><button class="btn small" data-from="wrc">WRC</button><button class="btn small" data-from="classic">Classic</button></div>
+      ${groups.map(g => `<section><h3>${esc(g)}</h3>${RULE_FIELDS.filter(f => f.group === g).map(f => {
+        const cur = f.get(rules);
+        const opts = f.choices.some(c => c.value === cur) ? f.choices : [...f.choices, { value: cur, label: cur }];
+        const fixed = opts.length === 1;
+        return `<div class="rule"><label for="rule-${f.key}">${esc(f.label)}</label>${fixed
+          ? `<span class="fixed">${esc(opts[0].label)}</span>`
+          : `<select id="rule-${f.key}" data-key="${f.key}">${opts.map(c => `<option value="${esc(c.value)}"${c.value === cur ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`}
+          <p>${esc(f.help)}</p></div>`;
+      }).join('')}</section>`).join('')}
+      <div class="row"><button class="btn" id="rules-save">Save</button><button class="btn ghost" id="rules-cancel">Cancel</button></div></div>`;
+    wrap.querySelectorAll<HTMLSelectElement>('select[data-key]').forEach(sel => sel.addEventListener('change', () => {
+      const f = RULE_FIELDS.find(x => x.key === sel.dataset.key)!;
+      rules = f.set(rules, sel.value);
+    }));
+    wrap.querySelectorAll<HTMLButtonElement>('[data-from]').forEach(b => b.addEventListener('click', () => {
+      const base = b.dataset.from === 'classic' ? CLASSIC : b.dataset.from === 'house' ? HOUSE_DEFAULT : WRC;
+      rules = { ...base, redFives: { ...base.redFives }, id: 'custom', name: 'Custom' };
+      const top = wrap.querySelector('.rules-panel')!.scrollTop;
+      draw();
+      wrap.querySelector('.rules-panel')!.scrollTop = top;
+    }));
+  };
+  draw();
+  document.body.append(wrap);
+  return new Promise(res => {
+    wrap.addEventListener('click', e => {
+      const id = (e.target as HTMLElement).id;
+      if (id === 'rules-save') { wrap.remove(); res({ ...rules, id: 'custom', name: 'Custom' }); }
+      if (id === 'rules-cancel') { wrap.remove(); res(null); }
+    });
+  });
+}

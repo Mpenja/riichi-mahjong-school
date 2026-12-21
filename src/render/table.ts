@@ -1,0 +1,174 @@
+import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pixi.js';
+import type { PlayerView } from '../engine/view';
+import type { GameEvent } from '../engine/events';
+import { drawCenterScreen } from './centerScreen';
+import { claimHighlightRect, computeHitTargets, handOrder, meldRects, pondCells } from './hitTargets';
+import type { HitTarget } from './input';
+import type { Rect, TableLayout } from './layout';
+import type { TextureBank } from './textures';
+import { wallStacks } from './wallModel';
+
+export interface Backs { A: string; B: string }
+
+const FELT = 0x1f5a47, FELT_INNER = 0x1a4e3e, SLOT = 0x0b2a21;
+
+/** Draws the whole table from a PlayerView. Redraws are cheap at this size, so render() rebuilds the scene. */
+export class TableRenderer {
+  readonly root = new Container();
+  private tapCb: ((t: HitTarget) => void) | null = null;
+  private highlight = new Set<number>();
+  private dim = new Set<number>();
+  diceShown: [number, number] | null = null;
+  wallsVisible = true;
+  handsVisible = true;
+  deadSlid = true;
+  doraShown = true;
+  handsShown = 14;
+
+  constructor(readonly app: Application, readonly tex: TextureBank) {
+    app.stage.addChild(this.root);
+  }
+
+  onTap(cb: (t: HitTarget) => void) { this.tapCb = cb; }
+  setHighlights(ids: number[], dimIds: number[] = []) { this.highlight = new Set(ids); this.dim = new Set(dimIds); }
+
+  private sprite(t: Texture, r: Rect, rotation = 0): Sprite {
+    const s = new Sprite(t);
+    s.anchor.set(0.5);
+    s.position.set(r.x + r.w / 2, r.y + r.h / 2);
+    s.rotation = rotation;
+    const swap = Math.abs(rotation % Math.PI) > 0.1;
+    s.width = swap ? r.h : r.w;
+    s.height = swap ? r.w : r.h;
+    return s;
+  }
+
+  render(view: PlayerView, L: TableLayout, backs: Backs): void {
+    this.root.removeChildren().forEach(c => c.destroy({ children: true }));
+    const backColor = view.tileSet === 'A' ? backs.A : backs.B;
+    const back = this.tex.back(backColor);
+    const bg = new Graphics().rect(0, 0, L.width, L.height).fill(FELT);
+    const half = (L.walls[0].x + L.walls[0].w) - L.walls[0].x;
+    bg.roundRect(L.walls[2].x - 6, L.walls[2].y - 6, half + 12, (L.walls[0].y + L.walls[0].h) - L.walls[2].y + 12, 10).fill(FELT_INNER);
+    this.root.addChild(bg);
+
+    // walls
+    if (this.wallsVisible) {
+      const undealt = this.handsShown >= 14 ? 0 : 4 * (13 - Math.min(13, this.handsShown)) + 1;
+      for (const st of wallStacks({ ...view, liveCount: view.liveCount + undealt }, L, this.deadSlid)) {
+        if (st.tiles === 0) continue;
+        const g = new Graphics().roundRect(st.rect.x + 0.5, st.rect.y + 0.5, st.rect.w - 1, st.rect.h - 1, 2).fill(st.tiles === 2 ? colorOf(view.tileSet === 'A' ? backs.A : backs.B) : 0xd9d2bf);
+        this.root.addChild(g);
+        if (st.doraIndex !== null && this.doraShown) {
+          const ind = view.doraIndicators[st.doraIndex];
+          const horizontal = st.seat === 0 || st.seat === 2;
+          const size = L.pondTile;
+          const r: Rect = horizontal
+            ? { x: st.rect.x + st.rect.w / 2 - size.w / 2, y: st.rect.y + st.rect.h / 2 - size.h / 2, w: size.w, h: size.h }
+            : { x: st.rect.x + st.rect.w / 2 - size.h / 2, y: st.rect.y + st.rect.h / 2 - size.w / 2, w: size.h, h: size.w };
+          const sp = this.sprite(this.tex.face(ind.kind, ind.red, backColor), r, [0, -Math.PI / 2, Math.PI, Math.PI / 2][st.seat]);
+          this.root.addChild(sp);
+        }
+      }
+    } else {
+      for (const w of L.walls) this.root.addChild(new Graphics().roundRect(w.x, w.y, w.w, w.h, 3).fill(SLOT));
+    }
+
+    // center screen
+    this.root.addChild(drawCenterScreen(view, L.center, this.diceShown ?? view.dice));
+
+    // ponds
+    view.players.forEach((p, seat) => {
+      const cells = pondCells(L, seat, p.discards);
+      p.discards.forEach((d, i) => {
+        const rot = [0, -Math.PI / 2, Math.PI, Math.PI / 2][seat] + (d.sideways ? Math.PI / 2 : 0);
+        const sp = this.sprite(this.tex.face(d.tile.kind, d.tile.red, backColor), cells[i], rot);
+        if (d.called) sp.tint = 0x8a8a8a;   // taken by another player: shaded darker
+        this.root.addChild(sp);
+      });
+    });
+
+    // the discard you can claim right now: a bright frame around it
+    const claim = claimHighlightRect(view, L);
+    if (claim) {
+      const pad = 3;
+      this.root.addChild(new Graphics().roundRect(claim.x - pad * 2, claim.y - pad * 2, claim.w + pad * 4, claim.h + pad * 4, 6).fill({ color: 0xffd54a, alpha: 0.28 }));
+      this.root.addChild(new Graphics().roundRect(claim.x - pad, claim.y - pad, claim.w + pad * 2, claim.h + pad * 2, 4).stroke({ color: 0xffd54a, width: 3 }));
+    }
+
+    // opponents' concealed hands (backs) and everyone's called sets
+    if (this.handsVisible) {
+      view.players.forEach((p, seat) => {
+        if (seat === 0) return;
+        const o = L.opponents[seat - 1];
+        const shown = view.revealedHands[seat as 1 | 2 | 3];
+        const tiles = shown ? handOrder({ hand: shown, justDrew: null }) : null;
+        const n = tiles ? tiles.length : Math.min(p.handCount, this.handsShown);
+        for (let i = 0; i < n; i++) {
+          const r: Rect = seat === 2 ? { x: o.x + i * L.oppTile.w, y: o.y, w: L.oppTile.w, h: L.oppTile.h }
+            : { x: o.x, y: o.y + i * L.oppTile.w, w: L.oppTile.h, h: L.oppTile.w };
+          const t = tiles ? this.tex.face(tiles[i].kind, tiles[i].red, backColor) : back;   // face up once the hand is over
+          this.root.addChild(this.sprite(t, r, seat === 2 ? Math.PI : seat === 1 ? -Math.PI / 2 : Math.PI / 2));
+        }
+      });
+    }
+    view.players.forEach((p, seat) => {
+      const rects = meldRects(view, L, seat);
+      p.melds.forEach((m, i) => {
+        const r = rects[i];
+        const ids = m.tileIds ?? [];
+        ids.forEach((id, k) => {
+          const kind = Math.floor(id / 4);
+          const horizontal = seat === 0 || seat === 2;
+          const cell: Rect = horizontal ? { x: r.x + k * L.pondTile.w, y: r.y, w: L.pondTile.w, h: L.pondTile.h } : { x: r.x, y: r.y + k * L.pondTile.w, w: L.pondTile.h, h: L.pondTile.w };
+          const closedHidden = !m.open && (k === 0 || k === 3);
+          const t = closedHidden ? back : this.tex.face(kind, false, backColor);
+          this.root.addChild(this.sprite(t, cell, [0, -Math.PI / 2, Math.PI, Math.PI / 2][seat]));
+        });
+      });
+    });
+
+    // the human hand
+    if (this.handsVisible) {
+      const targets = computeHitTargets(view, L).filter(t => t.target.kind === 'handTile');
+      const order = handOrder(view);
+      order.forEach((t, i) => {
+        if (i >= this.handsShown) return;
+        const r = targets[i].rect;
+        const lift = this.highlight.has(t.id) ? -L.handTile.h * 0.12 : 0;
+        const sp = this.sprite(this.tex.face(t.kind, t.red, backColor), { ...r, y: r.y + lift });
+        if (this.dim.has(t.id)) sp.alpha = 0.45;
+        sp.eventMode = 'static';
+        sp.cursor = 'pointer';
+        sp.on('pointertap', () => this.tapCb?.({ kind: 'handTile', tileId: t.id }));
+        this.root.addChild(sp);
+      });
+    }
+
+    // invisible tap zones for terms
+    for (const pt of computeHitTargets(view, L)) {
+      if (pt.target.kind !== 'term') continue;
+      const z = new Graphics().rect(pt.rect.x, pt.rect.y, pt.rect.w, pt.rect.h).fill({ color: 0xffffff, alpha: 0.001 });
+      z.eventMode = 'static';
+      z.cursor = 'help';
+      const target = pt.target;
+      z.on('pointertap', () => this.tapCb?.(target));
+      this.root.addChild(z);
+    }
+  }
+
+  /** Light animation hook: waits a beat so people can follow the play. */
+  async play(events: GameEvent[], delayMs: number): Promise<void> {
+    if (delayMs <= 0 || !events.length) return;
+    await new Promise(r => setTimeout(r, delayMs));
+  }
+
+  label(text: string, r: Rect): Text {
+    const t = new Text({ text, style: { fontFamily: 'system-ui', fontSize: 11, fill: 0x9fe1cb } });
+    t.position.set(r.x, r.y);
+    this.root.addChild(t);
+    return t;
+  }
+}
+
+function colorOf(hex: string): number { return parseInt(hex.replace('#', ''), 16); }

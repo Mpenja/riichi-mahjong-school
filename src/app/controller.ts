@@ -1,0 +1,107 @@
+import { decide } from '../ai/basicBot';
+import { personalityById } from '../ai/personality';
+import { advanceAfterRound, agariYameOffered, type GameState } from '../engine/game';
+import type { GameEvent } from '../engine/events';
+import { createRng } from '../engine/rng';
+import { applyAction, legalActions, viewFor, type Action, type RoundState } from '../engine/round';
+import type { Seat } from '../engine/tiles';
+import type { Hud } from '../render/hud';
+import type { InputGate } from '../render/input';
+import { computeTableLayout, type TableLayout } from '../render/layout';
+import type { Backs, TableRenderer } from '../render/table';
+
+export interface ControllerHooks {
+  onEvents?(events: GameEvent[], state: RoundState): void | Promise<void>;
+  onRoundStart?(g: GameState): Promise<void>;
+  onRoundEnd?(g: GameState): Promise<void>;
+  /** Agari-yame offered to you as dealer: resolve true to keep playing, false to end the game. */
+  askKeepPlaying?(g: GameState): Promise<boolean>;
+  onHumanDecision?(g: GameState): void | Promise<void>;
+  onGameOver?(g: GameState): Promise<void>;
+}
+
+export class GameController {
+  layout: TableLayout;
+  game: GameState | null = null;
+  private rng = createRng(Date.now() >>> 0);
+  private stopped = false;
+
+  constructor(private renderer: TableRenderer, private hud: Hud, private gate: InputGate,
+    private opts: { botDelayMs: number; backs: Backs }, private hooks: ControllerHooks = {}) {
+    this.layout = computeTableLayout(window.innerWidth, window.innerHeight);
+    hud.layout(this.layout);
+    gate.onChange(() => this.redraw());
+  }
+
+  stop() { this.stopped = true; }
+
+  resize(w: number, h: number) {
+    this.layout = computeTableLayout(w, h);
+    this.hud.layout(this.layout);
+    this.redraw();
+  }
+
+  get backs(): Backs { return this.opts.backs; }
+  setBacks(b: Backs) { this.opts.backs = b; this.redraw(); }
+
+  redraw() {
+    if (!this.game) return;
+    const r = this.game.round;
+    const view = viewFor(r, 0);
+    const legal = this.gate.pending ? this.gate.offered : [];
+    const riichi = this.gate.armed ? this.gate.riichiTiles() : [];
+    const dim = this.gate.armed ? view.hand.filter(t => !riichi.includes(t.id)).map(t => t.id) : [];
+    this.renderer.setHighlights(riichi, dim);
+    this.renderer.render(view, this.layout, this.opts.backs);
+    this.hud.update(view, legal, view.tileSet === 'A' ? this.opts.backs.A : this.opts.backs.B);
+  }
+
+  private async step(r: RoundState): Promise<RoundState> {
+    let seat: Seat;
+    if (r.awaiting.kind === 'claims') {
+      const bots = r.awaiting.seats.filter(s => s !== 0);
+      seat = bots.length ? bots[0] : 0;
+    } else if (r.awaiting.kind === 'turn') seat = r.awaiting.seat;
+    else return r;
+    const legal = legalActions(r, seat);
+    let action: Action;
+    if (seat === 0) {
+      this.game = { ...this.game!, round: r };
+      await this.hooks.onHumanDecision?.(this.game);
+      const p = this.gate.offer(legal);
+      this.redraw();
+      action = await p;
+    } else {
+      const slot = this.game!.players[seat];
+      const persona = personalityById(slot.kind === 'bot' ? slot.botId : 'enzo');
+      action = decide(viewFor(r, seat), legal, persona, this.rng).action;
+    }
+    const { state, events } = applyAction(r, seat, action);
+    this.game = { ...this.game!, round: state };
+    const visible = events.some(e => e.type !== 'draw' || e.seat === 0);
+    if (seat !== 0 && r.awaiting.kind === 'claims' && !events.length) return state; // a silent pass
+    this.redraw();
+    await this.hooks.onEvents?.(events, state);
+    if (visible && seat !== 0) await this.renderer.play(events, this.opts.botDelayMs);
+    return state;
+  }
+
+  async run(g: GameState): Promise<GameState> {
+    this.game = g;
+    while (!this.game.over && !this.stopped) {
+      await this.hooks.onRoundStart?.(this.game);
+      let r = this.game.round;
+      this.redraw();
+      while (!r.result && !this.stopped) r = await this.step(r);
+      if (this.stopped) break;
+      this.game = { ...this.game, round: r };
+      this.redraw();
+      await this.hooks.onRoundEnd?.(this.game);
+      const yours = agariYameOffered(this.game) && this.game.players[this.game.dealer].kind === 'human';
+      const keepPlaying = yours ? (await this.hooks.askKeepPlaying?.(this.game)) ?? false : false;
+      this.game = advanceAfterRound(this.game, { keepPlaying });
+    }
+    if (this.game.over) await this.hooks.onGameOver?.(this.game);
+    return this.game;
+  }
+}
