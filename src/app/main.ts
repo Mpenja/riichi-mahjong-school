@@ -1,6 +1,6 @@
 import './style.css';
 import { Application } from 'pixi.js';
-import { newGame, finalStandings, type GameState } from '../engine/game';
+import { newGame, newGameWithPreset, finalStandings, type GameState } from '../engine/game';
 import { WRC } from '../engine/rules';
 import { viewFor } from '../engine/round';
 import type { Seat } from '../engine/tiles';
@@ -19,7 +19,14 @@ import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
 import { showMenu, toast } from './menu';
 import { loadOptions, showOptions } from './options';
-import { loadLog, resetCoach } from '../persist/playLog';
+import { loadCoach, loadLog, resetCoach, saveCoach } from '../persist/playLog';
+import { judge, momentFromEvents, momentsBeforeDecision, recordMoment, stageOf, type MomentId } from '../teach/coach';
+import { coachText } from '../teach/coachText';
+import { DEV_PRESETS } from '../teach/devPresets';
+import { safetyMarks } from '../teach/safety';
+import { showCoachCard, showNudge } from '../render/coachCard';
+import type { PlayerView } from '../engine/view';
+import type { Action } from '../engine/round';
 import { rulesFor } from './settings';
 
 const params = new URLSearchParams(location.search);
@@ -41,6 +48,13 @@ async function boot() {
   window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
   let names = [options.playerName, '', '', ''];
   let saveWarned = false;
+  // coach: counters across games, this hand's moments, and choices waiting to be judged
+  let coach = await loadCoach();
+  let handMoments: { id: MomentId; good: boolean }[] = [];
+  let pending: { id: MomentId; view: PlayerView }[] = [];
+  let opponentRiichiPending = false;
+  let lastDiscardView: PlayerView | null = null;
+  const record = (id: MomentId, good: boolean) => { coach = recordMoment(coach, id, good); handMoments.push({ id, good }); void saveCoach(coach); };
   const canSave = await storageAvailable();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
@@ -54,6 +68,7 @@ async function boot() {
   const ctl: GameController = new GameController(renderer, hud, gate, { botDelayMs: fast ? 0 : 450, backs: options.backs }, {
     async onRoundStart(g) {
       names = g.players.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
+      handMoments = []; pending = []; opponentRiichiPending = false; lastDiscardView = null;
       hud.setNames(names, g.players.map(p => (p.kind === 'human' ? 0 : personalityById(p.botId).stars)));
       const r = g.round;
       ctl.game = g;
@@ -70,12 +85,53 @@ async function boot() {
       }, r.wall, reduced);
       renderer.diceShown = null;
     },
-    onEvents(events) { for (const e of events) { const id = sfxForEvent(e); if (id) sound.play(id); } },
+    async onEvents(events, state) {
+      for (const e of events) { const id = sfxForEvent(e); if (id) sound.play(id); }
+      if (!options.coach || state.result) return;
+      const view = viewFor(state, 0);
+      if (momentFromEvents(events, view) !== 'opponent_riichi') return;
+      const stage = stageOf('opponent_riichi', coach);
+      if (stage === 'silent') return;
+      opponentRiichiPending = true;
+      const text = coachText({ id: 'opponent_riichi', stage, tiles: [] }, view);
+      if (stage === 'nudge') showNudge(ctl.layout.callout, text.nudge);
+      else await showCoachCard(ctl.layout.callout, text, [{ label: 'Got it', action: null, primary: true }], () => explain(text.more));
+    },
     async onHumanDecision(g) { await persist(g); },
+    async beforeHumanDecision(view, legal) {
+      const ms = momentsBeforeDecision(view, legal, coach, options.coach);
+      pending = ms.map(m => ({ id: m.id, view }));
+      if (opponentRiichiPending && legal.some(a => a.type === 'discard')) { pending.push({ id: 'opponent_riichi', view }); opponentRiichiPending = false; }
+      if (!ms.length) return null;
+      const m = ms[0];
+      const text = coachText(m, view);
+      if (m.stage === 'nudge') { showNudge(ctl.layout.callout, text.nudge); return null; }
+      ctl.coachTiles = m.tiles; ctl.redraw();
+      const call = m.action?.type === 'chi' ? 'Chi' : m.action?.type === 'kan' ? 'Kan' : 'Pon';
+      const choices = m.id === 'no_yaku_call'
+        ? [{ label: 'Skip', action: { type: 'pass' } as Action, primary: true }, { label: `${call} anyway`, action: m.action ?? null }]
+        : [{ label: 'Got it', action: null, primary: true }];
+      const chosen = await showCoachCard(ctl.layout.callout, text, choices, () => explain(text.more));
+      ctl.coachTiles = []; ctl.redraw();
+      return chosen;
+    },
+    afterHumanDecision(view, action) {
+      for (const p of pending) record(p.id, judge(p.id, action, p.view));
+      pending = [];
+      if (action.type === 'discard') lastDiscardView = view;
+    },
     async onRoundEnd(g) {
       if (!g.round.result) return;
       await persist(g);
-      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B);
+      let teach: { title: string; kinds: number[] } | undefined;
+      const view = viewFor(g.round, 0);
+      if (options.coach && lastDiscardView && momentFromEvents([{ type: 'win', result: g.round.result }], view) === 'dealt_into_riichi' && stageOf('dealt_into_riichi', coach) !== 'silent') {
+        record('dealt_into_riichi', true);
+        const marks = safetyMarks(lastDiscardView);
+        const kinds = [...new Set(lastDiscardView.hand.filter(t => { const m = marks.get(t.id); return m === 'genbutsu' || m === 'suji'; }).map(t => t.kind))];
+        teach = { title: 'Safe tiles you held when you dealt in:', kinds };
+      }
+      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach);
     },
     askKeepPlaying() {
       const wrap = document.createElement('div');
@@ -111,7 +167,11 @@ async function boot() {
     return [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: bots[s - 1].id }))];
   };
 
-  if (params.has('seed')) {
+  const devPreset = params.get('preset');
+  if (devPreset && DEV_PRESETS[devPreset]) {
+    const d = DEV_PRESETS[devPreset];
+    await ctl.run(newGameWithPreset(rulesFor(options), Number(params.get('seed') ?? 1), d.players, d.preset, d.dealer));
+  } else if (params.has('seed')) {
     await ctl.run(newGame(WRC, Number(params.get('seed')), newPlayers()));
   }
   for (;;) {
@@ -121,7 +181,7 @@ async function boot() {
     if (choice === 'options') {
       const log = await loadLog();
       const wins = log.hands.filter(h => h.result === 'won').length;
-      options = await showOptions(options, sound, { onResetCoach: resetCoach, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id) });
+      options = await showOptions(options, sound, { onResetCoach: async () => { await resetCoach(); coach = await loadCoach(); }, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id) });
       applyTermLevel();
       await tex.load([options.backs.A, options.backs.B]);
       ctl.setBacks(options.backs);

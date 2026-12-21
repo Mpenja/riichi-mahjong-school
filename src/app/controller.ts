@@ -5,6 +5,7 @@ import type { GameEvent } from '../engine/events';
 import { createRng } from '../engine/rng';
 import { applyAction, legalActions, viewFor, type Action, type RoundState } from '../engine/round';
 import type { Seat } from '../engine/tiles';
+import type { PlayerView } from '../engine/view';
 import type { Hud } from '../render/hud';
 import type { InputGate } from '../render/input';
 import { computeTableLayout, type TableLayout } from '../render/layout';
@@ -17,12 +18,18 @@ export interface ControllerHooks {
   /** Agari-yame offered to you as dealer: resolve true to keep playing, false to end the game. */
   askKeepPlaying?(g: GameState): Promise<boolean>;
   onHumanDecision?(g: GameState): void | Promise<void>;
+  /** Before you choose: may resolve an action itself (a coach card's choice), or null to let you choose on the table. */
+  beforeHumanDecision?(view: PlayerView, legal: Action[]): Promise<Action | null>;
+  /** After you chose, with the view you chose from. */
+  afterHumanDecision?(view: PlayerView, action: Action): void | Promise<void>;
   onGameOver?(g: GameState): Promise<void>;
 }
 
 export class GameController {
   layout: TableLayout;
   game: GameState | null = null;
+  /** Tiles the coach is talking about, lit on the table. */
+  coachTiles: number[] = [];
   private rng = createRng(Date.now() >>> 0);
   private stopped = false;
 
@@ -49,7 +56,7 @@ export class GameController {
     const r = this.game.round;
     const view = viewFor(r, 0);
     const legal = this.gate.pending ? this.gate.offered : [];
-    const riichi = this.gate.armed ? this.gate.riichiTiles() : [];
+    const riichi = this.gate.armed ? this.gate.riichiTiles() : this.coachTiles;
     const dim = this.gate.armed ? view.hand.filter(t => !riichi.includes(t.id)).map(t => t.id) : [];
     this.renderer.setHighlights(riichi, dim);
     this.renderer.render(view, this.layout, this.opts.backs);
@@ -68,9 +75,16 @@ export class GameController {
     if (seat === 0) {
       this.game = { ...this.game!, round: r };
       await this.hooks.onHumanDecision?.(this.game);
-      const p = this.gate.offer(legal);
+      const view = viewFor(r, 0);
       this.redraw();
-      action = await p;
+      const fromCoach = (await this.hooks.beforeHumanDecision?.(view, legal)) ?? null;
+      if (fromCoach && legal.some(a => JSON.stringify(a) === JSON.stringify(fromCoach))) action = fromCoach;
+      else {
+        const p = this.gate.offer(legal);
+        this.redraw();
+        action = await p;
+      }
+      await this.hooks.afterHumanDecision?.(view, action);
     } else {
       const slot = this.game!.players[seat];
       const persona = personalityById(slot.kind === 'bot' ? slot.botId : 'enzo');

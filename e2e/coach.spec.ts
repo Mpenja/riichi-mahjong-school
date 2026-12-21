@@ -1,0 +1,41 @@
+import { test, expect, type Page } from '@playwright/test';
+
+async function open(page: Page, preset: string, coach = true) {
+  await page.addInitScript(c => localStorage.setItem('riichi-options', JSON.stringify({ v: 2, coach: c, hints: false })), coach);
+  await page.goto(`/?preset=${preset}&fast=1`);
+}
+
+test('no-yaku pon pauses with Skip / Pon anyway, and Skip passes', async ({ page }) => {
+  await open(page, 'noYakuPon');
+  const card = page.locator('.coach-card');
+  await expect(card).toBeVisible({ timeout: 20000 });
+  await expect(card.locator('h3')).toContainText('No yaku');
+  await expect(card.getByRole('button', { name: 'Skip' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Pon anyway' })).toBeVisible();
+  await card.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.locator('.coach-card h3', { hasText: 'No yaku' })).toHaveCount(0); // a later moment may show its own card
+  await page.waitForTimeout(500);
+  await expect(page.locator('#a11y-hand')).toHaveAttribute('data-count', /^(13|14)$/); // no pon: hand not reduced
+  await expect(page.locator('.action-bar [data-action="pon"]')).toHaveCount(0);
+});
+
+test('Tell me more opens the no-yaku card while the coach card stays', async ({ page }) => {
+  await open(page, 'noYakuPon');
+  await page.locator('.coach-card .more').click({ timeout: 20000 });
+  await expect(page.locator('.explainer .kanji')).toHaveText('役なし');
+  await expect(page.locator('.coach-card')).toBeVisible();
+});
+
+test('coach off: no card, the pon offer is on the table', async ({ page }) => {
+  await open(page, 'noYakuPon', false);
+  await expect(page.locator('.action-bar [data-action="pon"]')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('.coach-card')).toHaveCount(0);
+});
+
+test('an opponent riichi stops the game once to explain it', async ({ page }) => {
+  await open(page, 'opponentRiichi');
+  const card = page.locator('.coach-card');
+  await expect(card.locator('h3')).toHaveText('An opponent declared riichi', { timeout: 20000 });
+  await card.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.locator('.coach-card h3', { hasText: 'An opponent declared riichi' })).toHaveCount(0);
+});

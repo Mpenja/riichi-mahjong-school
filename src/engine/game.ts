@@ -1,5 +1,6 @@
 import { createRng } from './rng';
 import { startRound, type RoundState } from './round';
+import type { RoundPresetSpec } from './preset';
 import type { Ruleset } from './rules';
 import { EAST, type Seat, type TileKind } from './tiles';
 
@@ -95,4 +96,13 @@ export function finalStandings(g: GameState): { seat: Seat; points: number; plac
     i = j + 1;
   }
   return out;
+}
+
+/** A new game whose first hand is a hand-built deal (lessons, coach checks). The preset decides who deals. */
+export function newGameWithPreset(rules: Ruleset, seed: number, players: PlayerSlot[], preset: RoundPresetSpec, dealer: Seat): GameState {
+  const g = newGame(rules, seed, players);
+  const base = { ...g, firstDealer: dealer, dealer };
+  return { ...base, round: startRound({
+    rules, seed, dealer, roundWind: base.roundWind, roundNumber: 1, honba: 0, riichiSticks: 0, scores: base.scores, tileSet: 'A', preset,
+  }) };
 }

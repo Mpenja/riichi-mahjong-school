@@ -160,3 +160,14 @@ canvas { display: block; }
 .head-term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
 .rules-panel .info { font: inherit; font-size: 14px; color: #1F5C46; background: none; border: 0; padding: 0 2px; cursor: help; }
 .explainer { z-index: 50; }
+
+/* Coach */
+.coach-card { position: fixed; z-index: 30; background: #F7F3E8; color: #1E2A44; border-radius: 12px; padding: 10px 12px; box-shadow: 0 6px 24px rgba(0,0,0,.4); overflow-y: auto; border-left: 5px solid #EFC75E; }
+.coach-card h3 { margin: 0 0 4px; font-size: 15px; }
+.coach-card p { margin: 0 0 8px; font-size: 13px; line-height: 1.35; }
+.coach-card .row { display: flex; flex-wrap: wrap; gap: 6px; }
+.coach-card .btn { font-size: 13px; padding: 6px 10px; min-height: 0; }
+.coach-card .more { margin-top: 6px; font: inherit; font-size: 12px; color: #1F5C46; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.coach-nudge { position: fixed; z-index: 25; background: rgba(247, 242, 230, 0.95); color: #1E2A44; border-radius: 8px; padding: 6px 10px; font-size: 13px; box-shadow: 0 3px 10px rgba(0,0,0,.3); pointer-events: none; }
+.result .teach-row { margin-top: 10px; padding: 8px; border-radius: 8px; background: #FFF4D6; }
+.result .teach-row b { display: block; font-size: 14px; margin-bottom: 4px; }

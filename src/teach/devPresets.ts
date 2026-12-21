@@ -1,0 +1,25 @@
+import type { PlayerSlot } from '../engine/game';
+import type { RoundPresetSpec } from '../engine/preset';
+import type { Seat } from '../engine/tiles';
+
+/** Hand-built opening deals, reachable with ?preset=<name>, for checking the coach on a real table. */
+export interface DevPreset { dealer: Seat; preset: RoundPresetSpec; players: PlayerSlot[] }
+
+const P = (s1: string, s2: string, s3: string): PlayerSlot[] => [
+  { seat: 0, kind: 'human' }, { seat: 1, kind: 'bot', botId: s1 }, { seat: 2, kind: 'bot', botId: s2 }, { seat: 3, kind: 'bot', botId: s3 },
+];
+
+export const DEV_PRESETS: Record<string, DevPreset> = {
+  /** The dealer on your left throws a 9 of characters you could pon, but your hand would have no yaku. */
+  noYakuPon: {
+    dealer: 3,
+    preset: { hands: ['234m567p23s99s99m1z', '111m555m111p999p5m', '666m777m888m22p34p', '123s456s789s44p67p'], live: '9m' },
+    players: P('martina', 'giulia', 'enzo'),
+  },
+  /** The dealer on your right is ready from the start and declares riichi on the first discard. */
+  opponentRiichi: {
+    dealer: 1,
+    preset: { hands: ['234m567p23s99s99m1z', '123s456s789s44p67p', '666m777m888m24p9s1z', '111m555m11p99p58s3z'], live: '2z' }, // only the dealer is ready
+    players: P('enzo', 'martina', 'giulia'),
+  },
+};
