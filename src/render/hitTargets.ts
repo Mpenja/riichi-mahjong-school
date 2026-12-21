@@ -25,8 +25,9 @@ export function computeHitTargets(view: PlayerView, L: TableLayout): PlacedTarge
     if (st.dead) out.push({ target: { kind: 'term', termId: st.doraIndex !== null ? 'dora_indicator' : 'dead_wall' }, rect: st.rect });
   }
   view.players.forEach((p, seat) => {
+    const cells = pondCells(L, seat, p.discards);
     p.discards.forEach((d, i) => {
-      if (d.sideways) out.push({ target: { kind: 'term', termId: 'sideways_discard' }, rect: pondCell(L, seat, i) });
+      if (d.sideways) out.push({ target: { kind: 'term', termId: 'sideways_discard' }, rect: cells[i] });
     });
     meldRects(view, L, seat).forEach(r => out.push({ target: { kind: 'term', termId: 'called_set' }, rect: r }));
   });
@@ -48,18 +49,41 @@ export function handOrder(view: Pick<PlayerView, 'hand' | 'justDrew'>) {
   return drawn && view.hand.some(t => t.id === drawn.id) ? [...rest, drawn] : rest;
 }
 
-/** Discard cell i of a seat's pond (6 per row, rows grow away from the center). Row 3+ keeps extending the last row. */
-export function pondCell(L: TableLayout, seat: number, i: number): Rect {
+/**
+ * Cells of a seat's discard pond: 6 per row, rows growing away from the centre (the third row keeps
+ * extending). A riichi tile lies on its side, so it is wider along the row and pushes the rest along.
+ */
+export function pondCells(L: TableLayout, seat: number, discards: { sideways: boolean }[]): Rect[] {
   const { w, h } = L.pondTile;
-  const row = Math.min(2, Math.floor(i / 6));
-  const col = i < 18 ? i % 6 : 6 + (i - 18);
   const p = L.ponds[seat];
-  switch (seat) {
-    case 0: return { x: p.x + col * w, y: p.y + row * h, w, h };
-    case 1: return { x: p.x + row * h, y: p.y + p.h - (col + 1) * w, w: h, h: w };
-    case 2: return { x: p.x + p.w - (col + 1) * w, y: p.y + p.h - (row + 1) * h, w, h };
-    default: return { x: p.x + p.w - (row + 1) * h, y: p.y + col * w, w: h, h: w };
+  const out: Rect[] = [];
+  let row = 0, along = 0, inRow = 0;
+  for (const d of discards) {
+    if (inRow === 6 && row < 2) { row++; along = 0; inRow = 0; }
+    const len = d.sideways ? h : w, cross = d.sideways ? w : h;
+    const yl = row * h + (h - cross);   // sideways tiles sit on the row's outer edge
+    let r: Rect;
+    switch (seat) {
+      case 0: r = { x: p.x + along, y: p.y + yl, w: len, h: cross }; break;
+      case 1: r = { x: p.x + yl, y: p.y + p.h - along - len, w: cross, h: len }; break;
+      case 2: r = { x: p.x + p.w - along - len, y: p.y + p.h - yl - cross, w: len, h: cross }; break;
+      default: r = { x: p.x + p.w - yl - cross, y: p.y + along, w: cross, h: len };
+    }
+    out.push(r);
+    along += len; inRow++;
   }
+  return out;
+}
+
+/** Where the discard you could claim right now sits, or null when there's nothing to claim. */
+export function claimHighlightRect(view: PlayerView, L: TableLayout): Rect | null {
+  if (view.awaiting.kind !== 'claims' || !view.claimTile) return null;
+  const id = view.claimTile.id;
+  for (let seat = 0; seat < 4; seat++) {
+    const ds = view.players[seat].discards;
+    if (ds.length && ds[ds.length - 1].tile.id === id) return pondCells(L, seat, ds)[ds.length - 1];
+  }
+  return null;
 }
 
 /** Where each called set is drawn. Human: right of the hand; others: beside their hand. */

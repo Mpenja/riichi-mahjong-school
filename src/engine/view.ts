@@ -27,6 +27,8 @@ export interface PlayerView {
   awaiting: Awaiting;
   claimTile: Tile | null;
   result?: RoundResult;
+  /** Hands shown face up once the hand is over: winners, and tenpai players at a draw. */
+  revealedHands: Partial<Record<Seat, Tile[]>>;
 }
 
 export function viewFor(s: RoundState, seat: Seat): PlayerView {
@@ -43,5 +45,15 @@ export function viewFor(s: RoundState, seat: Seat): PlayerView {
     awaiting: s.awaiting.kind === 'claims' ? { ...s.awaiting, discard: { ...s.awaiting.discard } } : { ...s.awaiting },
     claimTile: s.awaiting.kind === 'claims' ? { ...s.awaiting.discard } : null,
     result: revealHands ? structuredClone(s.result) : undefined,
+    revealedHands: revealedFor(s),
   };
+}
+
+function revealedFor(s: RoundState): Partial<Record<Seat, Tile[]>> {
+  const r = s.result;
+  const out: Partial<Record<Seat, Tile[]>> = {};
+  if (!r) return out;
+  if (r.type === 'win') for (const w of r.wins) out[w.seat] = w.hand.map(t => ({ ...t }));
+  if (r.type === 'exhaustive') for (const seat of r.tenpai) out[seat] = s.players[seat].hand.map(t => ({ ...t }));
+  return out;
 }

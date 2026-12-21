@@ -42,12 +42,22 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
   const delta = [0, 0, 0, 0];
   pays.forEach(p => { if (p.from !== -1) delta[p.from] -= p.amount; delta[p.to] += p.amount; });
   html += `<table class="scores">${names.map((n, i) => `<tr><td>${esc(n)}</td><td>${scoresAfter[i].toLocaleString()}</td><td class="${delta[i] > 0 ? 'up' : delta[i] < 0 ? 'down' : ''}">${delta[i] ? (delta[i] > 0 ? '+' : '') + delta[i].toLocaleString() : ''}</td></tr>`).join('')}</table>`;
-  wrap.innerHTML = `<div class="panel">${html}<div class="row"><button class="btn next">${esc(buttonLabel)}</button></div></div>`;
+  wrap.innerHTML = `<div class="panel">${html}<div class="row"><button class="btn next">${esc(buttonLabel)}</button><button class="btn view-table">View table</button></div></div>`;
   wrap.querySelectorAll<HTMLButtonElement>('button[data-term]').forEach(b => b.addEventListener('click', () => onTerm(b.dataset.term as TermId)));
   document.body.append(wrap);
+  // "View table" hides the results so the revealed hands can be studied; a small bar brings them back.
+  const bar = document.createElement('div');
+  bar.className = 'result-bar';
+  bar.hidden = true;
+  bar.innerHTML = `<button class="btn back">Show results</button><button class="btn next2">${esc(buttonLabel)}</button>`;
+  document.body.append(bar);
+  wrap.querySelector('.view-table')!.addEventListener('click', () => { wrap.hidden = true; bar.hidden = false; });
+  bar.querySelector('.back')!.addEventListener('click', () => { bar.hidden = true; wrap.hidden = false; });
   return new Promise(res => {
+    const done = () => { wrap.remove(); bar.remove(); res(); };
     const btn = wrap.querySelector('.next') as HTMLButtonElement;
     btn.focus();
-    btn.addEventListener('click', () => { wrap.remove(); res(); });
+    btn.addEventListener('click', done);
+    bar.querySelector('.next2')!.addEventListener('click', done);
   });
 }

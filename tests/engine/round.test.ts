@@ -198,3 +198,16 @@ test('a chi that would leave no legal discard is not offered', () => {
   const chis = s.awaiting.kind === 'claims' ? legalActions(s, 1).filter(a => a.type === 'chi') : [];
   expect(chis).toEqual([]);
 });
+
+test('when the hand ends, winners and tenpai hands are revealed in every view, and nothing before', () => {
+  let s = start({ hands: ['159m159p159s1234z', '268m268p268s567z', '234m345p678s22s46p', '37m37p37s1234z9m19p'], live: '1z2z3z4z', fill: false });
+  expect(viewFor(s, 0).revealedHands).toEqual({});
+  while (!s.result) {
+    if (s.awaiting.kind === 'claims') { s = passAll(s); continue; }
+    const seat = (s.awaiting as { seat: Seat }).seat;
+    s = act(s, seat, { type: 'discard', tileId: s.players[seat].justDrew!.id });
+  }
+  const v = viewFor(s, 0);
+  expect(Object.keys(v.revealedHands)).toEqual(['2']);
+  expect(v.revealedHands[2]!.length).toBe(13);
+});

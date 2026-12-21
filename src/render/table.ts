@@ -2,7 +2,7 @@ import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pi
 import type { PlayerView } from '../engine/view';
 import type { GameEvent } from '../engine/events';
 import { drawCenterScreen } from './centerScreen';
-import { computeHitTargets, handOrder, meldRects, pondCell } from './hitTargets';
+import { claimHighlightRect, computeHitTargets, handOrder, meldRects, pondCells } from './hitTargets';
 import type { HitTarget } from './input';
 import type { Rect, TableLayout } from './layout';
 import type { TextureBank } from './textures';
@@ -79,25 +79,36 @@ export class TableRenderer {
 
     // ponds
     view.players.forEach((p, seat) => {
+      const cells = pondCells(L, seat, p.discards);
       p.discards.forEach((d, i) => {
-        const cell = pondCell(L, seat, i);
         const rot = [0, -Math.PI / 2, Math.PI, Math.PI / 2][seat] + (d.sideways ? Math.PI / 2 : 0);
-        const sp = this.sprite(this.tex.face(d.tile.kind, d.tile.red, backColor), cell, rot);
-        if (d.called) sp.alpha = 0.35;
+        const sp = this.sprite(this.tex.face(d.tile.kind, d.tile.red, backColor), cells[i], rot);
+        if (d.called) sp.tint = 0x8a8a8a;   // taken by another player: shaded darker
         this.root.addChild(sp);
       });
     });
+
+    // the discard you can claim right now: a bright frame around it
+    const claim = claimHighlightRect(view, L);
+    if (claim) {
+      const pad = 3;
+      this.root.addChild(new Graphics().roundRect(claim.x - pad * 2, claim.y - pad * 2, claim.w + pad * 4, claim.h + pad * 4, 6).fill({ color: 0xffd54a, alpha: 0.28 }));
+      this.root.addChild(new Graphics().roundRect(claim.x - pad, claim.y - pad, claim.w + pad * 2, claim.h + pad * 2, 4).stroke({ color: 0xffd54a, width: 3 }));
+    }
 
     // opponents' concealed hands (backs) and everyone's called sets
     if (this.handsVisible) {
       view.players.forEach((p, seat) => {
         if (seat === 0) return;
         const o = L.opponents[seat - 1];
-        const n = Math.min(p.handCount, this.handsShown);
+        const shown = view.revealedHands[seat as 1 | 2 | 3];
+        const tiles = shown ? handOrder({ hand: shown, justDrew: null }) : null;
+        const n = tiles ? tiles.length : Math.min(p.handCount, this.handsShown);
         for (let i = 0; i < n; i++) {
           const r: Rect = seat === 2 ? { x: o.x + i * L.oppTile.w, y: o.y, w: L.oppTile.w, h: L.oppTile.h }
             : { x: o.x, y: o.y + i * L.oppTile.w, w: L.oppTile.h, h: L.oppTile.w };
-          this.root.addChild(this.sprite(back, r, seat === 2 ? Math.PI : seat === 1 ? -Math.PI / 2 : Math.PI / 2));
+          const t = tiles ? this.tex.face(tiles[i].kind, tiles[i].red, backColor) : back;   // face up once the hand is over
+          this.root.addChild(this.sprite(t, r, seat === 2 ? Math.PI : seat === 1 ? -Math.PI / 2 : Math.PI / 2));
         }
       });
     }
