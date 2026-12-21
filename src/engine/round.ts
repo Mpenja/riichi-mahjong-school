@@ -38,7 +38,8 @@ export interface PlayerState {
 }
 
 export type RoundResult =
-  | { type: 'win'; wins: { seat: Seat; from: Seat | null; score: HandScore; hand: Tile[]; winTile: Tile }[]; payments: Payment[] }
+  | { type: 'win'; wins: { seat: Seat; from: Seat | null; score: HandScore; hand: Tile[]; winTile: Tile }[]; payments: Payment[];
+      doraIndicators: Tile[]; uraIndicators: Tile[] | null }   // ura shown only when a winner declared riichi
   | { type: 'exhaustive'; tenpai: Seat[]; nagashi: Seat[]; payments: Payment[] }
   | { type: 'abortive'; reason: 'kyuushu' | 'suufon' | 'suucha_riichi' | 'suukaikan' | 'sanchahou' }
   | { type: 'tableFlip'; seat: Seat; payments: Payment[] };
@@ -439,7 +440,8 @@ function finishWins(s: RoundState, wins: { seat: Seat; from: Seat | null; tile: 
   });
   applyPayments(s, all);
   s.riichiSticks = 0;
-  s.result = { type: 'win', wins: out, payments: all };
+  const showUra = s.rules.uraDora && out.some(w => s.players[w.seat].riichi !== 'none');
+  s.result = { type: 'win', wins: out, payments: all, doraIndicators: s.wall.doraIndicators.slice(), uraIndicators: showUra ? s.wall.uraIndicators.slice() : null };
   s.awaiting = { kind: 'done' };
   events.push({ type: 'win', result: s.result });
   return { state: s, events };

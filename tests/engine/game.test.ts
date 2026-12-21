@@ -5,7 +5,7 @@ import { EAST, SOUTH, type Seat } from '../../src/engine/tiles';
 
 const players = [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: 'enzo' }))];
 const g0 = () => newGame(WRC, 11, players);
-const win = (seat: Seat): RoundResult => ({ type: 'win', wins: [{ seat, from: null, score: {} as never, hand: [], winTile: { id: 0, kind: 0, red: false } }], payments: [] });
+const win = (seat: Seat): RoundResult => ({ type: 'win', wins: [{ seat, from: null, score: {} as never, hand: [], winTile: { id: 0, kind: 0, red: false } }], payments: [], doraIndicators: [], uraIndicators: null });
 function finish(g: GameState, result: RoundResult, scores = g.round.scores): GameState {
   return advanceAfterRound({ ...g, round: { ...g.round, result, scores, awaiting: { kind: 'done' } } });
 }

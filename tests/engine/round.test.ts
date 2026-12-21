@@ -211,3 +211,23 @@ test('when the hand ends, winners and tenpai hands are revealed in every view, a
   expect(Object.keys(v.revealedHands)).toEqual(['2']);
   expect(v.revealedHands[2]!.length).toBe(13);
 });
+
+test('a win records the dora indicators, and the ura indicators only when a winner declared riichi', () => {
+  const p: RoundPresetSpec = { hands: ['159m159p159s1234z', '268m268p268s567z', '234m345p678s22s46p', '37m37p37s1234z9m19p'], live: '1z2z3z4z1z2z5p', fill: false };
+  for (const riichi of [false, true]) {
+    let s = start(p);
+    while (!s.result) {
+      if (s.awaiting.kind === 'claims') { s = passAll(s); continue; }
+      const seat = (s.awaiting as { seat: Seat }).seat;
+      if (legalActions(s, seat).some(a => a.type === 'tsumo')) { s = act(s, seat, { type: 'tsumo' }); break; }
+      const drawn = s.players[seat].justDrew!;
+      s = act(s, seat, { type: 'discard', tileId: drawn.id, ...(riichi && seat === 2 && s.players[2].riichi === 'none' ? { riichi: true } : {}) });
+    }
+    const r = s.result!;
+    expect(r.type).toBe('win');
+    if (r.type !== 'win') return;
+    expect(r.doraIndicators.map(t => t.id)).toEqual(s.wall.doraIndicators.map(t => t.id));
+    expect(r.uraIndicators === null).toBe(!riichi);
+    if (riichi) expect(r.uraIndicators!.map(t => t.id)).toEqual(s.wall.uraIndicators.map(t => t.id));
+  }
+});

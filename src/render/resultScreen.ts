@@ -1,7 +1,8 @@
 import type { RoundResult } from '../engine/round';
 import { GLOSSARY } from '../explain/glossary';
 import type { TermId } from '../explain/terms';
-import { svgDataUri, tileFaceSvg } from './tileArt';
+import { svgDataUri, tileBackSvg, tileFaceSvg } from './tileArt';
+import { doraFromIndicator, termForTile, type Tile } from '../engine/tiles';
 import { handSortKey } from './hitTargets';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
@@ -12,10 +13,20 @@ function line(termId: TermId, value: string): string {
   const t = GLOSSARY[termId];
   return `<button class="yaku-line" data-term="${termId}"><span class="kanji">${esc(t.kanji)}</span> <span>${esc(t.romaji)} · ${esc(t.english)}</span><span class="val">${esc(value)}</span></button>`;
 }
+/** A row of five dead-wall slots: revealed indicators face up, the rest face down. */
+function indicatorRow(termId: TermId, shown: Tile[] | null, back: string, backColor: string): string {
+  const t = GLOSSARY[termId];
+  const faces = (shown ?? []).map(x => `<img alt="${esc(termForTile(x.kind).english)}" src="${svgDataUri(tileFaceSvg(x.kind, x.red, backColor))}">`);
+  const downs = Array.from({ length: 5 - faces.length }, () => `<img alt="" src="${back}">`);
+  const gives = (shown ?? []).map(x => `${esc(termForTile(x.kind).english)} → dora ${esc(termForTile(doraFromIndicator(x.kind)).english)}`).join('; ');
+  return `<div class="dora-row"><button class="dora-label" data-term="${termId}"><span class="kanji">${esc(t.kanji)}</span> ${esc(t.english)}</button>` +
+    `<div class="mini-hand">${[...faces, ...downs].join('')}</div>${gives ? `<div class="dora-gives">${gives}</div>` : ''}</div>`;
+}
+
 const tiles = (kinds: { kind: number; red: boolean }[]) => `<div class="mini-hand">${kinds.slice().sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind)).map(t => `<img alt="" src="${svgDataUri(tileFaceSvg(t.kind, t.red))}">`).join('')}</div>`;
 
 /** Shows how a hand ended. Every yaku line can be tapped for its explanation. Resolves on "Next hand". */
-export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand'): Promise<void> {
+export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand', backColor = '#E9B949'): Promise<void> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay result';
   let html = '';
@@ -30,6 +41,8 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
       if (s.red) html += `<div class="yaku-line"><span class="kanji">赤</span> <span>Aka · Red fives</span><span class="val">${s.red} han</span></div>`;
       html += `</div><div class="total">${s.yakumanCount ? '' : `${s.han} han ${s.fu} fu`}${s.limit ? ` · ${line(LIMIT_TERM[s.limit], '')}` : ''}</div>`;
     }
+    const back = svgDataUri(tileBackSvg(backColor));
+    html += `<div class="dora-block">${indicatorRow('dora_indicator', result.doraIndicators, back, backColor)}${indicatorRow('ura_dora', result.uraIndicators, back, backColor)}</div>`;
   } else if (result.type === 'exhaustive') {
     html += `<h2>流局 Ryūkyoku · The wall ran out</h2><p>${result.tenpai.length ? `Ready (tenpai): ${result.tenpai.map(s => esc(names[s])).join(', ')}` : 'Nobody was ready.'}</p>`;
     if (result.nagashi.length) html += `<p>流し満貫 Nagashi mangan: ${result.nagashi.map(s => esc(names[s])).join(', ')}</p>`;

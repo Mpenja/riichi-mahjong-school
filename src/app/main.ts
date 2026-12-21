@@ -70,7 +70,7 @@ async function boot() {
     async onRoundEnd(g) {
       if (!g.round.result) return;
       await persist(g);
-      await showResult(g.round.result, names, g.round.scores, explain);
+      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B);
     },
     async onGameOver(g) {
       await clearGame();
