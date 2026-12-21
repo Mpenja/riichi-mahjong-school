@@ -4,7 +4,7 @@
  * as fixed outlines (glyphs.ts). 60×80 box: face 0–71, body edge below it.
  */
 import type { TileKind } from '../engine/tiles';
-import { GLYPHS, HONOR_GLYPHS } from './glyphs';
+import { GLYPHS } from './glyphs';
 
 export const DEFAULT_BACKS = { A: '#E9B949', B: '#2F6DB5' } as const;
 export const INKS = { black: '#141414', red: '#B4161B', navy: '#1A2A57', green: '#1D4A2C', hatsu: '#0E2416' } as const;
@@ -199,8 +199,8 @@ function honor(k: TileKind): string {
   if (i === 4) return body('', 'z5'); // white dragon: a blank face
   const ch = ['東', '南', '西', '北', '', '發', '中'][i];
   const color = i === 5 ? HATSU : i === 6 ? RED : INK;
-  const s = 0.058; // semi-cursive brush outline, 1000-unit box, centred on the face
-  return body(`<path d="${HONOR_GLYPHS[ch]}" fill="${color}" stroke="${color}" stroke-width="30" stroke-linejoin="round" transform="translate(1 4.5) scale(${s})"/>`, `z${i + 1}`);
+  const weight = i === 5 ? 24 : 30;
+  return body(glyph(ch, 30, CY, 46, color, weight), `z${i + 1}`);
 }
 
 /** A face-up tile. `back` is the colour of its set's back layer, which shows along the tile's edge. */
