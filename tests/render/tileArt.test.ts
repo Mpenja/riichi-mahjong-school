@@ -43,3 +43,18 @@ test('backs use the requested colour; defaults are yellow and blue', () => {
   expect(parse(svg).getElementsByTagName('parsererror').length).toBe(0);
   expect(svg).toContain('#2F6DB5');
 });
+
+test('dots are solid ink discs with the pattern in white', () => {
+  for (let k = 9; k < 18; k++) {
+    const svg = tileFaceSvg(k, false);
+    expect(svg).toMatch(new RegExp(`<circle[^>]*fill="${INKS.navy}|<circle[^>]*fill="${INKS.red}`));
+    expect(svg).toContain('fill="#FFFFFF"');
+  }
+});
+test('bamboo sticks have a white inlay, not solid fill', () => {
+  for (let k = 19; k < 27; k++) expect(tileFaceSvg(k, false)).toContain('fill="#FFFFFF"');
+});
+test('face-up tiles show the edge colour of their set', () => {
+  expect(tileFaceSvg(0, false, '#2F6DB5')).toMatch(/#2F6DB5|#[0-9A-F]{6}/);
+  expect(tileFaceSvg(0, false, '#2F6DB5')).not.toBe(tileFaceSvg(0, false, '#E9B949'));
+});

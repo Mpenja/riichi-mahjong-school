@@ -45,7 +45,8 @@ export class TableRenderer {
 
   render(view: PlayerView, L: TableLayout, backs: Backs): void {
     this.root.removeChildren().forEach(c => c.destroy({ children: true }));
-    const back = this.tex.back(view.tileSet === 'A' ? backs.A : backs.B);
+    const backColor = view.tileSet === 'A' ? backs.A : backs.B;
+    const back = this.tex.back(backColor);
     const bg = new Graphics().rect(0, 0, L.width, L.height).fill(FELT);
     const half = (L.walls[0].x + L.walls[0].w) - L.walls[0].x;
     bg.roundRect(L.walls[2].x - 6, L.walls[2].y - 6, half + 12, (L.walls[0].y + L.walls[0].h) - L.walls[2].y + 12, 10).fill(FELT_INNER);
@@ -65,7 +66,7 @@ export class TableRenderer {
           const r: Rect = horizontal
             ? { x: st.rect.x + st.rect.w / 2 - size.w / 2, y: st.rect.y + st.rect.h / 2 - size.h / 2, w: size.w, h: size.h }
             : { x: st.rect.x + st.rect.w / 2 - size.h / 2, y: st.rect.y + st.rect.h / 2 - size.w / 2, w: size.h, h: size.w };
-          const sp = this.sprite(this.tex.face(ind.kind, ind.red), r, [0, -Math.PI / 2, Math.PI, Math.PI / 2][st.seat]);
+          const sp = this.sprite(this.tex.face(ind.kind, ind.red, backColor), r, [0, -Math.PI / 2, Math.PI, Math.PI / 2][st.seat]);
           this.root.addChild(sp);
         }
       }
@@ -81,7 +82,7 @@ export class TableRenderer {
       p.discards.forEach((d, i) => {
         const cell = pondCell(L, seat, i);
         const rot = [0, -Math.PI / 2, Math.PI, Math.PI / 2][seat] + (d.sideways ? Math.PI / 2 : 0);
-        const sp = this.sprite(this.tex.face(d.tile.kind, d.tile.red), cell, rot);
+        const sp = this.sprite(this.tex.face(d.tile.kind, d.tile.red, backColor), cell, rot);
         if (d.called) sp.alpha = 0.35;
         this.root.addChild(sp);
       });
@@ -110,7 +111,7 @@ export class TableRenderer {
           const horizontal = seat === 0 || seat === 2;
           const cell: Rect = horizontal ? { x: r.x + k * L.pondTile.w, y: r.y, w: L.pondTile.w, h: L.pondTile.h } : { x: r.x, y: r.y + k * L.pondTile.w, w: L.pondTile.h, h: L.pondTile.w };
           const closedHidden = !m.open && (k === 0 || k === 3);
-          const t = closedHidden ? back : this.tex.face(kind, false);
+          const t = closedHidden ? back : this.tex.face(kind, false, backColor);
           this.root.addChild(this.sprite(t, cell, [0, -Math.PI / 2, Math.PI, Math.PI / 2][seat]));
         });
       });
@@ -124,7 +125,7 @@ export class TableRenderer {
         if (i >= this.handsShown) return;
         const r = targets[i].rect;
         const lift = this.highlight.has(t.id) ? -L.handTile.h * 0.12 : 0;
-        const sp = this.sprite(this.tex.face(t.kind, t.red), { ...r, y: r.y + lift });
+        const sp = this.sprite(this.tex.face(t.kind, t.red, backColor), { ...r, y: r.y + lift });
         if (this.dim.has(t.id)) sp.alpha = 0.45;
         sp.eventMode = 'static';
         sp.cursor = 'pointer';

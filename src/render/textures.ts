@@ -20,15 +20,16 @@ export class TextureBank {
 
   async load(backColors: string[]): Promise<void> {
     const jobs: Promise<void>[] = [];
-    for (let k = 0; k < 34; k++) for (const red of [false, true]) {
+    for (const back of backColors) for (let k = 0; k < 34; k++) for (const red of [false, true]) {
       if (red && ![4, 13, 22].includes(k)) continue;
-      const key = `${k}${red ? 'r' : ''}`;
-      if (!this.faces.has(key)) jobs.push(this.raster(tileFaceSvg(k, red)).then(t => { this.faces.set(key, t); }));
+      const key = `${k}${red ? 'r' : ''}${back}`;
+      if (!this.faces.has(key)) jobs.push(this.raster(tileFaceSvg(k, red, back)).then(t => { this.faces.set(key, t); }));
     }
     for (const c of backColors) if (!this.backs.has(c)) jobs.push(this.raster(tileBackSvg(c)).then(t => { this.backs.set(c, t); }));
     await Promise.all(jobs);
   }
 
-  face(kind: number, red: boolean): Texture { return this.faces.get(`${kind}${red ? 'r' : ''}`) ?? Texture.WHITE; }
+  /** A face-up tile of the set whose backs are `back` (its edge shows that colour). */
+  face(kind: number, red: boolean, back: string): Texture { return this.faces.get(`${kind}${red ? 'r' : ''}${back}`) ?? Texture.WHITE; }
   back(color: string): Texture { return this.backs.get(color) ?? Texture.WHITE; }
 }
