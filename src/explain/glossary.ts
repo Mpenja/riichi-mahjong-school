@@ -37,7 +37,73 @@ export const GLOSSARY: Record<TermId, Term> = {
   sideways_discard: T('横向き', 'Yokomuki', 'Sideways tile', 'A tile turned sideways in a discard pile marks a riichi declaration. That player is ready and their hand is locked.'),
 } as Record<TermId, Term>;
 
-const Y = (kanji: string, romaji: string, english: string, han: string, body: string) => T(kanji, romaji, english, `${han}. ${body}`);
+/** Stage 2 cards. Bodies may link other cards with [[term_id|text]]. */
+Object.assign(GLOSSARY, {
+  // the tiles (lesson 2)
+  manzu: T('萬子', 'Manzu', 'Characters', 'One of the three suits, numbered 1 to 9: the number is written on top and 萬 (ten thousand) below. There are four of each tile.'),
+  pinzu: T('筒子', 'Pinzu', 'Dots', 'One of the three suits, numbered 1 to 9 by how many circles the tile shows. There are four of each tile.'),
+  souzu: T('索子', 'Souzu', 'Bamboo', 'One of the three suits, numbered 1 to 9 by how many sticks the tile shows; the 1 is a bird. There are four of each tile.'),
+  jihai: T('字牌', 'Jihai', 'Honors', 'Tiles with no numbers: the four [[kazehai|winds]] and the three [[sangenpai|dragons]]. They can only form triplets and pairs, never runs.'),
+  kazehai: T('風牌', 'Kazehai', 'Winds', 'East, South, West and North. Three of your [[seat_wind|seat wind]] or the [[round_wind|round wind]] is a yaku worth 1 han.'),
+  sangenpai: T('三元牌', 'Sangenpai', 'Dragons', 'White, green and red. Three of any dragon is always a yaku worth 1 han.'),
+  yaochuuhai: T('么九牌', 'Yaochūhai', 'Terminals & honors', 'The 1s and 9s of each suit plus every wind and dragon. They fit into fewer sets, and a hand without any of them scores [[tanyao|tanyao]].'),
+  aka_dora: T('赤ドラ', 'Aka dora', 'Red fives', 'Some fives are printed in red. Each one in a winning hand adds 1 han, like a [[dora|dora]], but it is not a yaku by itself.'),
+  // building a hand (lesson 3)
+  mentsu: T('面子', 'Mentsu', 'Set', 'A group of three tiles: a [[shuntsu|run]] or a [[koutsu|triplet]]. A winning hand is four sets and a [[jantou|pair]], just like melds in rummy.'),
+  shuntsu: T('順子', 'Shuntsu', 'Run', 'Three numbers in a row in one suit, like 3-4-5 of dots. Honors can never make a run.'),
+  koutsu: T('刻子', 'Kōtsu', 'Triplet', 'Three of the same tile, like three red dragons.'),
+  kantsu: T('槓子', 'Kantsu', 'Quad', 'Four of the same tile, declared as a [[kan|kan]]. It counts as one set, and you draw a replacement tile.'),
+  jantou: T('雀頭', 'Jantō', 'Pair', 'Two of the same tile. Every normal winning hand has exactly one pair, called the head.'),
+  agari: T('和了', 'Agari', 'Complete hand', 'Four sets and a pair (fourteen tiles), or one of the special hands. Being complete is not enough to win: the hand also needs a [[yaku|yaku]].'),
+  menzen: T('門前', 'Menzen', 'Closed hand', 'A hand with no tiles called from other players. Only a closed hand can declare [[riichi|riichi]], and some yaku need it.'),
+  fuuro: T('副露', 'Fūro', 'Open hand', 'Once you call [[chi|chi]], [[pon|pon]] or an open [[kan|kan]], your hand is open. It is faster, but you can no longer riichi and some yaku are worth less or nothing; see [[kuisagari|kuisagari]].'),
+  // your turn (lesson 4)
+  shanten: T('向聴', 'Shanten', 'Tiles from ready', 'How many useful tiles you still need before your hand is [[tenpai|ready]]. Zero means ready; lower is better.'),
+  taatsu: T('搭子', 'Tātsu', 'Partial set', 'Two tiles that need one more to become a set, like 4-5 (waiting on 3 or 6) or 4-6 (waiting on 5).'),
+  ukeire: T('受け入れ', 'Ukeire', 'Tile acceptance', 'How many tiles left in the game would improve your hand. When choosing a discard, keeping more acceptance usually makes you faster.'),
+  // waits (lesson 5)
+  machi: T('待ち', 'Machi', 'Wait', 'The tile or tiles that would complete a ready hand. Waits on more tiles, with more copies still unseen, win more often.'),
+  ryanmen: T('両面', 'Ryanmen', 'Two-sided wait', 'Two tiles in a row waiting on either end, like 4-5 waiting on 3 or 6. It is the best ordinary wait.'),
+  kanchan: T('嵌張', 'Kanchan', 'Middle wait', 'Waiting on the tile in the gap, like 4-6 waiting on 5. Only one kind of tile completes it.'),
+  penchan: T('辺張', 'Penchan', 'Edge wait', 'A 1-2 waiting on 3, or 8-9 waiting on 7. Only one kind of tile completes it.'),
+  shanpon: T('双碰', 'Shanpon', 'Two-pair wait', 'Two pairs, waiting for either one to become a triplet. The other pair stays as the head.'),
+  tanki: T('単騎', 'Tanki', 'Single wait', 'Waiting on one tile to make your pair. Easy to switch to a better tile, like an honor others have stopped discarding.'),
+  // needing a yaku (lesson 6)
+  yaku: T('役', 'Yaku', 'Scoring pattern', 'Like poker, a hand needs a named pattern to score: four sets and a pair alone are like "high card", which riichi doesn\'t have. A winning hand needs at least one yaku. The easiest are [[riichi|riichi]], [[tanyao|tanyao]] and [[yakuhai_haku|a dragon triplet]].'),
+  yaku_nashi: T('役なし', 'Yaku nashi', 'No yaku', 'Your hand is complete or ready but has no yaku, so it cannot win, and [[dora|dora]] don\'t help: they only add to a yaku. This usually happens after calling. Know your yaku before you call.'),
+  kuisagari: T('食い下がり', 'Kuisagari', 'Open hands lose a han', 'Some yaku are worth one han less once your hand is open: half flush, full flush, outside hand, straight and three-colour run. The yaku list shows each one\'s closed and open value.'),
+  menzen_only: T('門前限定', 'Menzen gentei', 'Closed hands only', 'Some yaku only count while your hand is [[menzen|closed]]: riichi, self-draw, all runs (pinfu), twin runs and seven pairs. Call a tile and they are gone.'),
+  // safety (defense)
+  genbutsu: T('現物', 'Genbutsu', 'Fully safe tile', 'A tile a riichi player cannot win on: one in their own discards, or one someone discarded after their riichi that they let pass. Marked 🛡.'),
+  suji: T('筋', 'Suji', 'Probably safe', 'If a riichi player discarded a 4, a two-sided wait can\'t win on 1 or 7 of that suit (5 covers 2 and 8, 6 covers 3 and 9). Other waits still can, so it is only probably safe. Marked ◐.'),
+  anpai: T('安牌', 'Anpai', 'Safe tile', 'Any tile that can\'t, or almost certainly won\'t, win for an opponent. Keep a few when someone looks close to winning.'),
+  kikenhai: T('危険牌', 'Kikenhai', 'Dangerous tile', 'A tile that could easily be a riichi player\'s winning tile: anything not [[genbutsu|genbutsu]] or [[suji|suji]]. Marked ⚠.'),
+  betaori: T('ベタオリ', 'Betaori', 'Folding', 'Giving up on winning to discard only safe tiles. When your hand is far from ready and someone has declared riichi, folding is often best.'),
+  // how a game runs
+  kyoku: T('局', 'Kyoku', 'Hand', 'One deal, from the shuffle to a win or a draw. East 1 is the first hand of the East round.'),
+  hanchan: T('半荘', 'Hanchan', 'Half game', 'The standard game: the East round and the South round, each with at least four hands.'),
+  ryuukyoku: T('流局', 'Ryūkyoku', 'Draw', 'The wall ran out and nobody won. Players who are [[tenpai|ready]] collect the [[noten_bappu|no-ten payment]] from those who aren\'t.'),
+  tochuu_ryuukyoku: T('途中流局', 'Tochū ryūkyoku', 'Abortive draw', 'A hand called off early: nine different terminals and honors in a starting hand, four of the same wind discarded first, four riichi, four kans, or three rons on one tile. It is re-dealt.'),
+  noten_bappu: T('ノーテン罰符', 'Nōten bappu', 'No-ten payment', 'At a draw, players who aren\'t ready pay a total of 3,000 points, shared among those who are.'),
+  renchan: T('連荘', 'Renchan', 'Dealer repeat', 'When the dealer wins, or is ready at a draw, they stay dealer for another hand and the [[honba|repeat counter]] goes up.'),
+  oorasu: T('オーラス', 'Ōrasu', 'Last hand', 'The final hand of the game (South 4 in a half game). Players often play for their final placement here.'),
+  agari_yame: T('あがりやめ', 'Agari-yame', 'Stopping as dealer', 'In the last hand, a dealer who wins while in first place may end the game instead of dealing again.'),
+  uma: T('ウマ', 'Uma', 'Placement bonus', 'Points moved at the end of a game by final placement, like +15 / +5 / −5 / −15 thousand.'),
+  oka: T('オカ', 'Oka', 'First-place bonus', 'In some rules everyone pays a little into a pot at the start, and first place takes it at the end.'),
+});
+
+/** Which beginner lesson covers each card (Show lesson →). */
+export const LESSON_FOR: Partial<Record<TermId, string>> = {
+  agari: '1', mentsu: '1',
+  manzu: '2', pinzu: '2', souzu: '2', jihai: '2', kazehai: '2', sangenpai: '2', yaochuuhai: '2', aka_dora: '2',
+  shuntsu: '3', koutsu: '3', kantsu: '3', jantou: '3', menzen: '3', fuuro: '3', called_set: '3',
+  taatsu: '4', shanten: '4', ukeire: '4',
+  tenpai: '5', machi: '5', ryanmen: '5', kanchan: '5', penchan: '5', shanpon: '5', tanki: '5', wall_count: '5',
+  yaku: '6', yaku_nashi: '6', riichi: '6', tanyao: '6', yakuhai_haku: '6', yakuhai_hatsu: '6', yakuhai_chun: '6', yakuhai_seat: '6', yakuhai_round: '6', kuisagari: '6', menzen_only: '6', dora: '6',
+};
+
+/** Yaku bodies: the value line comes from YAKU_VALUE on the card, so the text is the description only. */
+const Y = (kanji: string, romaji: string, english: string, _han: string, body: string) => T(kanji, romaji, english, body);
 Object.assign(GLOSSARY, {
   double_riichi: Y('ダブル立直', 'Daburu Riichi', 'Double Riichi', '2 han', 'Riichi declared on your very first discard, before anyone has called.'),
   ippatsu: Y('一発', 'Ippatsu', 'One Shot', '1 han', 'Win within one go-around after declaring riichi, with no calls in between.'),
@@ -86,7 +152,29 @@ Object.assign(GLOSSARY, {
   chiihou: Y('地和', 'Chiihou', 'Blessing of Earth', 'Yakuman', 'A non-dealer completes their hand on their first draw, with no calls made yet.'),
 });
 
-/** Body text with {placeholders} filled in from the table. */
+/** Body text with {placeholders} filled in from the table, and [[links]] reduced to their text. */
 export function fillBody(id: TermId, ctx: Record<string, string> = {}): string {
-  return GLOSSARY[id].body.replace(/\{(\w+)\}/g, (_, k) => ctx[k] ?? '').replace(/\s+/g, ' ').trim();
+  return GLOSSARY[id].body.replace(/\{(\w+)\}/g, (_, k) => ctx[k] ?? '').replace(/\[\[(\w+)\|([^\]]+)\]\]/g, '$2').replace(/\s+/g, ' ').trim();
 }
+
+export { NEW_TERM_IDS } from './terms';
+
+/** Term ids a body links to. */
+export function linkedTerms(body: string): string[] {
+  return [...body.matchAll(/\[\[(\w+)\|/g)].map(m => m[1]);
+}
+
+const escHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+/** Body as HTML: text escaped, [[links]] turned into buttons that open the linked card. */
+export function renderBody(id: TermId, ctx: Record<string, string> = {}): { html: string } {
+  const raw = GLOSSARY[id].body.replace(/\{(\w+)\}/g, (_, k) => ctx[k] ?? '');
+  let html = '', last = 0;
+  for (const m of raw.matchAll(/\[\[(\w+)\|([^\]]+)\]\]/g)) {
+    html += escHtml(raw.slice(last, m.index)) + `<button class="term-link" data-term="${escHtml(m[1])}">${escHtml(m[2])}</button>`;
+    last = m.index! + m[0].length;
+  }
+  return { html: (html + escHtml(raw.slice(last))).replace(/\s+/g, ' ').trim() };
+}
+
+// lesson links, set once every card above exists
+for (const [id, lesson] of Object.entries(LESSON_FOR)) GLOSSARY[id as TermId].lessonId = lesson!;

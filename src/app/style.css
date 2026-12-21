@@ -149,3 +149,7 @@ canvas { display: block; }
 /* the right-hand player's tag hugs their tiles at the right edge, mirroring the left player's */
 .opp-label[data-seat="1"] { flex-direction: row-reverse; text-align: right; }
 .opp-label[data-seat="1"] .who { justify-content: flex-end; }
+
+/* term cards: links to other cards, value line */
+.term-link { font: inherit; color: #1F5C46; background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: help; }
+.explainer .value { margin: 4px 0 0; font-weight: 700; color: #1F5C46; font-size: 14px; }
