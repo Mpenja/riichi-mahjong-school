@@ -80,7 +80,7 @@ test('each editor control reads back what it writes, and every choice keeps the 
 });
 
 test('House Rules out of the box are the group\'s own rules', () => {
-  const code = 'RMS1:{"endOnBust":true,"redFives":{"m":1,"p":1,"s":2},"tableFlip":true,"multipleRon":"multiple","abortiveDraws":true}';
+  const code = 'RMS1:{"endOnBust":true,"redFives":{"m":1,"p":1,"s":2},"multipleRon":"multiple","abortiveDraws":true,"agariYame":true}';
   expect({ ...parseRulesCode(code)!, id: 'house', name: 'House Rules' }).toEqual(HOUSE_DEFAULT);
   expect(rulesCode(HOUSE_DEFAULT)).toBe(code);
 });
