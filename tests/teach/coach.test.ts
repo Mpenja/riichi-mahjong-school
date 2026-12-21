@@ -103,3 +103,21 @@ test('momentFromEvents: opponent riichi event â†’ opponent_riichi; own riichi â†
   expect(momentFromEvents([{ type: 'riichi', seat: 2, stickPaid: true } as GameEvent], view)).toBe('opponent_riichi');
   expect(momentFromEvents([{ type: 'riichi', seat: 0, stickPaid: true } as GameEvent], view)).toBeNull();
 });
+
+import { markGood, markShown, planDecision } from '../../src/teach/coach';
+test('only the moment actually shown is counted', () => {
+  const { view, legal } = myTurn('234m567p345s23s99s', '1z');
+  const ms = momentsBeforeDecision(view, legal, emptyCoach(), true);
+  expect(ms.map(m => m.id)).toEqual(['first_riichi_chance', 'first_tenpai']);
+  const plan = planDecision(ms);
+  expect(plan.show?.id).toBe('first_riichi_chance');
+  expect(plan.judge).toEqual(['first_riichi_chance']); // first_tenpai keeps its pauses for later
+});
+test('shown and good are counted separately, so a card that was seen but never judged still counts as seen', () => {
+  let s = markShown(emptyCoach(), 'opponent_riichi');
+  expect(s.opponent_riichi).toEqual({ shown: 1, good: 0 });
+  s = markGood(s, 'opponent_riichi');
+  expect(s.opponent_riichi).toEqual({ shown: 1, good: 1 });
+  s = markShown(s, 'opponent_riichi');
+  expect(stageOf('opponent_riichi', s)).toBe('nudge');
+});

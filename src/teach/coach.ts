@@ -28,6 +28,22 @@ export function stageOf(id: MomentId, s: CoachState): Stage {
   return c.good < GOOD_TO_SILENCE ? 'nudge' : 'silent';
 }
 
+/** A moment's card or nudge was shown. */
+export function markShown(s: CoachState, id: MomentId): CoachState {
+  const c = s[id] ?? { shown: 0, good: 0 };
+  return { ...s, [id]: { ...c, shown: c.shown + 1 } };
+}
+/** The player handled a shown moment well. */
+export function markGood(s: CoachState, id: MomentId): CoachState {
+  const c = s[id] ?? { shown: 0, good: 0 };
+  return { ...s, [id]: { ...c, good: c.good + 1 } };
+}
+
+/** Only the first (most important) moment is shown, so only it is judged and counted; the rest keep their pauses for later. */
+export function planDecision(ms: Moment[]): { show: Moment | null; judge: MomentId[] } {
+  return ms.length ? { show: ms[0], judge: [ms[0].id] } : { show: null, judge: [] };
+}
+
 export function recordMoment(s: CoachState, id: MomentId, good: boolean): CoachState {
   const c = s[id] ?? { shown: 0, good: 0 };
   return { ...s, [id]: { shown: c.shown + 1, good: c.good + (good ? 1 : 0) } };

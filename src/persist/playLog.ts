@@ -31,6 +31,8 @@ async function update(f: (l: PlayLog) => PlayLog): Promise<void> {
   try { await logIO.set(LOG_KEY, f(await loadLog())); } catch { /* the log never gets in the way of play */ }
 }
 export const appendHand = (r: HandRecord) => update(l => ({ ...l, hands: pushCapped(l.hands, r, LOG_CAP) }));
+/** Records a finished hand without waiting: a slow or hanging storage never delays the result screen. */
+export function recordHandInBackground(r: HandRecord): void { void appendHand(r); }
 export const appendLesson = (r: LessonRecord) => update(l => ({ ...l, lessons: pushCapped(l.lessons, r, LOG_CAP) }));
 
 /** What happened to you (seat 0) in the hand that just finished. */

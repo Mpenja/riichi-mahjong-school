@@ -63,3 +63,13 @@ test('coach state round-trips; resetCoach returns emptyCoach()', async () => {
   await resetCoach();
   expect(await loadCoach()).toEqual(emptyCoach());
 });
+
+import { recordHandInBackground } from '../../src/persist/playLog';
+test('recording a hand never makes the result screen wait, even if storage hangs', async () => {
+  const realSet = logIO.set, realGet = logIO.get;
+  logIO.get = () => new Promise(() => {}); logIO.set = () => new Promise(() => {});
+  const t0 = Date.now();
+  expect(recordHandInBackground(rec(1))).toBeUndefined();
+  expect(Date.now() - t0).toBeLessThan(20);
+  logIO.get = realGet; logIO.set = realSet;
+});

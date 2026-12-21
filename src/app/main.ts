@@ -23,8 +23,8 @@ import { showYakuList } from './yakuList';
 import { LESSONS } from '../teach/lessons/content';
 import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
-import { appendHand, handRecordFor, loadCoach, loadLog, resetCoach, saveCoach } from '../persist/playLog';
-import { judge, momentFromEvents, momentsBeforeDecision, recordMoment, stageOf, type MomentId } from '../teach/coach';
+import { handRecordFor, loadCoach, loadLog, recordHandInBackground, resetCoach, saveCoach } from '../persist/playLog';
+import { emptyCoach, judge, markGood, markShown, momentFromEvents, momentsBeforeDecision, planDecision, stageOf, type MomentId } from '../teach/coach';
 import { coachText } from '../teach/coachText';
 import { DEV_PRESETS } from '../teach/devPresets';
 import { safetyMarks } from '../teach/safety';
@@ -53,13 +53,16 @@ async function boot() {
   let names = [options.playerName, '', '', ''];
   let saveWarned = false;
   // coach: counters across games, this hand's moments, and choices waiting to be judged
-  let coach = await loadCoach();
+  let coach = emptyCoach(); // loaded once storage is known to work, below
   let handMoments: { id: MomentId; good: boolean }[] = [];
   let pending: { id: MomentId; view: PlayerView }[] = [];
   let opponentRiichiPending = false;
   let lastDiscardView: PlayerView | null = null;
-  const record = (id: MomentId, good: boolean) => { coach = recordMoment(coach, id, good); handMoments.push({ id, good }); void saveCoach(coach); };
+  const saveCoachState = () => { if (canSave) void saveCoach(coach); };
+  const shown = (id: MomentId) => { coach = markShown(coach, id); saveCoachState(); };
+  const judged = (id: MomentId, good: boolean) => { if (good) coach = markGood(coach, id); handMoments.push({ id, good }); saveCoachState(); };
   const canSave = await storageAvailable();
+  if (canSave) coach = await loadCoach();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
   let coachForced = false; // the coach is always on in a lesson's practice hand
@@ -106,17 +109,19 @@ async function boot() {
       if (stage === 'silent') return;
       opponentRiichiPending = true;
       riichiExplained = true; applyTermLevel(); ctl.redraw();
+      shown('opponent_riichi');
       const text = coachText({ id: 'opponent_riichi', stage, tiles: [] }, view);
       if (stage === 'nudge') showNudge(ctl.layout.callout, text.nudge);
       else await showCoachCard(ctl.layout.callout, text, [{ label: 'Got it', action: null, primary: true }], () => explain(text.more));
     },
     async onHumanDecision(g) { await persist(g); },
     async beforeHumanDecision(view, legal) {
-      const ms = momentsBeforeDecision(view, legal, coach, coachOn());
-      pending = ms.map(m => ({ id: m.id, view }));
+      const plan = planDecision(momentsBeforeDecision(view, legal, coach, coachOn()));
+      pending = plan.judge.map(id => ({ id, view }));
       if (opponentRiichiPending && legal.some(a => a.type === 'discard')) { pending.push({ id: 'opponent_riichi', view }); opponentRiichiPending = false; }
-      if (!ms.length) return null;
-      const m = ms[0];
+      if (!plan.show) return null;
+      const m = plan.show;
+      shown(m.id);
       const text = coachText(m, view);
       if (m.stage === 'nudge') { showNudge(ctl.layout.callout, text.nudge); return null; }
       ctl.coachTiles = m.tiles; ctl.redraw();
@@ -129,7 +134,7 @@ async function boot() {
       return chosen;
     },
     afterHumanDecision(view, action) {
-      for (const p of pending) record(p.id, judge(p.id, action, p.view));
+      for (const p of pending) judged(p.id, judge(p.id, action, p.view));
       pending = [];
       if (action.type === 'discard') lastDiscardView = view;
     },
@@ -139,12 +144,12 @@ async function boot() {
       let teach: { title: string; kinds: number[] } | undefined;
       const view = viewFor(g.round, 0);
       if (coachOn() && lastDiscardView && momentFromEvents([{ type: 'win', result: g.round.result }], view) === 'dealt_into_riichi' && stageOf('dealt_into_riichi', coach) !== 'silent') {
-        record('dealt_into_riichi', true);
+        shown('dealt_into_riichi'); judged('dealt_into_riichi', true);
         const marks = safetyMarks(lastDiscardView);
         const kinds = [...new Set(lastDiscardView.hand.filter(t => { const m = marks.get(t.id); return m === 'genbutsu' || m === 'suji'; }).map(t => t.kind))];
         teach = { title: 'Safe tiles you held when you dealt in:', kinds };
       }
-      await appendHand(handRecordFor(g, handMoments)); // never throws; skips nothing, lessons' practice hands count too
+      if (canSave) recordHandInBackground(handRecordFor(g, handMoments)); // lessons' practice hands count too
       await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach);
     },
     askKeepPlaying() {
@@ -220,7 +225,7 @@ async function boot() {
       continue;
     }
     if (choice === 'options') {
-      const log = await loadLog();
+      const log = canSave ? await loadLog() : { version: 1 as const, hands: [], lessons: [] };
       const wins = log.hands.filter(h => h.result === 'won').length;
       options = await showOptions(options, sound, { onResetCoach: async () => { await resetCoach(); coach = await loadCoach(); }, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id) });
       applyTermLevel();
