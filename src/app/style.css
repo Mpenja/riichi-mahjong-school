@@ -26,7 +26,20 @@ canvas { display: block; }
 .card .names { font-size: 15px; color: #1F5A47; font-weight: 600; }
 .card .kanji { font-size: 22px; color: #1E2A44; }
 .card p { margin: 8px 0 0; font-size: 14px; line-height: 1.45; }
-.result .panel { min-width: min(92vw, 460px); }
+.result .panel.result-panel { width: min(96vw, 980px); max-width: none; max-height: 96vh; padding: 18px 22px; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 640px) { .result .panel.result-panel { grid-template-columns: minmax(0, 1fr); } }
+.result h2 { font-size: 22px; }
+.result .how { font-size: 15px; }
+.result .yaku-line { font-size: 16px; padding: 7px 2px; }
+.result .yaku-line .kanji { font-size: 19px; }
+.result .total { font-size: 18px; }
+.result .mini-hand img { width: 34px; height: 45px; }
+.result .dora-label { font-size: 15px; }
+.result .dora-gives { font-size: 14px; }
+.result .scores { font-size: 17px; margin-top: 0; }
+.result .scores td { padding: 7px 4px; }
+.result .res-side .row { margin-top: 16px; }
+.result .res-side .btn { font-size: 16px; padding: 10px 16px; }
 .yaku-line { display: flex; gap: 8px; align-items: baseline; width: 100%; background: none; border: 0; border-bottom: 1px dashed #D1CABA; padding: 5px 2px; font: inherit; font-size: 14px; color: #1E2A44; text-align: left; cursor: help; }
 .yaku-line .kanji { font-size: 16px; font-weight: 700; min-width: 3.2em; }
 .yaku-line .val { margin-left: auto; font-weight: 600; }
@@ -57,3 +70,16 @@ canvas { display: block; }
 .dora-label .kanji { font-weight: 700; }
 .dora-row .mini-hand { margin: 0; }
 .dora-gives { font-size: 12px; color: #5E5E5E; }
+.result .res-main > .mini-hand { flex-wrap: nowrap; }
+.result .res-main > .mini-hand img { flex: 1 1 0; min-width: 0; max-width: 36px; width: auto; height: auto; aspect-ratio: 60 / 80; }
+.result .yaku-line .kanji { white-space: nowrap; min-width: 4.2em; flex-shrink: 0; margin-right: 6px; }
+.result .yaku-line .val { white-space: nowrap; }
+.result .res-side .dora-block { margin-top: 14px; display: grid; gap: 10px; }
+.result .res-side .dora-row { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "label label" "tiles gives"; column-gap: 10px; row-gap: 4px; }
+.result .res-side .dora-label { grid-area: label; min-width: 0; }
+.result .res-side .dora-row .mini-hand { grid-area: tiles; }
+.result .res-side .dora-gives { grid-area: gives; align-self: center; }
+.result .panel.result-panel { padding: 14px 20px; overflow-y: auto; }
+.result .scores td { padding: 5px 4px; }
+.result .res-side .dora-block { margin-top: 10px; gap: 8px; }
+.result .res-side .row { margin-top: 12px; }

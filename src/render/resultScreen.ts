@@ -30,6 +30,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
   const wrap = document.createElement('div');
   wrap.className = 'overlay result';
   let html = '';
+  let doraHtml = '';
   if (result.type === 'win') {
     for (const w of result.wins) {
       const s = w.score;
@@ -42,7 +43,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
       html += `</div><div class="total">${s.yakumanCount ? '' : `${s.han} han ${s.fu} fu`}${s.limit ? ` · ${line(LIMIT_TERM[s.limit], '')}` : ''}</div>`;
     }
     const back = svgDataUri(tileBackSvg(backColor));
-    html += `<div class="dora-block">${indicatorRow('dora_indicator', result.doraIndicators, back, backColor)}${indicatorRow('ura_dora', result.uraIndicators, back, backColor)}</div>`;
+    doraHtml = `<div class="dora-block">${indicatorRow('dora_indicator', result.doraIndicators, back, backColor)}${indicatorRow('ura_dora', result.uraIndicators, back, backColor)}</div>`;
   } else if (result.type === 'exhaustive') {
     html += `<h2>流局 Ryūkyoku · The wall ran out</h2><p>${result.tenpai.length ? `Ready (tenpai): ${result.tenpai.map(s => esc(names[s])).join(', ')}` : 'Nobody was ready.'}</p>`;
     if (result.nagashi.length) html += `<p>流し満貫 Nagashi mangan: ${result.nagashi.map(s => esc(names[s])).join(', ')}</p>`;
@@ -54,8 +55,8 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
   const pays = 'payments' in result ? result.payments : [];
   const delta = [0, 0, 0, 0];
   pays.forEach(p => { if (p.from !== -1) delta[p.from] -= p.amount; delta[p.to] += p.amount; });
-  html += `<table class="scores">${names.map((n, i) => `<tr><td>${esc(n)}</td><td>${scoresAfter[i].toLocaleString()}</td><td class="${delta[i] > 0 ? 'up' : delta[i] < 0 ? 'down' : ''}">${delta[i] ? (delta[i] > 0 ? '+' : '') + delta[i].toLocaleString() : ''}</td></tr>`).join('')}</table>`;
-  wrap.innerHTML = `<div class="panel">${html}<div class="row"><button class="btn next">${esc(buttonLabel)}</button><button class="btn view-table">View table</button></div></div>`;
+  const side = `<table class="scores">${names.map((n, i) => `<tr><td>${esc(n)}</td><td>${scoresAfter[i].toLocaleString()}</td><td class="${delta[i] > 0 ? 'up' : delta[i] < 0 ? 'down' : ''}">${delta[i] ? (delta[i] > 0 ? '+' : '') + delta[i].toLocaleString() : ''}</td></tr>`).join('')}</table>`;
+  wrap.innerHTML = `<div class="panel result-panel"><div class="res-main">${html}</div><div class="res-side">${side}${doraHtml}<div class="row"><button class="btn next">${esc(buttonLabel)}</button><button class="btn view-table">View table</button></div></div></div>`;
   wrap.querySelectorAll<HTMLButtonElement>('button[data-term]').forEach(b => b.addEventListener('click', () => onTerm(b.dataset.term as TermId)));
   document.body.append(wrap);
   // "View table" hides the results so the revealed hands can be studied; a small bar brings them back.
