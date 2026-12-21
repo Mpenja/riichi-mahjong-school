@@ -84,3 +84,15 @@ test('House Rules out of the box are the group\'s own rules', () => {
   expect({ ...parseRulesCode(code)!, id: 'house', name: 'House Rules' }).toEqual(HOUSE_DEFAULT);
   expect(rulesCode(HOUSE_DEFAULT)).toBe(code);
 });
+
+import { migrateStored } from '../../src/app/settings';
+test('options saved by earlier test versions switch to House Rules once, keeping the name, colors and custom rules', () => {
+  const old = { playerName: 'Gina', backs: { A: '#112233', B: '#445566' }, rulesetId: 'custom', custom: { ...WRC, kuitan: false } };
+  const o = normalizeOptions(migrateStored(old));
+  expect(o.rulesetId).toBe('house');
+  expect(o.playerName).toBe('Gina');
+  expect(o.backs).toEqual({ A: '#112233', B: '#445566' });
+  expect(o.custom.kuitan).toBe(false);
+  // a choice made after this update is kept
+  expect(normalizeOptions(migrateStored({ ...old, v: 2 })).rulesetId).toBe('custom');
+});

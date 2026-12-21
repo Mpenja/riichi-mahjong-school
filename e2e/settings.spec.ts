@@ -2,13 +2,12 @@ import { test, expect } from '@playwright/test';
 
 test('your name and custom rules are saved and used by the next new game', async ({ page }) => {
   await page.goto('/');
+  await expect(page.locator('[data-choice="new"]')).toContainText('Rules: House Rules');
   await page.click('[data-choice="options"]');
   await page.fill('#opt-name', '  Gina  ');
   await page.click('#opt-edit');
   await page.click('[data-from="classic"]');
   await page.selectOption('#rule-tableFlip', 'true');
-  await page.click('#rules-copy');
-  await expect(page.locator('#rules-code')).toHaveValue(/^RMS1:\{.*"tableFlip":true/);
   await page.click('#rules-save');
   await expect(page.locator('#opt-rules')).toHaveValue('custom');
   await page.click('#opt-done');

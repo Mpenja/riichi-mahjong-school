@@ -24,6 +24,15 @@ export function cleanName(raw: unknown): string {
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
+export const OPTIONS_VERSION = 2;
+
+/** Options stored before House Rules became the default are moved onto House Rules once; everything else is kept. */
+export function migrateStored(raw: unknown): unknown {
+  if (!raw || typeof raw !== 'object') return raw;
+  const o = raw as Record<string, unknown>;
+  return o.v === OPTIONS_VERSION ? o : { ...o, rulesetId: 'house', v: OPTIONS_VERSION };
+}
+
 /** Accepts anything read from storage, including options saved before a setting existed. */
 export function normalizeOptions(raw: unknown): AppOptions {
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;

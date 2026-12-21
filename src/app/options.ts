@@ -1,8 +1,7 @@
 import type { SoundManager } from '../audio/sound';
-import { toast } from './menu';
 import { DEFAULT_BACKS } from '../render/tileArt';
 import { CLASSIC, WRC, type Ruleset } from '../engine/rules';
-import { HOUSE_DEFAULT, NAME_MAX, RULE_FIELDS, normalizeOptions, rulesCode, type AppOptions, type RulesetId } from './settings';
+import { HOUSE_DEFAULT, NAME_MAX, OPTIONS_VERSION, RULE_FIELDS, migrateStored, normalizeOptions, type AppOptions, type RulesetId } from './settings';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -10,9 +9,9 @@ export type { AppOptions } from './settings';
 const KEY = 'riichi-options';
 
 export function loadOptions(): AppOptions {
-  try { return normalizeOptions(JSON.parse(localStorage.getItem(KEY) ?? '{}')); } catch { return normalizeOptions({}); }
+  try { return normalizeOptions(migrateStored(JSON.parse(localStorage.getItem(KEY) ?? '{}'))); } catch { return normalizeOptions({}); }
 }
-export function saveOptions(o: AppOptions) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { /* storage off */ } }
+export function saveOptions(o: AppOptions) { try { localStorage.setItem(KEY, JSON.stringify({ ...o, v: OPTIONS_VERSION })); } catch { /* storage off */ } }
 
 /** Options: your name, sound effects, tile back colors, and the rules for new games. */
 export function showOptions(o: AppOptions, sound: SoundManager): Promise<AppOptions> {
@@ -68,9 +67,7 @@ export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
     const groups = [...new Set(RULE_FIELDS.map(f => f.group))];
     wrap.innerHTML = `<div class="panel rules-panel">
       <h2>Custom rules</h2>
-      <div class="row start-from">Start from: <button class="btn small" data-from="house">House Rules</button><button class="btn small" data-from="wrc">WRC</button><button class="btn small" data-from="classic">Classic</button>
-        <button class="btn small ghost" id="rules-copy">Copy rules code</button></div>
-      <textarea id="rules-code" class="rules-code" readonly hidden></textarea>
+      <div class="row start-from">Start from: <button class="btn small" data-from="house">House Rules</button><button class="btn small" data-from="wrc">WRC</button><button class="btn small" data-from="classic">Classic</button></div>
       ${groups.map(g => `<section><h3>${esc(g)}</h3>${RULE_FIELDS.filter(f => f.group === g).map(f => {
         const cur = f.get(rules);
         const opts = f.choices.some(c => c.value === cur) ? f.choices : [...f.choices, { value: cur, label: cur }];
@@ -99,13 +96,6 @@ export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
     wrap.addEventListener('click', e => {
       const id = (e.target as HTMLElement).id;
       if (id === 'rules-save') { wrap.remove(); res({ ...rules, id: 'custom', name: 'Custom' }); }
-      if (id === 'rules-copy') {
-        const box = wrap.querySelector<HTMLTextAreaElement>('#rules-code')!;
-        box.value = rulesCode(rules);
-        box.hidden = false;
-        box.select();
-        navigator.clipboard?.writeText(box.value).then(() => toast('Rules code copied.'), () => toast('Select the code and copy it.'));
-      }
       if (id === 'rules-cancel') { wrap.remove(); res(null); }
     });
   });
