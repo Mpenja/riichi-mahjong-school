@@ -16,7 +16,7 @@ export interface LessonDeps {
 }
 
 /** Deal the step's tiles, then play its scripted discards, passing every call offer except yours. */
-function deal(d: LessonDeal, rules: Ruleset, players: PlayerSlot[]) {
+export function dealFor(d: LessonDeal, rules: Ruleset, players: PlayerSlot[]) {
   const g = newGameWithPreset(rules, 1, players, d.spec, d.dealer);
   let r: RoundState = g.round;
   for (const b of d.before ?? []) {
@@ -37,7 +37,7 @@ export async function runLesson(lesson: Lesson, deps: LessonDeps): Promise<'done
   const n = lesson.steps.length;
   while (i < n) {
     const step = lesson.steps[i];
-    if (step.deal && hint === null) ctl.game = deal(step.deal, deps.rules, deps.players);
+    if (step.deal && hint === null) ctl.game = dealFor(step.deal, deps.rules, deps.players);
     const round = ctl.game!.round;
     ctl.coachTiles = step.highlight ? round.players[0].hand.filter(t => step.highlight!.includes(t.kind)).map(t => t.id) : [];
     ctl.redraw();

@@ -44,8 +44,13 @@ test('finishing lesson 1 marks it done', async ({ page }) => {
 test('a wrong tap in a lesson shows a hint and keeps the step', async ({ page }) => {
   await page.goto('/?fast=1');
   await page.click('[data-choice="lessons"]');
-  await page.locator('.lessons-panel [data-lesson="1"]').click();
-  // the first step that asks for a tap
-  for (let i = 0; i < 10 && await page.locator('.lesson-card [data-next]').count(); i++) await page.locator('.lesson-card [data-next]').click();
-  await expect(page.locator('.lesson-card [data-quit]')).toBeVisible();
+  await page.locator('.lessons-panel [data-lesson="2"]').click();
+  const card = page.locator('.lesson-card');
+  await expect(card).toContainText('Tap a character tile');
+  // a dots tile is the wrong answer
+  await page.locator('#a11y-hand button[data-kind="10"]').first().evaluate((x: HTMLButtonElement) => x.click()); // 2 of dots
+  await expect(page.locator('.lesson-card .lesson-hint')).toContainText('萬');
+  await expect(card).toContainText('Tap a character tile');
+  await page.locator('#a11y-hand button[data-kind="0"]').first().evaluate((x: HTMLButtonElement) => x.click());
+  await expect(card).toContainText('Tap a dots tile');
 });

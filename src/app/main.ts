@@ -30,7 +30,7 @@ import { safetyMarks } from '../teach/safety';
 import { showCoachCard, showNudge } from '../render/coachCard';
 import type { PlayerView } from '../engine/view';
 import type { Action } from '../engine/round';
-import { rulesFor } from './settings';
+import { HOUSE_DEFAULT, rulesFor } from './settings';
 
 const params = new URLSearchParams(location.search);
 const fast = params.has('fast');
@@ -198,7 +198,7 @@ async function boot() {
       hud.root.hidden = false;
       inLesson = true;
       const result = await runLesson(lesson, {
-        ctl, gate, rules: rulesFor(options), players: newPlayers(), area: () => ctl.layout.callout,
+        ctl, gate, rules: HOUSE_DEFAULT, players: newPlayers(), area: () => ctl.layout.callout,
         practice: async () => {
           coachForced = true;
           try { await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers()), { oneHand: true }); } finally { coachForced = false; }

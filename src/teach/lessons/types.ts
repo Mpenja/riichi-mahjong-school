@@ -5,7 +5,7 @@ import type { Seat, TileKind } from '../../engine/tiles';
 /** A deal for a lesson step: who deals, the tiles, and discards that happen before the step's question. */
 export interface LessonDeal { dealer: Seat; spec: RoundPresetSpec; before?: { seat: Seat; discard: string }[] }
 
-export type StepExpect = { kind: 'tapTile'; tileKinds: TileKind[] } | { kind: 'action'; type: Action['type'] } | { kind: 'next' };
+export type StepExpect = { kind: 'tapTile'; tileKinds: TileKind[] } | { kind: 'action'; type: Action['type']; riichi?: boolean } | { kind: 'next' };
 
 /** One step: a short card (at most three sentences), maybe a new deal, tiles to light, and what the player should do. */
 export interface LessonStep { title?: string; text: string; deal?: LessonDeal; highlight?: TileKind[]; expect?: StepExpect; wrongHint?: string }
@@ -18,7 +18,8 @@ export function stepAccepts(step: LessonStep, input: StepInput): boolean {
   const e = step.expect ?? { kind: 'next' };
   if (e.kind === 'next') return !!input.next;
   if (e.kind === 'tapTile') return input.tileKind !== undefined && e.tileKinds.includes(input.tileKind);
-  return input.action?.type === e.type;
+  if (input.action?.type !== e.type) return false;
+  return !e.riichi || (input.action.type === 'discard' && !!input.action.riichi);
 }
 
 /** Where the lesson goes after this input: the next step, or the same one with a hint. Never stuck: any step can be retried. */

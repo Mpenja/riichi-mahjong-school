@@ -21,3 +21,9 @@ test('wrong action gives hint and keeps the step', () => {
   expect(advance(lesson, 0, { tileKind: k('7z') })).toEqual({ index: 1, hint: null });
   expect(advance(lesson, 2, { next: true })).toEqual({ index: 3, hint: null }); // past the last step: practice hand next
 });
+
+test('an action step can require riichi', () => {
+  const step: LessonStep = { text: 'x', expect: { kind: 'action', type: 'discard', riichi: true } };
+  expect(stepAccepts(step, { action: { type: 'discard', tileId: 1 } })).toBe(false);
+  expect(stepAccepts(step, { action: { type: 'discard', tileId: 1, riichi: true } })).toBe(true);
+});
