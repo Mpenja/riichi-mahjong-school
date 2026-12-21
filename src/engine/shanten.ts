@@ -6,9 +6,11 @@ type Combo = [number, number, number]; // [sets, partial sets, pair 0/1]
 const suitCache = new Map<number, Combo[]>();
 
 function suitCombos(c: number[], off: number, honor: boolean): Combo[] {
-  let key = honor ? 1 : 0;
+  // honor keys live above every suit key (suit keys are < 5^9)
+  let key = 0;
   const n = honor ? 7 : 9;
   for (let i = 0; i < n; i++) key = key * 5 + c[off + i];
+  if (honor) key += 5 ** 9;
   const hit = suitCache.get(key);
   if (hit) return hit;
   const local = c.slice(off, off + n);

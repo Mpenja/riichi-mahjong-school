@@ -33,3 +33,30 @@ test('riichi preview marks furiten when the discard is one of the winning tiles,
   expect(p.waits.find(w => w.kind === k('4s'))!.remaining).toBe(2);
   expect(p.min).toBe(3900);
 });
+
+import { discardPreview } from '../../src/engine/riichiPreview';
+
+const othersNo9m: [string, string, string] = ['111m555m111p999p5m', '666m777m888m22p34p', '222z333z444z678s8p'];
+function viewOf(hand: string, draw: string, melds: string[] = [], others = others0) {
+  const s = startRound({ ...base, preset: { hands: [hand, ...others], melds: [melds, [], [], []], live: draw, dead: '5z5z5z5z6z6z6z6z7z7z7z7z1z1z' } });
+  return viewFor(s, 0);
+}
+const others0 = others;
+
+test('without riichi, a closed hand with no yaku can only win by tsumo (menzen tsumo)', () => {
+  const v = viewOf('234m567p333s23s99s', '1z');
+  const p = discardPreview(v, v.hand.find(t => t.kind === EAST)!.id, false);
+  expect(p.waits.map(w => w.kind)).toEqual([k('1s'), k('4s')]);
+  expect(p.waits.every(w => w.ron === null)).toBe(true);
+  expect(p.waits.every(w => w.tsumo !== null)).toBe(true);
+  expect(p.noYaku).toBe(false);
+});
+
+test('an open hand with no yaku is tenpai but cannot win at all', () => {
+  const v = viewOf('234m567p23s99s', '1z', ['pon:999m'], othersNo9m);
+  const p = discardPreview(v, v.hand.find(t => t.kind === EAST)!.id, false);
+  expect(p.waits.map(w => w.kind)).toEqual([k('1s'), k('4s')]);
+  expect(p.waits.every(w => w.ron === null && w.tsumo === null)).toBe(true);
+  expect(p.noYaku).toBe(true);
+  expect([p.min, p.max]).toEqual([null, null]);
+});

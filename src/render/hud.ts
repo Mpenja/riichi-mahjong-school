@@ -4,7 +4,7 @@ import { termForTile } from '../engine/tiles';
 import type { InputGate } from './input';
 import type { Rect, TableLayout } from './layout';
 import { handOrder, handSortKey } from './hitTargets';
-import { riichiPreview } from '../engine/riichiPreview';
+import { discardPreview, type RiichiPreview } from '../engine/riichiPreview';
 import { svgDataUri, tileFaceSvg } from './tileArt';
 
 const LABELS: Record<string, string> = {
@@ -48,7 +48,7 @@ export class Hud {
   }
 
   update(view: PlayerView, legal: Action[], backColor = '#E9B949') {
-    this.showRiichiPanel(this.gate.armed && legal.length > 0 ? view : null, backColor);
+    this.updateDiscardPanel(view, legal, backColor);
     this.bar.replaceChildren();
     const human = legal.length > 0;
     const add = (key: string, onClick: () => void, extra = '') => {
@@ -94,34 +94,68 @@ export class Hud {
     this.label.innerHTML = `<span class="seat">${['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4]}</span> You · ${seatWind}${view.seat === view.dealer ? ' (dealer)' : ''}<br>${view.scores[0].toLocaleString()}`;
   }
 
-  /** While riichi is armed: every allowed discard, what it would wait on, how many of those are left, and what a win is worth. */
-  private showRiichiPanel(view: PlayerView | null, backColor: string) {
-    if (!view) { this.riichiPanel.replaceChildren(); this.riichiPanel.classList.remove('show'); return; }
+  /** Player's choice to tuck the tenpai helper away; it stays tucked until they open it again. */
+  private tenpaiHidden = false;
+
+  private updateDiscardPanel(view: PlayerView, legal: Action[], backColor: string) {
+    const myTurn = legal.some(a => a.type === 'discard');
+    if (myTurn && this.gate.armed) return this.showDiscardPanel(view, 'riichi', this.gate.riichiTiles(), backColor);
+    if (myTurn && view.players[view.seat].riichi === 'none') {
+      const ids = legal.flatMap(a => (a.type === 'discard' && !a.riichi ? [a.tileId] : []));
+      const ready = ids.filter(id => discardPreview(view, id, false).waits.length > 0);
+      if (ready.length) return this.showDiscardPanel(view, 'tenpai', ready, backColor);
+    }
+    this.showDiscardPanel(null, 'tenpai', [], backColor);
+  }
+
+  /**
+   * Every discard that leaves the hand ready: what it would wait on, how many of those are left, and what a win is worth.
+   * 'riichi' while riichi is armed; 'tenpai' on any turn where a plain discard leaves the player ready.
+   */
+  private showDiscardPanel(view: PlayerView | null, mode: 'riichi' | 'tenpai', ids: number[], backColor: string) {
+    const panel = this.riichiPanel;
+    if (!view) { panel.replaceChildren(); panel.className = 'riichi-panel'; return; }
+    if (mode === 'tenpai' && this.tenpaiHidden) {
+      panel.className = 'riichi-panel show tucked';
+      panel.innerHTML = '<button class="rp-open">テンパイ Tenpai · show winning tiles</button>';
+      panel.querySelector('button')!.addEventListener('click', () => { this.tenpaiHidden = false; this.updateDiscardPanel(view, this.gate.offered, backColor); });
+      return;
+    }
     const img = (kind: number, red: boolean) => `<img alt="${termForTile(kind).english}" src="${svgDataUri(tileFaceSvg(kind, red, backColor))}">`;
     const pts = (n: number) => n.toLocaleString();
     const range = (xs: (number | null)[]) => {
       const v = xs.filter((x): x is number => x !== null);
-      if (!v.length) return '—';
+      if (!v.length) return '<span class="rp-bad">no yaku</span>';
       const lo = Math.min(...v), hi = Math.max(...v);
       return lo === hi ? pts(lo) : `${pts(lo)}–${pts(hi)}`;
     };
     const seen = new Set<string>();
-    const rows = this.gate.riichiTiles().map(id => view.hand.find(t => t.id === id)!)
+    const rows = ids.map(id => view.hand.find(t => t.id === id)!)
       .filter(t => { const key = `${t.kind}${t.red}`; if (seen.has(key)) return false; seen.add(key); return true; })
-      .map(t => ({ t, p: riichiPreview(view, t.id) }))
+      .map(t => ({ t, p: discardPreview(view, t.id, mode === 'riichi') }))
       .map(r => ({ ...r, left: r.p.waits.reduce((a, w) => a + w.remaining, 0) }))
-      .sort((a, b) => b.left - a.left || (b.p.max ?? 0) - (a.p.max ?? 0) || handSortKey(a.t.kind) - handSortKey(b.t.kind));
-    const html = rows.map(({ t, p, left }) => `<div class="rp-row${left === 0 ? ' dead' : ''}">
-      <button class="rp-discard" data-tile-id="${t.id}" aria-label="Discard ${termForTile(t.kind).english} and declare riichi">${img(t.kind, t.red)}<span>Discard</span></button>
+      .sort((a, b) => Number(a.p.noYaku) - Number(b.p.noYaku) || b.left - a.left || (b.p.max ?? 0) - (a.p.max ?? 0) || handSortKey(a.t.kind) - handSortKey(b.t.kind));
+    const vals = (p: RiichiPreview) => p.noYaku
+      ? '<span class="rp-bad">No yaku: can\'t win yet</span>'
+      : `<div><b>Ron</b> ${p.furiten ? '<span class="rp-bad">furiten</span>' : range(p.waits.map(w => w.ron))}</div><div><b>Tsumo</b> ${range(p.waits.map(w => w.tsumo))}</div>`;
+    const html = rows.map(({ t, p, left }) => `<div class="rp-row${left === 0 || p.noYaku ? ' dead' : ''}">
+      <button class="rp-discard" data-tile-id="${t.id}" aria-label="Discard ${termForTile(t.kind).english}${mode === 'riichi' ? ' and declare riichi' : ''}">${img(t.kind, t.red)}<span>Discard</span></button>
       <div class="rp-waits">${p.waits.map(w => `<figure${w.remaining === 0 ? ' class="none"' : ''}>${img(w.kind, false)}<figcaption>${w.remaining} left</figcaption></figure>`).join('')}</div>
-      <div class="rp-vals"><div><b>Ron</b> ${p.furiten ? '<span class="rp-furiten">furiten</span>' : range(p.waits.map(w => w.ron))}</div><div><b>Tsumo</b> ${range(p.waits.map(w => w.tsumo))}</div></div>
+      <div class="rp-vals">${vals(p)}</div>
     </div>`).join('');
-    this.riichiPanel.innerHTML = `<h3>リーチ Riichi · pick your discard</h3>
+    const notes: string[] = [];
+    if (mode === 'riichi') notes.push('Values count riichi only. Ippatsu, ura dora and bonus sticks can add more.');
+    else notes.push(this.gate.riichiTiles().length ? 'Values are without riichi. Declaring riichi adds at least 1 han.' : 'Values count what the hand has now, before bonus sticks.');
+    if (rows.some(r => r.p.furiten)) notes.push('Furiten: one of your winning tiles is in your own discards, so you can only win by tsumo.');
+    if (rows.some(r => r.p.noYaku || r.p.waits.some(w => (!r.p.furiten && w.ron === null) || w.tsumo === null))) notes.push('No yaku: a ready hand still needs at least one yaku to win.');
+    const title = mode === 'riichi' ? 'リーチ Riichi · pick your discard' : 'テンパイ Tenpai · these discards leave you ready';
+    panel.className = 'riichi-panel show';
+    panel.innerHTML = `<h3>${title}${mode === 'tenpai' ? '<button class="rp-hide" aria-label="Hide the tenpai helper">Hide</button>' : ''}</h3>
       <div class="rp-head"><span>Discard</span><span>Winning tiles</span><span>Win value</span></div>${html}
-      <p class="rp-note">Values count riichi only. Ippatsu, ura dora and bonus sticks can add more.${rows.some(r => r.p.furiten) ? ' Furiten: one of your winning tiles is in your own discards, so you can only win by tsumo.' : ''}</p>`;
-    this.riichiPanel.querySelectorAll<HTMLButtonElement>('.rp-discard').forEach(b =>
+      <p class="rp-note">${notes.join(' ')}</p>`;
+    panel.querySelectorAll<HTMLButtonElement>('.rp-discard').forEach(b =>
       b.addEventListener('click', () => this.gate.tap({ kind: 'handTile', tileId: Number(b.dataset.tileId) })));
-    this.riichiPanel.classList.add('show');
+    panel.querySelector('.rp-hide')?.addEventListener('click', () => { this.tenpaiHidden = true; this.showDiscardPanel(view, mode, ids, backColor); });
   }
 
   tip(html: string | null) {

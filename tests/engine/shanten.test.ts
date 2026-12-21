@@ -40,3 +40,10 @@ test('acceptance lists improving tiles with remaining counts', () => {
     { kind: 27, remaining: 1 }, { kind: 29, remaining: 3 }, { kind: 31, remaining: 3 },
   ]);
 });
+
+test('a lone honor tile and a 2-3 shape in a suit do not share cached results', () => {
+  // the honor pattern "one East" and the suit pattern "2 and 3" once mapped to the same cache key,
+  // so a lone East was scored as a half-built run and far-off hands looked ready
+  expect(shanten(parseKinds('456m23p789s111z55z'), 0)).toBe(0);
+  expect(shanten(parseKinds('123m5m456p9p789s3s1z'), 0)).toBe(2);
+});
