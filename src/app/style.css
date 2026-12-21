@@ -153,3 +153,10 @@ canvas { display: block; }
 /* term cards: links to other cards, value line */
 .term-link { font: inherit; color: #1F5C46; background: none; border: 0; padding: 0; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: help; }
 .explainer .value { margin: 4px 0 0; font-weight: 700; color: #1F5C46; font-size: 14px; }
+
+/* tappable terms in the HUD */
+.hud .hud-term, .hud [data-tile-card], .riichi-panel .hud-term { pointer-events: auto; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; text-decoration: underline dotted; text-underline-offset: 3px; }
+.hud .opp-label, .hud .player-label { pointer-events: auto; }
+.head-term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; text-decoration: underline dotted; text-underline-offset: 4px; }
+.rules-panel .info { font: inherit; font-size: 14px; color: #1F5C46; background: none; border: 0; padding: 0 2px; cursor: help; }
+.explainer { z-index: 50; }

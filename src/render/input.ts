@@ -1,7 +1,8 @@
 import type { Action } from '../engine/round';
 import type { TermId } from '../explain/terms';
+import type { TileKind } from '../engine/tiles';
 
-export type HitTarget = { kind: 'handTile'; tileId: number } | { kind: 'action'; action: Action } | { kind: 'term'; termId: TermId };
+export type HitTarget = { kind: 'handTile'; tileId: number } | { kind: 'action'; action: Action } | { kind: 'term'; termId: TermId } | { kind: 'tile'; tileKind: TileKind };
 
 const same = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -36,7 +37,7 @@ export class InputGate {
   }
 
   tap(t: HitTarget): void {
-    if (!this.resolve || t.kind === 'term') return;
+    if (!this.resolve || t.kind === 'term' || t.kind === 'tile') return;
     let chosen: Action | undefined;
     if (t.kind === 'handTile') {
       chosen = this.legal.find(a => a.type === 'discard' && a.tileId === t.tileId && !!a.riichi === this.riichiArmed);

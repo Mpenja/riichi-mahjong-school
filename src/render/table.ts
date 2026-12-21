@@ -3,6 +3,8 @@ import type { PlayerView } from '../engine/view';
 import type { GameEvent } from '../engine/events';
 import { drawCenterScreen } from './centerScreen';
 import { claimHighlightRect, computeHitTargets, handOrder, meldRects, pondCells } from './hitTargets';
+import { HOLD_MS } from './hud';
+import type { TermCardLevel } from '../app/settings';
 import type { HitTarget } from './input';
 import type { Rect, TableLayout } from './layout';
 import type { TextureBank } from './textures';
@@ -30,6 +32,8 @@ export class TableRenderer {
   }
 
   onTap(cb: (t: HitTarget) => void) { this.tapCb = cb; }
+  /** How much of the table opens term cards. */
+  termLevel: TermCardLevel = 'standard';
   setHighlights(ids: number[], dimIds: number[] = []) { this.highlight = new Set(ids); this.dim = new Set(dimIds); }
 
   private sprite(t: Texture, r: Rect, rotation = 0): Sprite {
@@ -140,14 +144,21 @@ export class TableRenderer {
         if (this.dim.has(t.id)) sp.alpha = 0.45;
         sp.eventMode = 'static';
         sp.cursor = 'pointer';
-        sp.on('pointertap', () => this.tapCb?.({ kind: 'handTile', tileId: t.id }));
+        // Everything level: hold a hand tile for its card; a quick tap still discards
+        let held = false, timer: ReturnType<typeof setTimeout> | null = null;
+        if (this.termLevel === 'everything') {
+          sp.on('pointerdown', () => { held = false; timer = setTimeout(() => { held = true; this.tapCb?.({ kind: 'tile', tileKind: t.kind }); }, HOLD_MS); });
+          const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
+          sp.on('pointerup', cancel); sp.on('pointerupoutside', cancel);
+        }
+        sp.on('pointertap', () => { if (held) { held = false; return; } this.tapCb?.({ kind: 'handTile', tileId: t.id }); });
         this.root.addChild(sp);
       });
     }
 
     // invisible tap zones for terms
-    for (const pt of computeHitTargets(view, L)) {
-      if (pt.target.kind !== 'term') continue;
+    for (const pt of computeHitTargets(view, L, this.termLevel)) {
+      if (pt.target.kind !== 'term' && pt.target.kind !== 'tile') continue;
       const z = new Graphics().rect(pt.rect.x, pt.rect.y, pt.rect.w, pt.rect.h).fill({ color: 0xffffff, alpha: 0.001 });
       z.eventMode = 'static';
       z.cursor = 'help';

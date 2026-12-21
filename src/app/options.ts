@@ -1,5 +1,6 @@
 import type { SoundManager } from '../audio/sound';
 import { toast } from './menu';
+import type { TermId } from '../explain/terms';
 import { DEFAULT_BACKS } from '../render/tileArt';
 import { CLASSIC, WRC, type Ruleset } from '../engine/rules';
 import { HOUSE_DEFAULT, NAME_MAX, OPTIONS_VERSION, RULE_FIELDS, migrateStored, normalizeOptions, type AppOptions, type RulesetId } from './settings';
@@ -15,7 +16,7 @@ export function loadOptions(): AppOptions {
 export function saveOptions(o: AppOptions) { try { localStorage.setItem(KEY, JSON.stringify({ ...o, v: OPTIONS_VERSION })); } catch { /* storage off */ } }
 
 /** Options: your name, sound effects, tile back colors, and the rules for new games. */
-export function showOptions(o: AppOptions, sound: SoundManager, extras: { onResetCoach(): Promise<void>; logSummary: string } = { onResetCoach: async () => {}, logSummary: '' }): Promise<AppOptions> {
+export function showOptions(o: AppOptions, sound: SoundManager, extras: { onResetCoach(): Promise<void>; logSummary: string; onTerm?: (id: TermId) => void } = { onResetCoach: async () => {}, logSummary: '' }): Promise<AppOptions> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
   const s = sound.settings.sfx;
@@ -53,7 +54,7 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
   $<HTMLButtonElement>('opt-reset').addEventListener('click', () => { $<HTMLInputElement>('opt-a').value = DEFAULT_BACKS.A; $<HTMLInputElement>('opt-b').value = DEFAULT_BACKS.B; });
   let custom = o.custom;
   $<HTMLButtonElement>('opt-edit').addEventListener('click', async () => {
-    const edited = await showRulesEditor(custom);
+    const edited = await showRulesEditor(custom, o.termCards === 'everything' ? extras.onTerm : undefined);
     if (edited) { custom = edited; $<HTMLSelectElement>('opt-rules').value = 'custom'; }
   });
   $<HTMLButtonElement>('opt-reset-coach').addEventListener('click', async () => { await extras.onResetCoach(); toast('Coach reset.'); });
@@ -72,7 +73,15 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
 }
 
 /** Every rule, grouped, each with a line saying what it does. Resolves with the new rules, or null on Cancel. */
-export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
+/** Rules that have a term card, for the ⓘ beside them (Everything level). */
+const RULE_TERM: Record<string, TermId> = {
+  rounds: 'hanchan', uma: 'uma', oka: 'oka', agariYame: 'agari_yame', red_m: 'aka_dora', red_p: 'aka_dora', red_s: 'aka_dora',
+  uraDora: 'ura_dora', kanDora: 'kan', kanDoraTiming: 'kan', kuitan: 'tanyao', renhou: 'renhou', kazoe: 'yakuman',
+  kiriageMangan: 'mangan', doubleWindPairFu: 'fu', multipleRon: 'ron', abortiveDraws: 'tochuu_ryuukyoku',
+  riichiMinWallTiles: 'riichi', riichiCost: 'riichi_stick', honbaRon: 'honba', notenPenaltyTotal: 'noten_bappu',
+};
+
+export function showRulesEditor(start: Ruleset, onTerm?: (id: TermId) => void): Promise<Ruleset | null> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay rules-editor';
   let rules = { ...start, redFives: { ...start.redFives } };
@@ -85,7 +94,7 @@ export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
         const cur = f.get(rules);
         const opts = f.choices.some(c => c.value === cur) ? f.choices : [...f.choices, { value: cur, label: cur }];
         const fixed = opts.length === 1;
-        return `<div class="rule"><label for="rule-${f.key}">${esc(f.label)}</label>${fixed
+        return `<div class="rule"><label for="rule-${f.key}">${esc(f.label)}${onTerm && RULE_TERM[f.key] ? ` <button class="info" data-term="${RULE_TERM[f.key]}" aria-label="What is this?">ⓘ</button>` : ''}</label>${fixed
           ? `<span class="fixed">${esc(opts[0].label)}</span>`
           : `<select id="rule-${f.key}" data-key="${f.key}">${opts.map(c => `<option value="${esc(c.value)}"${c.value === cur ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`}
           <p>${esc(f.help)}</p></div>`;
@@ -95,6 +104,7 @@ export function showRulesEditor(start: Ruleset): Promise<Ruleset | null> {
       const f = RULE_FIELDS.find(x => x.key === sel.dataset.key)!;
       rules = f.set(rules, sel.value);
     }));
+    wrap.querySelectorAll<HTMLButtonElement>('button.info').forEach(b => b.addEventListener('click', e => { e.preventDefault(); onTerm?.(b.dataset.term as TermId); }));
     wrap.querySelectorAll<HTMLButtonElement>('[data-from]').forEach(b => b.addEventListener('click', () => {
       const base = b.dataset.from === 'classic' ? CLASSIC : b.dataset.from === 'house' ? HOUSE_DEFAULT : WRC;
       rules = { ...base, redFives: { ...base.redFives }, id: 'custom', name: 'Custom' };

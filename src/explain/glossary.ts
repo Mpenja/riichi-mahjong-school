@@ -79,6 +79,10 @@ Object.assign(GLOSSARY, {
   anpai: T('安牌', 'Anpai', 'Safe tile', 'Any tile that can\'t, or almost certainly won\'t, win for an opponent. Keep a few when someone looks close to winning.'),
   kikenhai: T('危険牌', 'Kikenhai', 'Dangerous tile', 'A tile that could easily be a riichi player\'s winning tile: anything not [[genbutsu|genbutsu]] or [[suji|suji]]. Marked ⚠.'),
   betaori: T('ベタオリ', 'Betaori', 'Folding', 'Giving up on winning to discard only safe tiles. When your hand is far from ready and someone has declared riichi, folding is often best.'),
+  // the table (Everything level)
+  wall: T('山', 'Yama', 'The wall', 'The tiles stacked two high around the table. Players draw from it in turn, and the [[dead_wall|dead wall]] at one end is set aside.'),
+  dice: T('賽', 'Sai', 'Dice', 'Rolled at the start of each hand to choose where the wall is opened.'),
+  tehai: T('手牌', 'Tehai', 'Hand', 'Each player\'s own tiles, hidden from everyone else: thirteen, plus one more on their turn. Called sets are shown face up.'),
   // how a game runs
   kyoku: T('局', 'Kyoku', 'Hand', 'One deal, from the shuffle to a win or a draw. East 1 is the first hand of the East round.'),
   hanchan: T('半荘', 'Hanchan', 'Half game', 'The standard game: the East round and the South round, each with at least four hands.'),

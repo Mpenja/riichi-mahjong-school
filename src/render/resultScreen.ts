@@ -45,10 +45,10 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
     const back = svgDataUri(tileBackSvg(backColor));
     doraHtml = `<div class="dora-block">${indicatorRow('dora_indicator', result.doraIndicators, back, backColor)}${indicatorRow('ura_dora', result.uraIndicators, back, backColor)}</div>`;
   } else if (result.type === 'exhaustive') {
-    html += `<h2>流局 Ryūkyoku · The wall ran out</h2><p>${result.tenpai.length ? `Ready (tenpai): ${result.tenpai.map(s => esc(names[s])).join(', ')}` : 'Nobody was ready.'}</p>`;
+    html += `<h2><button class="head-term" data-term="ryuukyoku">流局 Ryūkyoku</button> · The wall ran out</h2><p>${result.tenpai.length ? `Ready (tenpai): ${result.tenpai.map(s => esc(names[s])).join(', ')}` : 'Nobody was ready.'}</p>`;
     if (result.nagashi.length) html += `<p>流し満貫 Nagashi mangan: ${result.nagashi.map(s => esc(names[s])).join(', ')}</p>`;
   } else if (result.type === 'abortive') {
-    html += `<h2>途中流局 Abortive draw</h2><p>${esc(ABORT[result.reason])}</p>`;
+    html += `<h2><button class="head-term" data-term="tochuu_ryuukyoku">途中流局 Abortive draw</button></h2><p>${esc(ABORT[result.reason])}</p>`;
   } else {
     html += `<h2>${esc(names[result.seat])} flipped the table!</h2><p>That cost 8,000 points. The hand is dealt again.</p>`;
   }

@@ -6,7 +6,7 @@ import { viewFor } from '../engine/round';
 import type { Seat } from '../engine/tiles';
 import { STAR1, personalityById } from '../ai/personality';
 import { SoundManager, sfxForEvent } from '../audio/sound';
-import { contextFromView, showExplainer } from '../explain/card';
+import { contextFromView, showExplainer, type CardSubject } from '../explain/card';
 import type { TermId } from '../explain/terms';
 import { clearGame, loadGame, saveGame, storageAvailable } from '../persist/save';
 import { wallsRise3d } from '../render/deal3d';
@@ -43,7 +43,9 @@ async function boot() {
   let saveWarned = false;
   const canSave = await storageAvailable();
 
-  const explain = (id: TermId) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
+  const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
+  const applyTermLevel = () => { renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain); };
+  applyTermLevel();
   const persist = async (g: GameState) => {
     const { ok } = canSave ? await saveGame(g) : { ok: false };
     if (!ok && !saveWarned) { saveWarned = true; toast("This browser mode can't save, so progress won't be kept if you close the app."); }
@@ -79,11 +81,12 @@ async function boot() {
       const wrap = document.createElement('div');
       wrap.className = 'overlay';
       wrap.innerHTML = `<div class="panel agari-yame">
-        <h2>あがりやめ Agari-yame</h2>
+        <h2><button class="head-term" data-term="agari_yame">あがりやめ Agari-yame</button></h2>
         <p>You won the last hand as dealer and you're in first place. You can stop now and finish first, or keep the deal and play another hand for a bigger lead.</p>
         <p class="note">If you keep playing and someone else wins or you aren't ready at a draw, the game ends with whatever the scores are then.</p>
         <div class="row"><button class="btn" data-keep="0">Stop here</button><button class="btn ghost" data-keep="1">Keep playing</button></div></div>`;
       document.body.append(wrap);
+      wrap.querySelector<HTMLElement>('.head-term')?.addEventListener('click', () => explain('agari_yame'));
       return new Promise<boolean>(res => wrap.querySelectorAll<HTMLButtonElement>('[data-keep]').forEach(b => b.addEventListener('click', () => { wrap.remove(); res(b.dataset.keep === '1'); })));
     },
     async onGameOver(g) {
@@ -98,7 +101,7 @@ async function boot() {
   });
   // Development only: lets browser tests read the round and play the human seat like a bot.
   if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor };
-  renderer.onTap(t => { if (t.kind === 'term') explain(t.termId); else { sound.unlock(); gate.tap(t); } });
+  renderer.onTap(t => { if (t.kind === 'term') explain(t.termId); else if (t.kind === 'tile') explain({ tile: t.tileKind }); else { sound.unlock(); gate.tap(t); } });
   window.addEventListener('resize', () => ctl.resize(window.innerWidth, window.innerHeight));
   document.body.dataset.ready = '1';
   document.body.dataset.storage = canSave ? 'ok' : 'off';
@@ -118,7 +121,8 @@ async function boot() {
     if (choice === 'options') {
       const log = await loadLog();
       const wins = log.hands.filter(h => h.result === 'won').length;
-      options = await showOptions(options, sound, { onResetCoach: resetCoach, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}` });
+      options = await showOptions(options, sound, { onResetCoach: resetCoach, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id) });
+      applyTermLevel();
       await tex.load([options.backs.A, options.backs.B]);
       ctl.setBacks(options.backs);
       continue;

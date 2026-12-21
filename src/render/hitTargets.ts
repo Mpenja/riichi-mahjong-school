@@ -2,17 +2,19 @@ import type { PlayerView } from '../engine/view';
 import type { HitTarget } from './input';
 import type { Rect, TableLayout } from './layout';
 import { wallStacks } from './wallModel';
+import type { TermCardLevel } from '../app/settings';
 
 export interface PlacedTarget { target: HitTarget; rect: Rect }
 
 /** Everything on the table a player can tap, with where it is. Pure: used by the renderer and by tests. */
-export function computeHitTargets(view: PlayerView, L: TableLayout): PlacedTarget[] {
+export function computeHitTargets(view: PlayerView, L: TableLayout, level: TermCardLevel = 'standard'): PlacedTarget[] {
   const out: PlacedTarget[] = [];
   const { w: tw, h: th } = L.handTile;
   handOrder(view).forEach((t, i) => {
     const drawnGap = view.justDrew && t.id === view.justDrew.id ? tw * 0.5 : 0;
     out.push({ target: { kind: 'handTile', tileId: t.id }, rect: { x: L.hand.x + i * tw + drawnGap, y: L.hand.y, w: tw, h: th } });
   });
+  if (level === 'off') return out;
   const c = L.center;
   const q = c.w / 4;
   out.push({ target: { kind: 'term', termId: 'seat_wind' }, rect: { x: c.x + q, y: c.y + c.h - q, w: 2 * q, h: q } });
@@ -28,9 +30,16 @@ export function computeHitTargets(view: PlayerView, L: TableLayout): PlacedTarge
     const cells = pondCells(L, seat, p.discards);
     p.discards.forEach((d, i) => {
       if (d.sideways) out.push({ target: { kind: 'term', termId: 'sideways_discard' }, rect: cells[i] });
+      else if (level === 'everything') out.push({ target: { kind: 'tile', tileKind: d.tile.kind }, rect: cells[i] });
     });
     meldRects(view, L, seat).forEach(r => out.push({ target: { kind: 'term', termId: 'called_set' }, rect: r }));
   });
+  if (level === 'everything') {
+    for (const st of ws) if (!st.dead && st.tiles > 0) out.push({ target: { kind: 'term', termId: 'wall' }, rect: st.rect });
+    const ds = c.w * 0.13;
+    out.push({ target: { kind: 'term', termId: 'dice' }, rect: { x: c.x + c.w / 2 - ds * 1.2, y: c.y + c.h * 0.69 - ds / 2, w: ds * 2.4, h: ds } });
+    L.opponents.forEach(r => out.push({ target: { kind: 'term', termId: 'tehai' }, rect: r }));
+  }
   return out;
 }
 
