@@ -1,11 +1,14 @@
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const preview = process.env.PREVIEW_PAGE === '1'; // a private hosted test page: relative paths, no service worker
+
 export default defineConfig({
+  base: preview ? './' : '/',
   server: { host: '127.0.0.1', port: 5173 },
   preview: { host: '127.0.0.1', port: 4173 },
   build: { target: 'es2020', chunkSizeWarningLimit: 2000 },
-  plugins: [VitePWA({
+  plugins: preview ? [] : [VitePWA({
     registerType: 'autoUpdate',
     injectRegister: 'auto',
     includeAssets: ['icons/*.png'],
