@@ -8,6 +8,8 @@ export interface PublicPlayer {
   discards: DiscardEntry[];
   riichi: 'none' | 'riichi' | 'double';
   handCount: number;
+  /** Table-wide order number of the discard that declared riichi. */
+  riichiSeq?: number;
 }
 
 /** Exactly what one seat may see. Computer players decide from this alone. */
@@ -37,7 +39,7 @@ export function viewFor(s: RoundState, seat: Seat): PlayerView {
   return {
     seat, rules: s.rules,
     hand: me.hand.map(t => ({ ...t })), justDrew: me.justDrew ? { ...me.justDrew } : null, forbidden: me.forbidden.slice(),
-    players: s.players.map(p => ({ melds: structuredClone(p.melds), discards: structuredClone(p.discards), riichi: p.riichi, handCount: p.hand.length })),
+    players: s.players.map(p => ({ melds: structuredClone(p.melds), discards: structuredClone(p.discards), riichi: p.riichi, handCount: p.hand.length, riichiSeq: p.riichiSeq })),
     scores: s.scores.slice(), dealer: s.dealer, roundWind: s.roundWind, roundNumber: s.roundNumber,
     honba: s.honba, riichiSticks: s.riichiSticks,
     doraIndicators: s.wall.doraIndicators.map(t => ({ ...t })), liveCount: s.wall.live.length,

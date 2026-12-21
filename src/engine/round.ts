@@ -20,7 +20,8 @@ export type Action =
 
 export type Awaiting = { kind: 'turn'; seat: Seat } | { kind: 'claims'; seats: Seat[]; discard: Tile } | { kind: 'done' };
 
-export interface DiscardEntry { tile: Tile; sideways: boolean; called: boolean; afterRiichi: boolean; tsumogiri: boolean }
+/** `seq` orders discards across the whole table (absent in games saved before it existed). */
+export interface DiscardEntry { tile: Tile; sideways: boolean; called: boolean; afterRiichi: boolean; tsumogiri: boolean; seq?: number }
 
 export interface PlayerState {
   hand: Tile[];
@@ -34,6 +35,8 @@ export interface PlayerState {
   justDrew: Tile | null;
   drewRinshan: boolean;
   discardCount: number;
+  /** `seq` of the discard that declared riichi. */
+  riichiSeq?: number;
   kans: number;
 }
 
@@ -67,6 +70,8 @@ export interface RoundState {
   pendingSuukaikan: boolean;
   claim: PendingClaim | null;
   riichiPaidThisRound: Seat[];
+  /** Next discard's table-wide order number. */
+  discardSeq?: number;
   result?: RoundResult;
 }
 
@@ -244,7 +249,10 @@ function doDiscard(s: RoundState, seat: Seat, a: Extract<Action, { type: 'discar
   if (p.riichi !== 'none') p.ippatsu = false;
   const declaring = !!a.riichi;
   if (declaring) s.pendingRiichi = { seat, kind: s.uninterrupted && p.discardCount === 0 ? 'double' : 'riichi' };
-  p.discards.push({ tile, sideways: declaring, called: false, afterRiichi: p.riichi !== 'none', tsumogiri });
+  const seq = s.discardSeq ?? 0;
+  s.discardSeq = seq + 1;
+  if (declaring) p.riichiSeq = seq;
+  p.discards.push({ tile, sideways: declaring, called: false, afterRiichi: p.riichi !== 'none', tsumogiri, seq });
   p.discardCount++;
   p.justDrew = null; p.drewRinshan = false; p.forbidden = [];
   events.push({ type: 'discard', seat, tile, sideways: declaring, tsumogiri });

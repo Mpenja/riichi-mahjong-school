@@ -1,5 +1,6 @@
 import type { PlayerView } from '../engine/view';
-import { isHonor, isTerminal, type TileKind } from '../engine/tiles';
+import { isHonor, isTerminal, type Seat, type TileKind } from '../engine/tiles';
+import { genbutsuKinds } from '../teach/safety';
 
 /** Tiles every player at the table can see (own hand included). */
 export function visibleCounts(view: PlayerView): number[] {
@@ -13,20 +14,9 @@ export function visibleCounts(view: PlayerView): number[] {
   return c.map(n => Math.min(4, n));
 }
 
-/** Kinds that are completely safe against a riichi player: their own discards plus anything discarded after their riichi. */
+/** Kinds that are completely safe against a riichi player (exact; see teach/safety). */
 export function genbutsu(view: PlayerView, seat: number): Set<TileKind> {
-  const safe = new Set<TileKind>();
-  const target = view.players[seat];
-  target.discards.forEach(d => safe.add(d.tile.kind));
-  const riichiIndex = target.discards.findIndex(d => d.sideways);
-  if (riichiIndex < 0) return safe;
-  // tiles discarded by others after the riichi: approximate by turn count since the riichi
-  const turnsSince = target.discards.length - riichiIndex;
-  view.players.forEach((p, i) => {
-    if (i === seat) return;
-    p.discards.slice(-turnsSince).forEach(d => safe.add(d.tile.kind));
-  });
-  return safe;
+  return genbutsuKinds(view, seat as Seat);
 }
 
 function sujiSafe(discards: Set<TileKind>, k: TileKind): boolean {
