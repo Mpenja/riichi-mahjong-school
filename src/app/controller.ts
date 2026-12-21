@@ -32,6 +32,9 @@ export class GameController {
   game: GameState | null = null;
   /** Tiles the coach is talking about, lit on the table. */
   coachTiles: number[] = [];
+  private paused: Promise<void> | null = null;
+  /** Stops the computer players until `until` settles (an overlay such as the yaku list is open). */
+  pause(until: Promise<void>) { this.paused = until.finally(() => { this.paused = null; }); }
   /** Hints switch: the how-far line. */
   showHints = false;
   /** Safety markers: on with hints, or for the rest of a hand once the coach explained an opponent's riichi. */
@@ -95,6 +98,7 @@ export class GameController {
       }
       await this.hooks.afterHumanDecision?.(view, action);
     } else {
+      while (this.paused) await this.paused;
       const slot = this.game!.players[seat];
       const persona = personalityById(slot.kind === 'bot' ? slot.botId : 'enzo');
       action = decide(viewFor(r, seat), legal, persona, this.rng).action;

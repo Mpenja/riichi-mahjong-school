@@ -187,3 +187,21 @@ canvas { display: block; }
 .lesson-row.done .mark { background: #1F5C46; color: #fff; }
 .lesson-row.next { border: 2px solid #EFC75E; background: #FFF9E6; }
 .explainer .lesson-note { font-size: 12px; color: #5E5E5E; align-self: center; }
+
+/* Yaku list */
+.yaku-list { width: min(96vw, 860px); max-width: none; max-height: 94vh; overflow-y: auto; }
+.yl-head { display: flex; align-items: center; gap: 12px; position: sticky; top: -16px; background: #F7F3E8; padding: 4px 0; z-index: 1; }
+.yl-head h2 { margin: 0; flex: 1; }
+.yl-toggle { display: inline-flex; border: 1px solid #1F5C46; border-radius: 999px; overflow: hidden; }
+.yl-toggle button { font: inherit; font-size: 13px; padding: 4px 12px; border: 0; background: #fff; color: #1F5C46; cursor: pointer; }
+.yl-toggle button.on { background: #1F5C46; color: #fff; }
+.yaku-list h3 { margin: 12px 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .05em; color: #1F5C46; }
+.yl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; width: 100%; text-align: left; font: inherit; color: #1E2A44; background: #fff; border: 1px solid #E3DCCB; border-radius: 8px; padding: 6px 8px; margin: 4px 0; cursor: pointer; }
+.yl-row .yl-names { font-size: 15px; font-weight: 600; }
+.yl-row .yl-names .kanji { font-size: 17px; }
+.yl-row .value { font-size: 13px; font-weight: 700; color: #1F5C46; text-align: right; }
+.yl-row .blurb { grid-column: 1 / -1; font-size: 13px; color: #5E5E5E; }
+.yl-row .mini-hand { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 1px; margin-top: 2px; }
+.yl-row .mini-hand img { width: 22px; height: 29px; }
+.yl-row .meld-gap { width: 8px; }
+.yaku-button { position: fixed; z-index: 4; width: 32px; height: 32px; border-radius: 8px; border: 1px solid #9FE1CB; background: rgba(15, 50, 40, .7); color: #E1F5EE; font-size: 17px; font-weight: 700; cursor: pointer; pointer-events: auto; }

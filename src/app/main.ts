@@ -19,6 +19,7 @@ import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
 import { showLessonsMenu, showMenu, toast } from './menu';
 import { runLesson } from './lessonRunner';
+import { showYakuList } from './yakuList';
 import { LESSONS } from '../teach/lessons/content';
 import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
@@ -167,6 +168,10 @@ async function boot() {
       await new Promise<void>(res => wrap.querySelector('button')!.addEventListener('click', () => { wrap.remove(); res(); }));
     },
   });
+  hud.yakuButton.addEventListener('click', () => {
+    const rules = ctl.game?.rules ?? rulesFor(options);
+    ctl.pause(showYakuList(rules, id => explain(id)));
+  });
   applyTermLevel();
   // Development only: lets browser tests read the round and play the human seat like a bot.
   if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor };
@@ -191,6 +196,10 @@ async function boot() {
     hud.root.hidden = true;
     const saved = await loadGame();
     const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId]);
+    if (choice === 'yaku') {
+      await showYakuList(rulesFor(options), id => showExplainer(id));
+      continue;
+    }
     if (choice === 'lessons') {
       const id = await showLessonsMenu(LESSONS, await loadLessonProgress());
       const lesson = LESSONS.find(l => l.id === id);

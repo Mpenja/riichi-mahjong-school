@@ -33,6 +33,7 @@ export class Hud {
   readonly label = document.createElement('div');
   readonly riichiPanel = document.createElement('div');
   readonly hint = document.createElement('div');
+  readonly yakuButton = document.createElement('button');
   readonly oppLabels = [1, 2, 3].map(() => document.createElement('div'));
 
   private termLevel: TermCardLevel = 'standard';
@@ -58,8 +59,11 @@ export class Hud {
     this.label.className = 'player-label';
     this.riichiPanel.className = 'riichi-panel';
     this.hint.className = 'hint-line';
+    this.yakuButton.className = 'yaku-button';
+    this.yakuButton.textContent = '役';
+    this.yakuButton.setAttribute('aria-label', 'Yaku list');
     this.oppLabels.forEach((el, i) => { el.className = 'opp-label'; el.dataset.seat = String(i + 1); });
-    this.root.append(...this.oppLabels, this.hint, this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
+    this.root.append(...this.oppLabels, this.yakuButton, this.hint, this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
     parent.append(this.root);
     this.root.addEventListener('click', e => {
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-term], [data-tile-card]');
@@ -73,6 +77,7 @@ export class Hud {
   layout(L: TableLayout) {
     place(this.bar, L.actionBar);
     place(this.callout, L.callout);
+    Object.assign(this.yakuButton.style, { left: `${Math.max(4, L.opponents[2].x)}px`, top: `${Math.max(4, L.opponents[1].y)}px`, width: `${L.opponents[2].w + 4}px`, height: `${L.opponents[2].w + 4}px` });
     place(this.hint, { ...L.callout, h: Math.min(L.callout.h, 64) });
     place(this.label, L.playerLabel);
     this.oppLabels.forEach((el, i) => place(el, L.oppLabels[i]));
@@ -138,7 +143,7 @@ export class Hud {
     this.a11yHand.dataset.count = String(view.hand.length);
     this.a11yHand.dataset.pond = String(view.players[0].discards.length);
     const seatWind = ['East', 'South', 'West', 'North'][(view.seat - view.dealer + 4) % 4];
-    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}</span> ${escHtml(this.playerName)} · ${seatWind}${view.seat === view.dealer ? ` (${this.term('dealer', 'dealer')})` : ''}<br>${view.scores[0].toLocaleString()}`;
+    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}</span><span>${escHtml(this.playerName)} · ${seatWind}${view.seat === view.dealer ? ` (${this.term('dealer', 'dealer')})` : ''}</span><span>${view.scores[0].toLocaleString()}</span>`;
   }
 
   /** Player's choice to tuck the tenpai helper away; it stays tucked until they open it again. */
