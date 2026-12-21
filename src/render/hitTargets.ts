@@ -33,10 +33,18 @@ export function computeHitTargets(view: PlayerView, L: TableLayout): PlacedTarge
   return out;
 }
 
+/** Display order: winds (E S W N), dragons (white, green, red), then characters, bamboo, dots. */
+export function handSortKey(kind: number): number {
+  if (kind >= 27) return kind - 27;          // honors first: 0-6
+  if (kind < 9) return 7 + kind;             // characters: 7-15
+  if (kind >= 18) return 16 + (kind - 18);   // bamboo: 16-24
+  return 25 + (kind - 9);                    // dots: 25-33
+}
+
 /** Sorted hand with the just-drawn tile kept at the right end. */
 export function handOrder(view: Pick<PlayerView, 'hand' | 'justDrew'>) {
   const drawn = view.justDrew;
-  const rest = view.hand.filter(t => !drawn || t.id !== drawn.id).sort((a, b) => a.kind - b.kind || Number(b.red) - Number(a.red) || a.id - b.id);
+  const rest = view.hand.filter(t => !drawn || t.id !== drawn.id).sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind) || Number(b.red) - Number(a.red) || a.id - b.id);
   return drawn && view.hand.some(t => t.id === drawn.id) ? [...rest, drawn] : rest;
 }
 

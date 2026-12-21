@@ -2,6 +2,7 @@ import type { RoundResult } from '../engine/round';
 import { GLOSSARY } from '../explain/glossary';
 import type { TermId } from '../explain/terms';
 import { svgDataUri, tileFaceSvg } from './tileArt';
+import { handSortKey } from './hitTargets';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const LIMIT_TERM: Record<string, TermId> = { mangan: 'mangan', haneman: 'haneman', baiman: 'baiman', sanbaiman: 'sanbaiman', yonbaiman: 'yonbaiman', yakuman: 'yakuman' };
@@ -11,7 +12,7 @@ function line(termId: TermId, value: string): string {
   const t = GLOSSARY[termId];
   return `<button class="yaku-line" data-term="${termId}"><span class="kanji">${esc(t.kanji)}</span> <span>${esc(t.romaji)} · ${esc(t.english)}</span><span class="val">${esc(value)}</span></button>`;
 }
-const tiles = (kinds: { kind: number; red: boolean }[]) => `<div class="mini-hand">${kinds.map(t => `<img alt="" src="${svgDataUri(tileFaceSvg(t.kind, t.red))}">`).join('')}</div>`;
+const tiles = (kinds: { kind: number; red: boolean }[]) => `<div class="mini-hand">${kinds.slice().sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind)).map(t => `<img alt="" src="${svgDataUri(tileFaceSvg(t.kind, t.red))}">`).join('')}</div>`;
 
 /** Shows how a hand ended. Every yaku line can be tapped for its explanation. Resolves on "Next hand". */
 export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand'): Promise<void> {
