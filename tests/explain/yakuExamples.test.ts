@@ -47,3 +47,10 @@ test('groups follow the ruleset (kuitan off marks tanyao closed only)', () => {
   expect(row(WRC, 'kokushi_13')!.value).not.toMatch(/Double/);
   expect(yakuGroups(WRC, false).map(g => g.title)).toEqual(['1 han', '2 han', '3 han', '6 han', 'Mangan', 'Yakuman']);
 });
+
+test('little three dragons shows the two yakuhai that always come with it', () => {
+  const row = yakuGroups(WRC, false).flatMap(g => g.rows).find(r => r.id === 'shousangen')!;
+  expect(row.value).toBe('2 han + 2 yakuhai = 4 han');
+  const s = scoreHand(exampleContext(YAKU_EXAMPLES.find(e => e.yaku === 'shousangen')!, WRC))!;
+  expect(s.yaku.filter(y => y.id.startsWith('yakuhai_')).reduce((a, y) => a + y.han, 0)).toBe(2);
+});

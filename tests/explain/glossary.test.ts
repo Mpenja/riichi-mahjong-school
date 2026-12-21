@@ -86,3 +86,10 @@ test('docs/teaching/term-cards.md is up to date', () => {
   if (process.env.UPDATE_DOCS) writeFileSync(path, cardsMarkdown());
   expect(readFileSync(path, 'utf8')).toBe(cardsMarkdown());
 });
+
+test('cards that are easy to misread say the whole story (WRC 2022 rules, 11.5)', () => {
+  expect(GLOSSARY.suukantsu.body).toMatch(/pair/);
+  expect(GLOSSARY.shousangen.body).toMatch(/4 han/);
+  expect(GLOSSARY.kokushi_13.body).toMatch(/all thirteen/);
+  expect(GLOSSARY.kokushi.body).toMatch(/only one tile/i);
+});

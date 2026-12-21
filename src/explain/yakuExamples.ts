@@ -115,6 +115,8 @@ function valueFor(id: YakuId, rules: Ruleset): { group: string; text: string } |
   }
   const closed = v.closed as number;
   const open = id === 'tanyao' && !rules.kuitan ? null : v.open as number | null;
+  // little three dragons always brings two dragon triplets, each a 1-han yakuhai (WRC 2022, 11.5)
+  if (id === 'shousangen') return { group: '2 han', text: '2 han + 2 yakuhai = 4 han' };
   const text = open === null ? `Closed only · ${closed} han` : open === closed ? `${closed} han` : `Closed ${closed} han · Open ${open} han`;
   return { group: `${closed} han`, text };
 }

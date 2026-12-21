@@ -410,7 +410,7 @@ Only 1s, 9s, winds and dragons.
 
 **小三元 · Shousangen · Little Three Dragons** — 2 han
 
-Two dragon triplets and a pair of the third dragon.
+Two dragon triplets and a pair of the third dragon. The two dragon triplets also score 1 han each as yakuhai, so the hand is worth at least 4 han.
 
 **混一色 · Honitsu · Half Flush** — Closed 3 han · Open 2 han
 
@@ -434,11 +434,11 @@ Win on a discard before your own first draw, with no calls made yet.
 
 **国士無双 · Kokushi Musou · Thirteen Orphans** — Yakuman · closed only
 
-One of every 1, 9, wind and dragon, plus one extra of any of them.
+One of every 1, 9, wind and dragon, plus one extra of any of them. Usually you are waiting on only one tile: the one kind you are still missing.
 
 **国士無双十三面 · Kokushi Juusanmen · Thirteen Orphans, 13-sided wait** — Yakuman · closed only
 
-Thirteen Orphans while waiting on all thirteen tiles.
+You hold one of each of all thirteen terminals and honors, so any of the thirteen completes the hand by becoming the pair. Some rules score it as a double yakuman; WRC scores it as a normal yakuman.
 
 **四暗刻 · Suuankou · Four Concealed Triplets** — Yakuman · closed only
 
@@ -482,7 +482,7 @@ Nine Gates while waiting on all nine tiles of the suit.
 
 **四槓子 · Suukantsu · Four Kans** — Yakuman
 
-Four sets of four.
+Four kans (sets of four), open or closed, plus a pair: eighteen tiles in all.
 
 **天和 · Tenhou · Blessing of Heaven** — Yakuman · closed only
 
