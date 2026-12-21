@@ -96,3 +96,18 @@ test('options saved by earlier test versions switch to House Rules once, keeping
   // a choice made after this update is kept
   expect(normalizeOptions(migrateStored({ ...old, v: 2 })).rulesetId).toBe('custom');
 });
+
+test('teaching options default to coach on, hints on, standard cards', () => {
+  const o = normalizeOptions({});
+  expect([o.coach, o.hints, o.termCards]).toEqual([true, true, 'standard']);
+});
+test('bad stored teaching values fall back to defaults', () => {
+  const o = normalizeOptions({ coach: 'yes', hints: 0, termCards: 'lots' });
+  expect([o.coach, o.hints, o.termCards]).toEqual([true, true, 'standard']);
+  const p = normalizeOptions({ coach: false, hints: false, termCards: 'everything' });
+  expect([p.coach, p.hints, p.termCards]).toEqual([false, false, 'everything']);
+});
+test('migrateStored keeps the teaching fields', () => {
+  const o = normalizeOptions(migrateStored({ coach: false, termCards: 'off' }));
+  expect([o.coach, o.termCards]).toEqual([false, 'off']);
+});

@@ -1,4 +1,5 @@
 import type { SoundManager } from '../audio/sound';
+import { toast } from './menu';
 import { DEFAULT_BACKS } from '../render/tileArt';
 import { CLASSIC, WRC, type Ruleset } from '../engine/rules';
 import { HOUSE_DEFAULT, NAME_MAX, OPTIONS_VERSION, RULE_FIELDS, migrateStored, normalizeOptions, type AppOptions, type RulesetId } from './settings';
@@ -14,7 +15,7 @@ export function loadOptions(): AppOptions {
 export function saveOptions(o: AppOptions) { try { localStorage.setItem(KEY, JSON.stringify({ ...o, v: OPTIONS_VERSION })); } catch { /* storage off */ } }
 
 /** Options: your name, sound effects, tile back colors, and the rules for new games. */
-export function showOptions(o: AppOptions, sound: SoundManager): Promise<AppOptions> {
+export function showOptions(o: AppOptions, sound: SoundManager, extras: { onResetCoach(): Promise<void>; logSummary: string } = { onResetCoach: async () => {}, logSummary: '' }): Promise<AppOptions> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
   const s = sound.settings.sfx;
@@ -34,6 +35,16 @@ export function showOptions(o: AppOptions, sound: SoundManager): Promise<AppOpti
         <option value="custom"${o.rulesetId === 'custom' ? ' selected' : ''}>Custom</option>
       </select> <button class="btn small" id="opt-edit">Edit custom rules</button></div>
     <p class="note">Rule changes apply from your next new game. A saved game keeps the rules it started with.</p>
+    <h3>Teaching</h3>
+    <label class="opt"><input type="checkbox" id="opt-coach" ${o.coach ? 'checked' : ''}> Coach: stops to explain new moments</label>
+    <label class="opt"><input type="checkbox" id="opt-hints" ${o.hints ? 'checked' : ''}> Hints: how close you are, what's in reach, safe tiles</label>
+    <label class="opt" for="opt-cards">Term cards <select id="opt-cards">
+        <option value="off"${o.termCards === 'off' ? ' selected' : ''}>Off</option>
+        <option value="standard"${o.termCards === 'standard' ? ' selected' : ''}>Standard</option>
+        <option value="everything"${o.termCards === 'everything' ? ' selected' : ''}>Everything</option>
+      </select></label>
+    <div class="opt"><button class="btn small" id="opt-reset-coach">Reset coach</button> <span class="note">Starts the coach's teaching over.</span></div>
+    <p class="note log-summary">${esc(extras.logSummary)}</p>
     <div class="row"><button class="btn" id="opt-done">Done</button></div></div>`;
   document.body.append(wrap);
   const $ = <T extends HTMLElement>(id: string) => wrap.querySelector(`#${id}`) as T;
@@ -45,11 +56,13 @@ export function showOptions(o: AppOptions, sound: SoundManager): Promise<AppOpti
     const edited = await showRulesEditor(custom);
     if (edited) { custom = edited; $<HTMLSelectElement>('opt-rules').value = 'custom'; }
   });
+  $<HTMLButtonElement>('opt-reset-coach').addEventListener('click', async () => { await extras.onResetCoach(); toast('Coach reset.'); });
   return new Promise(res => {
     $<HTMLButtonElement>('opt-done').addEventListener('click', () => {
       const out = normalizeOptions({
         backs: { A: $<HTMLInputElement>('opt-a').value.toUpperCase(), B: $<HTMLInputElement>('opt-b').value.toUpperCase() },
         rulesetId: $<HTMLSelectElement>('opt-rules').value as RulesetId, custom, playerName: $<HTMLInputElement>('opt-name').value,
+        coach: $<HTMLInputElement>('opt-coach').checked, hints: $<HTMLInputElement>('opt-hints').checked, termCards: $<HTMLSelectElement>('opt-cards').value,
       });
       saveOptions(out);
       wrap.remove();

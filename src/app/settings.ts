@@ -12,7 +12,12 @@ export const HOUSE_DEFAULT: Ruleset = {
   abortiveDraws: true,
   agariYame: true,                    // a leading dealer may stop in the last hand
 };
-export interface AppOptions { backs: { A: string; B: string }; rulesetId: RulesetId; custom: Ruleset; playerName: string }
+export type TermCardLevel = 'off' | 'standard' | 'everything';
+export interface AppOptions {
+  backs: { A: string; B: string }; rulesetId: RulesetId; custom: Ruleset; playerName: string;
+  /** Teaching switches: until the road (stage 4) controls them. */
+  coach: boolean; hints: boolean; termCards: TermCardLevel;
+}
 
 export const NAME_MAX = 16;
 
@@ -41,7 +46,11 @@ export function normalizeOptions(raw: unknown): AppOptions {
   // with nothing chosen yet, House Rules are the default
   const ids: RulesetId[] = ['wrc', 'classic', 'house', 'custom'];
   const rulesetId: RulesetId = ids.includes(o.rulesetId as RulesetId) ? o.rulesetId as RulesetId : 'house';
-  return { backs, rulesetId, custom: cleanCustom(o.custom), playerName: cleanName(o.playerName) };
+  const termCards: TermCardLevel = o.termCards === 'off' || o.termCards === 'everything' ? o.termCards : 'standard';
+  return {
+    backs, rulesetId, custom: cleanCustom(o.custom), playerName: cleanName(o.playerName),
+    coach: typeof o.coach === 'boolean' ? o.coach : true, hints: typeof o.hints === 'boolean' ? o.hints : true, termCards,
+  };
 }
 
 /** Custom rules, starting from House Rules; any value that would break a game is put back to WRC's. */

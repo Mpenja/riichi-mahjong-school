@@ -19,6 +19,7 @@ import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
 import { showMenu, toast } from './menu';
 import { loadOptions, showOptions } from './options';
+import { loadLog, resetCoach } from '../persist/playLog';
 import { rulesFor } from './settings';
 
 const params = new URLSearchParams(location.search);
@@ -115,7 +116,9 @@ async function boot() {
     const saved = await loadGame();
     const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId]);
     if (choice === 'options') {
-      options = await showOptions(options, sound);
+      const log = await loadLog();
+      const wins = log.hands.filter(h => h.result === 'won').length;
+      options = await showOptions(options, sound, { onResetCoach: resetCoach, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}` });
       await tex.load([options.backs.A, options.backs.B]);
       ctl.setBacks(options.backs);
       continue;
