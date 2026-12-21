@@ -47,6 +47,15 @@ export async function loadGame(): Promise<SavedGame | null> {
   }
 }
 
+/** Read a value from the app's on-device store; null on any failure. */
+export async function kvGet(key: string): Promise<unknown> {
+  try { return await withTimeout(get(key, getStore())); } catch { store = null; return null; }
+}
+/** Write a value to the app's on-device store; throws on failure (callers decide whether that matters). */
+export async function kvSet(key: string, value: unknown): Promise<void> {
+  try { await withTimeout(set(key, value, getStore())); } catch (e) { store = null; throw e; }
+}
+
 export async function clearGame(): Promise<void> {
   try { await withTimeout(del(KEY, getStore())); } catch { store = null; }
 }
