@@ -1,0 +1,29 @@
+import type { RoundPresetSpec } from '../../engine/preset';
+import type { Action } from '../../engine/round';
+import type { Seat, TileKind } from '../../engine/tiles';
+
+/** A deal for a lesson step: who deals, the tiles, and discards that happen before the step's question. */
+export interface LessonDeal { dealer: Seat; spec: RoundPresetSpec; before?: { seat: Seat; discard: string }[] }
+
+export type StepExpect = { kind: 'tapTile'; tileKinds: TileKind[] } | { kind: 'action'; type: Action['type'] } | { kind: 'next' };
+
+/** One step: a short card (at most three sentences), maybe a new deal, tiles to light, and what the player should do. */
+export interface LessonStep { title?: string; text: string; deal?: LessonDeal; highlight?: TileKind[]; expect?: StepExpect; wrongHint?: string }
+
+export interface Lesson { id: number; title: string; kanji?: string; steps: LessonStep[]; practice: true }
+
+export interface StepInput { tileKind?: TileKind; action?: Action; next?: boolean }
+
+export function stepAccepts(step: LessonStep, input: StepInput): boolean {
+  const e = step.expect ?? { kind: 'next' };
+  if (e.kind === 'next') return !!input.next;
+  if (e.kind === 'tapTile') return input.tileKind !== undefined && e.tileKinds.includes(input.tileKind);
+  return input.action?.type === e.type;
+}
+
+/** Where the lesson goes after this input: the next step, or the same one with a hint. Never stuck: any step can be retried. */
+export function advance(lesson: Lesson, index: number, input: StepInput): { index: number; hint: string | null } {
+  const step = lesson.steps[index];
+  if (stepAccepts(step, input)) return { index: index + 1, hint: null };
+  return { index, hint: step.wrongHint ?? 'Not quite. Try again.' };
+}

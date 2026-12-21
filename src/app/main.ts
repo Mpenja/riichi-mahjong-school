@@ -17,7 +17,10 @@ import { showResult } from '../render/resultScreen';
 import { TableRenderer } from '../render/table';
 import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
-import { showMenu, toast } from './menu';
+import { showLessonsMenu, showMenu, toast } from './menu';
+import { runLesson } from './lessonRunner';
+import { LESSONS } from '../teach/lessons/content';
+import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
 import { loadCoach, loadLog, resetCoach, saveCoach } from '../persist/playLog';
 import { judge, momentFromEvents, momentsBeforeDecision, recordMoment, stageOf, type MomentId } from '../teach/coach';
@@ -58,12 +61,16 @@ async function boot() {
   const canSave = await storageAvailable();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
+  let coachForced = false; // the coach is always on in a lesson's practice hand
+  const coachOn = () => options.coach || coachForced;
   let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
   const applyTermLevel = () => {
     renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain);
     ctl.showHints = options.hints; ctl.showSafety = options.hints || riichiExplained;
   };
+  let inLesson = false; // lessons and their practice hands never overwrite your saved game
   const persist = async (g: GameState) => {
+    if (inLesson) return;
     const { ok } = canSave ? await saveGame(g) : { ok: false };
     if (!ok && !saveWarned) { saveWarned = true; toast("This browser mode can't save, so progress won't be kept if you close the app."); }
   };
@@ -91,7 +98,7 @@ async function boot() {
     },
     async onEvents(events, state) {
       for (const e of events) { const id = sfxForEvent(e); if (id) sound.play(id); }
-      if (!options.coach || state.result) return;
+      if (!coachOn() || state.result) return;
       const view = viewFor(state, 0);
       if (momentFromEvents(events, view) !== 'opponent_riichi') return;
       const stage = stageOf('opponent_riichi', coach);
@@ -104,7 +111,7 @@ async function boot() {
     },
     async onHumanDecision(g) { await persist(g); },
     async beforeHumanDecision(view, legal) {
-      const ms = momentsBeforeDecision(view, legal, coach, options.coach);
+      const ms = momentsBeforeDecision(view, legal, coach, coachOn());
       pending = ms.map(m => ({ id: m.id, view }));
       if (opponentRiichiPending && legal.some(a => a.type === 'discard')) { pending.push({ id: 'opponent_riichi', view }); opponentRiichiPending = false; }
       if (!ms.length) return null;
@@ -130,7 +137,7 @@ async function boot() {
       await persist(g);
       let teach: { title: string; kinds: number[] } | undefined;
       const view = viewFor(g.round, 0);
-      if (options.coach && lastDiscardView && momentFromEvents([{ type: 'win', result: g.round.result }], view) === 'dealt_into_riichi' && stageOf('dealt_into_riichi', coach) !== 'silent') {
+      if (coachOn() && lastDiscardView && momentFromEvents([{ type: 'win', result: g.round.result }], view) === 'dealt_into_riichi' && stageOf('dealt_into_riichi', coach) !== 'silent') {
         record('dealt_into_riichi', true);
         const marks = safetyMarks(lastDiscardView);
         const kinds = [...new Set(lastDiscardView.hand.filter(t => { const m = marks.get(t.id); return m === 'genbutsu' || m === 'suji'; }).map(t => t.kind))];
@@ -184,6 +191,24 @@ async function boot() {
     hud.root.hidden = true;
     const saved = await loadGame();
     const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId]);
+    if (choice === 'lessons') {
+      const id = await showLessonsMenu(LESSONS, await loadLessonProgress());
+      const lesson = LESSONS.find(l => l.id === id);
+      if (!lesson) continue;
+      hud.root.hidden = false;
+      inLesson = true;
+      const result = await runLesson(lesson, {
+        ctl, gate, rules: rulesFor(options), players: newPlayers(), area: () => ctl.layout.callout,
+        practice: async () => {
+          coachForced = true;
+          try { await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers()), { oneHand: true }); } finally { coachForced = false; }
+        },
+      });
+      inLesson = false;
+      if (result === 'done') await markLessonDone(lesson.id);
+      ctl.game = null;
+      continue;
+    }
     if (choice === 'options') {
       const log = await loadLog();
       const wins = log.hands.filter(h => h.result === 'won').length;

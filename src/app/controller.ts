@@ -109,7 +109,8 @@ export class GameController {
     return state;
   }
 
-  async run(g: GameState): Promise<GameState> {
+  /** Plays a game; with oneHand, stops after the first hand's result (lesson practice). */
+  async run(g: GameState, opts: { oneHand?: boolean } = {}): Promise<GameState> {
     this.game = g;
     while (!this.game.over && !this.stopped) {
       await this.hooks.onRoundStart?.(this.game);
@@ -120,6 +121,7 @@ export class GameController {
       this.game = { ...this.game, round: r };
       this.redraw();
       await this.hooks.onRoundEnd?.(this.game);
+      if (opts.oneHand) return this.game;
       const yours = agariYameOffered(this.game) && this.game.players[this.game.dealer].kind === 'human';
       const keepPlaying = yours ? (await this.hooks.askKeepPlaying?.(this.game)) ?? false : false;
       this.game = advanceAfterRound(this.game, { keepPlaying });

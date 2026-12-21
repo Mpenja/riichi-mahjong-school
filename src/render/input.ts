@@ -53,6 +53,14 @@ export class InputGate {
     res(chosen);
   }
 
+  /** Withdraw the current offer without choosing (a lesson was closed). */
+  cancel(): void {
+    this.resolve = null;
+    this.legal = [];
+    this.riichiArmed = false;
+    this.emit();
+  }
+
   onChange(cb: () => void): () => void { this.listeners.add(cb); return () => this.listeners.delete(cb); }
   private emit() { this.listeners.forEach(cb => cb()); }
 }

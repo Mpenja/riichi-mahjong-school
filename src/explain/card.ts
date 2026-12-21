@@ -36,7 +36,7 @@ export function showExplainer(subject: CardSubject, context: Record<string, stri
   wrap.className = 'overlay explainer';
   wrap.setAttribute('role', 'dialog');
   wrap.setAttribute('aria-label', `${t.english} explained`);
-  const lesson = t.lessonId && onLesson ? '<button class="btn lesson">Show lesson →</button>' : '';
+  const lesson = t.lessonId && onLesson ? '<button class="btn lesson">Show lesson →</button>' : t.lessonId ? `<span class="lesson-note">Lesson ${esc(t.lessonId)} covers this (Lessons, in the menu)</span>` : '';
   wrap.innerHTML = `<div class="panel card"><div class="names"><span class="kanji">${esc(t.kanji)}</span> <span class="romaji">${esc(t.romaji)}</span> · <span class="english">${esc(t.english)}</span></div>
     ${value}<p>${body}</p><div class="row">${lesson}<button class="btn close">Got it</button></div></div>`;
   const close = () => wrap.remove();
