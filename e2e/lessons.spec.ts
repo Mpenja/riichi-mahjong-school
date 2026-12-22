@@ -95,6 +95,7 @@ test('lesson 7 plays through riichi, the ippatsu win with ura dora, and the lock
   await page.locator('.action-bar [data-action="tsumo"]').click();
   await expect(page.locator('.result')).toContainText('Ippatsu');
   await expect(page.locator('.result .dora-row')).toHaveCount(2); // dora and ura dora rows
+  await expect(page.locator('.result .stick-note')).toContainText('You also take the riichi sticks on the table: +1,000.');
   await page.locator('.result .next').click();
   await expect(card).toContainText('Ura dora');
   await card.locator('[data-next]').click();

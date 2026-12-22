@@ -171,3 +171,13 @@ test('lesson 8\'s open half flush scores exactly what the card says', () => {
   expect(ron.step.text).toMatch(new RegExp(`${han} han`));
   expect(res.type === 'win' && res.wins[0].score.yaku.map(y => y.id)).not.toContain('ittsu');
 });
+
+test('lesson 7 explains that riichi sticks stay on the table when nobody wins, for the next winner', () => {
+  const l7 = LESSONS.find(l => l.id === 7)!;
+  const step = l7.steps.find(s => s.title?.includes('供託'))!;
+  expect(step).toBeDefined();
+  expect(step.text).toMatch(/nobody wins/);
+  expect(step.text).toMatch(/stay on the table/);
+  expect(step.text).toMatch(/next player to win/);
+  expect(l7.steps.indexOf(step)).toBeLessThan(l7.steps.length - 1); // before the closing "When to riichi"
+});

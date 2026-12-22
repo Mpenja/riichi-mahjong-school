@@ -92,3 +92,13 @@ test('agari-yame is not offered when the rule is off, the dealer is not leading,
   const early = { ...g0(), rules: { ...WRC, agariYame: true } };
   expect(agariYameOffered({ ...early, round: { ...early.round, result: win(early.dealer), scores: topForDealer(early) } })).toBe(false);
 });
+
+test('riichi sticks left after a wall game carry into the next hand, and pile up over several', () => {
+  let g = g0();
+  const draw: RoundResult = { type: 'exhaustive', tenpai: [], nagashi: [], payments: [] };
+  g = advanceAfterRound({ ...g, round: { ...g.round, riichiSticks: 1, result: draw, awaiting: { kind: 'done' } } });
+  expect(g.riichiSticks).toBe(1);
+  expect(g.round.riichiSticks).toBe(1);
+  g = advanceAfterRound({ ...g, round: { ...g.round, riichiSticks: 2, result: draw, awaiting: { kind: 'done' } } });
+  expect(g.round.riichiSticks).toBe(2);
+});

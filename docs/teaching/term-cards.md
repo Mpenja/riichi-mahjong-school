@@ -236,7 +236,7 @@ Goes up when the dealer keeps the deal or a hand is drawn. Each one adds 300 poi
 
 **供託 · Kyōtaku · Riichi deposits** (lesson 7)
 
-Each riichi costs a 1,000-point stick. The next player to win collects every stick on the table.
+Each riichi costs a 1,000-point stick, placed on the table. The next player to win collects every stick there. If a hand ends with nobody winning, the sticks stay and wait for the next winner, piling up over more hands like that.
 
 **残り · Nokori · Tiles left** (lesson 5)
 

@@ -167,7 +167,7 @@ async function boot() {
         teach = { title: 'Safe tiles you held when you dealt in:', kinds };
       }
       if (canSave) recordHandInBackground(handRecordFor(g, handMoments)); // lessons' practice hands count too
-      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach);
+      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost });
     },
     askKeepPlaying() {
       const wrap = document.createElement('div');
@@ -245,7 +245,7 @@ async function boot() {
           } finally { coachForced = false; lessonGame = false; }
         },
         abandonPractice: () => { ctl.abandon(); coachForced = false; lessonGame = false; },
-        showResult: g => showResult(g.round.result!, names, g.round.scores, explain, 'Next', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B),
+        showResult: g => showResult(g.round.result!, names, g.round.scores, explain, 'Next', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, undefined, { left: g.round.riichiSticks, cost: g.rules.riichiCost }),
       });
       } finally { inLesson = false; coachForced = false; lessonGame = false; applyTermLevel(); }
       if (result === 'done') await markLessonDone(lesson.id);

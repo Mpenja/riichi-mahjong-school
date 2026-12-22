@@ -148,10 +148,13 @@ Generated from the app. Suggest wording changes in chat.
    A new hand: you declared riichi a turn ago. After riichi you can't change your hand, so every tile you draw is thrown unless it wins. Throw the tile you drew.  
    *If wrong:* Only the tile you just drew can go.
 
-5. **When to riichi**  
+5. **供託 Sticks that stay**  
+   If nobody wins the hand, riichi sticks don't go back. They stay on the table, counted in the middle as 供託, and pile up over more hands like that. The next player to win takes them all, 1,000 points each.
+
+6. **When to riichi**  
    Riichi is great with a good wait and a hand that needs a yaku. Its cost: you can't change your hand, even if someone else gets dangerous.
 
-6. **Practice hand** — one hand against ★ players with the coach on.
+7. **Practice hand** — one hand against ★ players with the coach on.
 
 ## 8. Calling tiles (鳴き)
 

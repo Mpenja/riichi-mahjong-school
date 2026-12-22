@@ -15,7 +15,7 @@ export const GLOSSARY: Record<TermId, Term> = {
   ura_dora: T('裏ドラ', 'Ura dora', 'Hidden dora', 'The tile under each dora indicator. Only a player who declared riichi and wins gets to count it.'),
   dead_wall: T('王牌', 'Wanpai', 'Dead wall', 'Fourteen tiles nobody draws in normal play. They hold the dora indicators and the replacement tiles for kans.'),
   honba: T('本場', 'Honba', 'Repeat counter', 'Goes up when the dealer keeps the deal or a hand is drawn. Each one adds 300 points to the next win.'),
-  riichi_stick: T('供託', 'Kyōtaku', 'Riichi deposits', 'Each riichi costs a 1,000-point stick. The next player to win collects every stick on the table.'),
+  riichi_stick: T('供託', 'Kyōtaku', 'Riichi deposits', 'Each riichi costs a 1,000-point stick, placed on the table. The next player to win collects every stick there. If a hand ends with nobody winning, the sticks stay and wait for the next winner, piling up over more hands like that.'),
   wall_count: T('残り', 'Nokori', 'Tiles left', 'How many tiles are left to draw. When it reaches zero, the hand ends in a draw.'),
   riichi: T('立直', 'Riichi', 'Ready declaration', 'With a closed hand one tile from winning, you can bet 1,000 points to declare riichi. It is worth 1 han, but your hand is locked: you must discard every tile you draw unless it wins.'),
   tenpai: T('聴牌', 'Tenpai', 'Ready', 'Your hand needs just one more tile to win. The tiles that would complete it are your "waits".'),
