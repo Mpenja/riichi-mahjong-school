@@ -54,3 +54,30 @@ test('a wrong tap in a lesson shows a hint and keeps the step', async ({ page })
   await page.locator('#a11y-hand button[data-kind="0"]').first().evaluate((x: HTMLButtonElement) => x.click());
   await expect(card).toContainText('Tap a dots tile');
 });
+
+test('leaving during the practice hand returns to the menu', async ({ page }) => {
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="1"]').click();
+  for (let i = 0; i < 20; i++) {
+    const card = page.locator('.lesson-card');
+    if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+    else if (await card.locator('[data-practice]').count()) { await card.locator('[data-practice]').click(); break; }
+    else await page.locator('#a11y-hand button:not([disabled])').first().evaluate((x: HTMLButtonElement) => x.click());
+    await page.waitForTimeout(100);
+  }
+  await page.locator('.lesson-leave').click();
+  await expect(page.locator('[data-choice="lessons"]')).toBeVisible();
+  await page.click('[data-choice="new"]');
+  await expect(page.locator('#a11y-hand button').first()).toBeAttached({ timeout: 20000 });
+});
+
+test('a repeated wrong tap pulses the hint', async ({ page }) => {
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="2"]').click();
+  await page.locator('#a11y-hand button[data-kind="10"]').first().evaluate((x: HTMLButtonElement) => x.click());
+  await expect(page.locator('.lesson-card .lesson-hint')).toBeVisible();
+  await page.locator('#a11y-hand button[data-kind="10"]').first().evaluate((x: HTMLButtonElement) => x.click());
+  await expect(page.locator('.lesson-card.pulse')).toBeVisible();
+});

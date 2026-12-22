@@ -205,3 +205,7 @@ canvas { display: block; }
 .yl-row .mini-hand img { width: 24px; height: 32px; filter: drop-shadow(0 1px 1px rgba(0,0,0,.4)); }
 .yl-row .meld-gap { width: 8px; }
 .yaku-button { position: fixed; z-index: 4; width: 32px; height: 32px; border-radius: 8px; border: 1px solid #9FE1CB; background: rgba(15, 50, 40, .7); color: #E1F5EE; font-size: 17px; font-weight: 700; cursor: pointer; pointer-events: auto; }
+
+.lesson-card.pulse { animation: lesson-pulse .5s ease-in-out 2; }
+@keyframes lesson-pulse { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.lesson-leave { position: fixed; z-index: 26; left: 8px; bottom: 8px; font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid #9FE1CB; background: rgba(15, 50, 40, .85); color: #E1F5EE; cursor: pointer; }

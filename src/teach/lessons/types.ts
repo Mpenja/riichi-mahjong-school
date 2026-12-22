@@ -2,15 +2,24 @@ import type { RoundPresetSpec } from '../../engine/preset';
 import type { Action } from '../../engine/round';
 import type { Seat, TileKind } from '../../engine/tiles';
 
+/** A scripted discard: a named tile, or the tile the seat just drew; optionally declaring riichi. */
+export interface ScriptedDiscard { seat: Seat; discard: string | 'drawn'; riichi?: boolean }
+
 /** A deal for a lesson step: who deals, the tiles, and discards that happen before the step's question. */
-export interface LessonDeal { dealer: Seat; spec: RoundPresetSpec; before?: { seat: Seat; discard: string }[] }
+export interface LessonDeal { dealer: Seat; spec: RoundPresetSpec; before?: ScriptedDiscard[] }
 
 export type StepExpect = { kind: 'tapTile'; tileKinds: TileKind[] } | { kind: 'action'; type: Action['type']; riichi?: boolean } | { kind: 'next' };
 
 /** One step: a short card (at most three sentences), maybe a new deal, tiles to light, and what the player should do. */
-export interface LessonStep { title?: string; text: string; deal?: LessonDeal; highlight?: TileKind[]; expect?: StepExpect; wrongHint?: string }
+export interface LessonStep {
+  title?: string; text: string; deal?: LessonDeal;
+  /** Discards played on the table as it stands (after `deal`), before the step's question. */
+  play?: ScriptedDiscard[];
+  highlight?: TileKind[]; expect?: StepExpect; wrongHint?: string;
+}
 
-export interface Lesson { id: number; title: string; kanji?: string; steps: LessonStep[]; practice: true }
+/** `hand`: one practice hand; `eastGame`: a whole East-only game (lesson 12). */
+export interface Lesson { id: number; title: string; kanji?: string; steps: LessonStep[]; practice: 'hand' | 'eastGame' }
 
 export interface StepInput { tileKind?: TileKind; action?: Action; next?: boolean }
 

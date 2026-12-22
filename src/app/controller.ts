@@ -49,7 +49,10 @@ export class GameController {
     gate.onChange(() => this.redraw());
   }
 
-  stop() { this.stopped = true; }
+  private runId = 0;
+  stop() { this.stopped = true; this.runId++; this.gate.cancel(); }
+  /** Abandons the game being played (a lesson's practice was left); the next run starts clean. */
+  abandon() { this.runId++; this.gate.cancel(); }
 
   resize(w: number, h: number) {
     this.layout = computeTableLayout(w, h);
@@ -115,22 +118,24 @@ export class GameController {
 
   /** Plays a game; with oneHand, stops after the first hand's result (lesson practice). */
   async run(g: GameState, opts: { oneHand?: boolean } = {}): Promise<GameState> {
+    const id = ++this.runId;
+    const live = () => !this.stopped && id === this.runId;
     this.game = g;
-    while (!this.game.over && !this.stopped) {
+    while (!this.game.over && live()) {
       await this.hooks.onRoundStart?.(this.game);
       let r = this.game.round;
       this.redraw();
-      while (!r.result && !this.stopped) r = await this.step(r);
-      if (this.stopped) break;
+      while (!r.result && live()) r = await this.step(r);
+      if (!live()) break;
       this.game = { ...this.game, round: r };
       this.redraw();
       await this.hooks.onRoundEnd?.(this.game);
-      if (opts.oneHand) return this.game;
+      if (opts.oneHand || !live()) return this.game;
       const yours = agariYameOffered(this.game) && this.game.players[this.game.dealer].kind === 'human';
       const keepPlaying = yours ? (await this.hooks.askKeepPlaying?.(this.game)) ?? false : false;
       this.game = advanceAfterRound(this.game, { keepPlaying });
     }
-    if (this.game.over) await this.hooks.onGameOver?.(this.game);
+    if (this.game.over && live()) await this.hooks.onGameOver?.(this.game);
     return this.game;
   }
 }

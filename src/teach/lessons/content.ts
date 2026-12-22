@@ -33,7 +33,7 @@ const ALL = range(0, 33);
 
 export const LESSONS: Lesson[] = [
   {
-    id: 1, title: 'This isn\'t the matching game', kanji: '麻雀', practice: true,
+    id: 1, title: 'This isn\'t the matching game', kanji: '麻雀', practice: 'hand',
     steps: [
       { title: 'Welcome to riichi mahjong', text: 'Four players, 136 tiles, and no matching pairs to clear away. If you know rummy, you are close: you collect sets and win with a complete hand.',
         deal: deal(0, '123m456p789s111z5p', { live: '5p' }) },
@@ -44,7 +44,7 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: 2, title: 'Meet the tiles', kanji: '牌', practice: true,
+    id: 2, title: 'Meet the tiles', kanji: '牌', practice: 'hand',
     steps: [
       { title: '萬子 Characters', text: 'Character tiles have a number written on top and 萬 below. Tap a character tile.', highlight: range(0, 8),
         deal: deal(0, '159m258p369s1z3z5z7z', { live: '0p' }), expect: { kind: 'tapTile', tileKinds: range(0, 8) }, wrongHint: 'Look for the red 萬 under a number.' },
@@ -60,7 +60,7 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: 3, title: 'Building a hand', kanji: '面子', practice: true,
+    id: 3, title: 'Building a hand', kanji: '面子', practice: 'hand',
     steps: [
       { title: '順子 Runs', text: 'A run is three numbers in a row in one suit, like 2-3-4. Tap a tile from the run of characters.',
         deal: deal(0, '234m777p456s99s1z5z', { live: '7z' }), expect: { kind: 'tapTile', tileKinds: K('234m') }, wrongHint: 'The run is the 2, 3 and 4 of characters.' },
@@ -75,7 +75,7 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: 4, title: 'Your turn', kanji: '打牌', practice: true,
+    id: 4, title: 'Your turn', kanji: '打牌', practice: 'hand',
     steps: [
       { title: '搭子 Partial sets', text: 'Two tiles that need one more are a partial set, like 4-5 waiting for a 3 or a 6. Tap a tile from a partial set.',
         deal: deal(0, '23m45p67s99s9m1p1z3z5s', { live: '6z' }), expect: { kind: 'tapTile', tileKinds: K('23m45p67s') }, wrongHint: 'Look for two neighbouring numbers in the same suit.' },
@@ -86,7 +86,7 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: 5, title: 'Tenpai', kanji: '聴牌', practice: true,
+    id: 5, title: 'Tenpai', kanji: '聴牌', practice: 'hand',
     steps: [
       { title: 'One tile away', text: 'Discard the tile that leaves your hand one tile from winning.',
         deal: deal(0, '234m567p345s23s99s', { live: '1z' }), expect: { kind: 'tapTile', tileKinds: K('1z') }, wrongHint: 'Everything is a set or the pair except the 2-3 of bamboo and one loose tile.' },
@@ -96,7 +96,7 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: 6, title: 'Winning needs a yaku', kanji: '役', practice: true,
+    id: 6, title: 'Winning needs a yaku', kanji: '役', practice: 'hand',
     steps: [
       { title: 'Ready, but no Ron', text: 'You\'re ready, and the 6 of bamboo you need was just discarded, but there is no Ron button. This hand has no yaku.',
         // a full go-around first, so it isn't a first-turn win (renhou)

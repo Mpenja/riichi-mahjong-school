@@ -65,6 +65,7 @@ async function boot() {
   if (canSave) coach = await loadCoach();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
+  let lessonGame = false; // lesson 12's East-only game: the coach narrates its big moments
   let coachForced = false; // the coach is always on in a lesson's practice hand
   const coachOn = () => options.coach || coachForced;
   let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
@@ -212,14 +213,24 @@ async function boot() {
       if (!lesson) continue;
       hud.root.hidden = false;
       inLesson = true;
-      const result = await runLesson(lesson, {
-        ctl, gate, rules: HOUSE_DEFAULT, players: newPlayers(), area: () => ctl.layout.callout,
-        practice: async () => {
-          coachForced = true;
-          try { await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers()), { oneHand: true }); } finally { coachForced = false; }
+      const lessonPlayers = newPlayers();
+      names = lessonPlayers.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
+      hud.setNames(names, lessonPlayers.map(p => (p.kind === 'human' ? 0 : personalityById(p.botId).stars)));
+      let result: 'done' | 'quit' = 'quit';
+      try {
+      result = await runLesson(lesson, {
+        ctl, gate, rules: HOUSE_DEFAULT, players: lessonPlayers, area: () => ctl.layout.callout,
+        practice: async kind => {
+          coachForced = true; lessonGame = kind === 'eastGame';
+          try {
+            if (kind === 'eastGame') await ctl.run(newGame({ ...HOUSE_DEFAULT, rounds: 1 }, (Date.now() % 1e9) >>> 0, newPlayers()));
+            else await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers()), { oneHand: true });
+          } finally { coachForced = false; lessonGame = false; }
         },
+        abandonPractice: () => { ctl.abandon(); coachForced = false; lessonGame = false; },
+        showResult: g => showResult(g.round.result!, names, g.round.scores, explain, 'Next', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B),
       });
-      inLesson = false;
+      } finally { inLesson = false; coachForced = false; lessonGame = false; applyTermLevel(); }
       if (result === 'done') await markLessonDone(lesson.id);
       ctl.game = null;
       continue;

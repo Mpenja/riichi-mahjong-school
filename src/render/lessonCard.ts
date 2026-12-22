@@ -1,13 +1,13 @@
 import type { Rect } from './layout';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-export interface LessonCardContent { lesson: string; step: string; title?: string; text: string; hint: string | null; button: 'next' | 'practice' | null }
+export interface LessonCardContent { lesson: string; step: string; title?: string; text: string; hint: string | null; button: 'next' | 'practice' | null; pulse?: boolean }
 
 /** A lesson step's card in the tip area. Resolves 'next', 'practice' or 'quit'; `close()` removes it without a choice. */
 export function showLessonCard(area: Rect, c: LessonCardContent): { choice: Promise<'next' | 'practice' | 'quit'>; close(): void } {
   document.querySelector('.lesson-card')?.remove();
   const el = document.createElement('div');
-  el.className = 'coach-card lesson-card';
+  el.className = `coach-card lesson-card${c.pulse ? ' pulse' : ''}`;
   el.setAttribute('role', 'dialog');
   Object.assign(el.style, { left: `${area.x}px`, top: `${area.y}px`, width: `${Math.max(area.w, 260)}px`, maxHeight: `${area.h + 60}px` });
   const btn = c.button === 'next' ? '<button class="btn" data-next>Next</button>' : c.button === 'practice' ? '<button class="btn" data-practice>Start the practice hand</button>' : '';
