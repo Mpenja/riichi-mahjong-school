@@ -27,6 +27,7 @@ import { handRecordFor, loadCoach, loadLog, recordHandInBackground, resetCoach, 
 import { emptyCoach, judge, markGood, markShown, momentFromEvents, momentsBeforeDecision, planDecision, stageOf, type MomentId } from '../teach/coach';
 import { coachText } from '../teach/coachText';
 import { DEV_PRESETS } from '../teach/devPresets';
+import { NARRATION_TEXT, narrationAtRoundStart, type NarrationId } from '../teach/narration';
 import { safetyMarks } from '../teach/safety';
 import { showCoachCard, showNudge } from '../render/coachCard';
 import type { PlayerView } from '../engine/view';
@@ -65,6 +66,13 @@ async function boot() {
   if (canSave) coach = await loadCoach();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
+  let narrationSeen = new Set<NarrationId>();
+  let prevRoundGame: GameState | null = null;
+  const narrate = async (id: NarrationId) => {
+    narrationSeen.add(id);
+    const t = NARRATION_TEXT[id];
+    await showCoachCard(ctl.layout.callout, { title: t.title, body: t.body, nudge: '', more: t.more }, [{ label: 'Got it', action: null, primary: true }], () => explain(t.more));
+  };
   let lessonGame = false; // lesson 12's East-only game: the coach narrates its big moments
   let coachForced = false; // the coach is always on in a lesson's practice hand
   const coachOn = () => options.coach || coachForced;
@@ -82,6 +90,13 @@ async function boot() {
 
   const ctl: GameController = new GameController(renderer, hud, gate, { botDelayMs: fast ? 0 : 450, backs: options.backs }, {
     async onRoundStart(g) {
+      if (lessonGame) {
+        if (!prevRoundGame) narrationSeen = new Set();
+        const ids = narrationAtRoundStart(prevRoundGame, g, narrationSeen);
+        prevRoundGame = g;
+        ctl.game = g; ctl.redraw();
+        for (const id of ids) await narrate(id);
+      } else prevRoundGame = null;
       names = g.players.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
       handMoments = []; pending = []; opponentRiichiPending = false; lastDiscardView = null;
       riichiExplained = false; applyTermLevel();
@@ -166,6 +181,7 @@ async function boot() {
       return new Promise<boolean>(res => wrap.querySelectorAll<HTMLButtonElement>('[data-keep]').forEach(b => b.addEventListener('click', () => { wrap.remove(); res(b.dataset.keep === '1'); })));
     },
     async onGameOver(g) {
+      if (lessonGame && !narrationSeen.has('placement')) { await narrate('placement'); prevRoundGame = null; }
       await clearGame();
       const st = finalStandings(g);
       const wrap = document.createElement('div');
@@ -221,7 +237,7 @@ async function boot() {
       result = await runLesson(lesson, {
         ctl, gate, rules: HOUSE_DEFAULT, players: lessonPlayers, area: () => ctl.layout.callout,
         practice: async kind => {
-          coachForced = true; lessonGame = kind === 'eastGame';
+          coachForced = true; lessonGame = kind === 'eastGame'; prevRoundGame = null; narrationSeen = new Set();
           try {
             if (kind === 'eastGame') await ctl.run(newGame({ ...HOUSE_DEFAULT, rounds: 1 }, (Date.now() % 1e9) >>> 0, newPlayers()));
             else await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers()), { oneHand: true });
