@@ -93,3 +93,11 @@ test('cards that are easy to misread say the whole story (WRC 2022 rules, 11.5)'
   expect(GLOSSARY.kokushi_13.body).toMatch(/all thirteen/);
   expect(GLOSSARY.kokushi.body).toMatch(/only one tile/i);
 });
+
+test('lessons 7-12 have their cards', () => {
+  expect(GLOSSARY.kabe.kanji).toBe('壁');
+  expect(GLOSSARY.doujun_furiten.kanji).toBe('同巡振聴');
+  expect(GLOSSARY.furiten.lessonId).toBe('9');
+  expect(GLOSSARY.genbutsu.lessonId).toBe('10');
+  expect(GLOSSARY.uma.lessonId).toBe('12');
+});

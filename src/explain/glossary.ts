@@ -73,9 +73,11 @@ Object.assign(GLOSSARY, {
   yaku_nashi: T('役なし', 'Yaku nashi', 'No yaku', 'Your hand is complete or ready but has no yaku, so it cannot win, and [[dora|dora]] don\'t help: they only add to a yaku. This usually happens after calling. Know your yaku before you call.'),
   kuisagari: T('食い下がり', 'Kuisagari', 'Open hands lose a han', 'Some yaku are worth one han less once your hand is open: half flush, full flush, outside hand, straight and three-colour run. The yaku list shows each one\'s closed and open value.'),
   menzen_only: T('門前限定', 'Menzen gentei', 'Closed hands only', 'Some yaku only count while your hand is [[menzen|closed]]: riichi, self-draw, all runs (pinfu), twin runs and seven pairs. Call a tile and they are gone.'),
+  doujun_furiten: T('同巡振聴', 'Dōjun furiten', 'Temporary furiten', 'After you skip a tile you could have won on, you can\'t ron any tile until your own next turn. Drawing your own winner still works.'),
   // safety (defense)
   genbutsu: T('現物', 'Genbutsu', 'Fully safe tile', 'A tile a riichi player cannot win on: one in their own discards, or one someone discarded after their riichi that they let pass. Marked 🛡.'),
   suji: T('筋', 'Suji', 'Probably safe', 'If a riichi player discarded a 4, a two-sided wait can\'t win on 1 or 7 of that suit (5 covers 2 and 8, 6 covers 3 and 9). Other waits still can, so it is only probably safe. Marked ◐.'),
+  kabe: T('壁', 'Kabe', 'Wall (all four seen)', 'When all four of a tile are visible, nobody can hold a two-sided wait that needs it. With four 8s showing, 7-8 and 8-9 waits are impossible, so 9 is safer against them.'),
   anpai: T('安牌', 'Anpai', 'Safe tile', 'Any tile that can\'t, or almost certainly won\'t, win for an opponent. Keep a few when someone looks close to winning.'),
   kikenhai: T('危険牌', 'Kikenhai', 'Dangerous tile', 'A tile that could easily be a riichi player\'s winning tile: anything not [[genbutsu|genbutsu]] or [[suji|suji]]. Marked ⚠.'),
   betaori: T('ベタオリ', 'Betaori', 'Folding', 'Giving up on winning to discard only safe tiles. When your hand is far from ready and someone has declared riichi, folding is often best.'),
@@ -103,7 +105,13 @@ export const LESSON_FOR: Partial<Record<TermId, string>> = {
   shuntsu: '3', koutsu: '3', kantsu: '3', jantou: '3', menzen: '3', fuuro: '3', called_set: '3',
   taatsu: '4', shanten: '4', ukeire: '4',
   tenpai: '5', machi: '5', ryanmen: '5', kanchan: '5', penchan: '5', shanpon: '5', tanki: '5', wall_count: '5',
-  yaku: '6', yaku_nashi: '6', riichi: '6', tanyao: '6', yakuhai_haku: '6', yakuhai_hatsu: '6', yakuhai_chun: '6', yakuhai_seat: '6', yakuhai_round: '6', kuisagari: '6', menzen_only: '6', dora: '6',
+  yaku: '6', yaku_nashi: '6', tanyao: '6', yakuhai_haku: '6', yakuhai_hatsu: '6', yakuhai_chun: '6', yakuhai_seat: '6', yakuhai_round: '6',
+  riichi: '7', riichi_stick: '7', ippatsu: '7', ura_dora: '7',
+  chi: '8', pon: '8', kan: '8', kuisagari: '8', menzen_only: '8',
+  furiten: '9', doujun_furiten: '9',
+  genbutsu: '10', suji: '10', kabe: '10', anpai: '10', kikenhai: '10', betaori: '10',
+  dora: '11', han: '11', mangan: '11', haneman: '11', baiman: '11', sanbaiman: '11',
+  dealer: '12', renchan: '12', honba: '12', oorasu: '12', uma: '12', oka: '12', hanchan: '12', kyoku: '12', ryuukyoku: '12', noten_bappu: '12',
 };
 
 /** Yaku bodies: the value line comes from YAKU_VALUE on the card, so the text is the description only. */

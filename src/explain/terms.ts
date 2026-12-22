@@ -10,8 +10,8 @@ export const NEW_TERM_IDS = ['manzu', 'pinzu', 'souzu', 'jihai', 'kazehai', 'san
   'mentsu', 'shuntsu', 'koutsu', 'kantsu', 'jantou', 'agari', 'menzen', 'fuuro',
   'shanten', 'taatsu', 'ukeire',
   'machi', 'ryanmen', 'kanchan', 'penchan', 'shanpon', 'tanki',
-  'yaku', 'yaku_nashi', 'kuisagari', 'menzen_only',
-  'genbutsu', 'suji', 'anpai', 'kikenhai', 'betaori',
+  'yaku', 'yaku_nashi', 'kuisagari', 'menzen_only', 'doujun_furiten',
+  'genbutsu', 'suji', 'kabe', 'anpai', 'kikenhai', 'betaori',
   'wall', 'dice', 'tehai',
   'kyoku', 'hanchan', 'ryuukyoku', 'tochuu_ryuukyoku', 'noten_bappu', 'renchan', 'oorasu', 'agari_yame', 'uma', 'oka'] as const;
 export type NewTermId = typeof NEW_TERM_IDS[number];

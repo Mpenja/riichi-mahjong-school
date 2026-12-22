@@ -112,31 +112,39 @@ Like poker, a hand needs a named pattern to score: four sets and a pair alone ar
 
 Your hand is complete or ready but has no yaku, so it cannot win, and dora don't help: they only add to a yaku. This usually happens after calling. Know your yaku before you call.
 
-**食い下がり · Kuisagari · Open hands lose a han** (lesson 6)
+**食い下がり · Kuisagari · Open hands lose a han** (lesson 8)
 
 Some yaku are worth one han less once your hand is open: half flush, full flush, outside hand, straight and three-colour run. The yaku list shows each one's closed and open value.
 
-**門前限定 · Menzen gentei · Closed hands only** (lesson 6)
+**門前限定 · Menzen gentei · Closed hands only** (lesson 8)
 
 Some yaku only count while your hand is closed: riichi, self-draw, all runs (pinfu), twin runs and seven pairs. Call a tile and they are gone.
 
-**現物 · Genbutsu · Fully safe tile**
+**同巡振聴 · Dōjun furiten · Temporary furiten** (lesson 9)
+
+After you skip a tile you could have won on, you can't ron any tile until your own next turn. Drawing your own winner still works.
+
+**現物 · Genbutsu · Fully safe tile** (lesson 10)
 
 A tile a riichi player cannot win on: one in their own discards, or one someone discarded after their riichi that they let pass. Marked 🛡.
 
-**筋 · Suji · Probably safe**
+**筋 · Suji · Probably safe** (lesson 10)
 
 If a riichi player discarded a 4, a two-sided wait can't win on 1 or 7 of that suit (5 covers 2 and 8, 6 covers 3 and 9). Other waits still can, so it is only probably safe. Marked ◐.
 
-**安牌 · Anpai · Safe tile**
+**壁 · Kabe · Wall (all four seen)** (lesson 10)
+
+When all four of a tile are visible, nobody can hold a two-sided wait that needs it. With four 8s showing, 7-8 and 8-9 waits are impossible, so 9 is safer against them.
+
+**安牌 · Anpai · Safe tile** (lesson 10)
 
 Any tile that can't, or almost certainly won't, win for an opponent. Keep a few when someone looks close to winning.
 
-**危険牌 · Kikenhai · Dangerous tile**
+**危険牌 · Kikenhai · Dangerous tile** (lesson 10)
 
 A tile that could easily be a riichi player's winning tile: anything not genbutsu or suji. Marked ⚠.
 
-**ベタオリ · Betaori · Folding**
+**ベタオリ · Betaori · Folding** (lesson 10)
 
 Giving up on winning to discard only safe tiles. When your hand is far from ready and someone has declared riichi, folding is often best.
 
@@ -152,15 +160,15 @@ Rolled at the start of each hand to choose where the wall is opened.
 
 Each player's own tiles, hidden from everyone else: thirteen, plus one more on their turn. Called sets are shown face up.
 
-**局 · Kyoku · Hand**
+**局 · Kyoku · Hand** (lesson 12)
 
 One deal, from the shuffle to a win or a draw. East 1 is the first hand of the East round.
 
-**半荘 · Hanchan · Half game**
+**半荘 · Hanchan · Half game** (lesson 12)
 
 The standard game: the East round and the South round, each with at least four hands.
 
-**流局 · Ryūkyoku · Draw**
+**流局 · Ryūkyoku · Draw** (lesson 12)
 
 The wall ran out and nobody won. Players who are ready collect the no-ten payment from those who aren't.
 
@@ -168,15 +176,15 @@ The wall ran out and nobody won. Players who are ready collect the no-ten paymen
 
 A hand called off early: nine different terminals and honors in a starting hand, four of the same wind discarded first, four riichi, four kans, or three rons on one tile. It is re-dealt.
 
-**ノーテン罰符 · Nōten bappu · No-ten payment**
+**ノーテン罰符 · Nōten bappu · No-ten payment** (lesson 12)
 
 At a draw, players who aren't ready pay a total of 3,000 points, shared among those who are.
 
-**連荘 · Renchan · Dealer repeat**
+**連荘 · Renchan · Dealer repeat** (lesson 12)
 
 When the dealer wins, or is ready at a draw, they stay dealer for another hand and the repeat counter goes up.
 
-**オーラス · Ōrasu · Last hand**
+**オーラス · Ōrasu · Last hand** (lesson 12)
 
 The final hand of the game (South 4 in a half game). Players often play for their final placement here.
 
@@ -184,11 +192,11 @@ The final hand of the game (South 4 in a half game). Players often play for thei
 
 In the last hand, a dealer who wins while in first place may end the game instead of dealing again.
 
-**ウマ · Uma · Placement bonus**
+**ウマ · Uma · Placement bonus** (lesson 12)
 
 Points moved at the end of a game by final placement, like +15 / +5 / −5 / −15 thousand.
 
-**オカ · Oka · First-place bonus**
+**オカ · Oka · First-place bonus** (lesson 12)
 
 In some rules everyone pays a little into a pot at the start, and first place takes it at the end.
 
@@ -202,11 +210,11 @@ Your seat this hand is {seat}. {dealerNote} A set of three of your seat wind is 
 
 The round wind is {round}. A set of three of the round wind is worth 1 han for everyone.
 
-**親 · Oya · Dealer**
+**親 · Oya · Dealer** (lesson 12)
 
 The dealer (East seat) is paid 1.5× for wins, and keeps the deal after winning or being ready at a draw.
 
-**ドラ · Dora · Bonus tile** (lesson 6)
+**ドラ · Dora · Bonus tile** (lesson 11)
 
 Each dora in a winning hand adds 1 han. Dora is the tile after the indicator: indicator 7 → dora 8, 9 → 1, North → East, red dragon → white.
 
@@ -214,7 +222,7 @@ Each dora in a winning hand adds 1 han. Dora is the tile after the indicator: in
 
 This face-up tile on the dead wall points at the dora: the next tile in order. It is {indicator}, so the dora is {dora}.
 
-**裏ドラ · Ura dora · Hidden dora**
+**裏ドラ · Ura dora · Hidden dora** (lesson 7)
 
 The tile under each dora indicator. Only a player who declared riichi and wins gets to count it.
 
@@ -222,11 +230,11 @@ The tile under each dora indicator. Only a player who declared riichi and wins g
 
 Fourteen tiles nobody draws in normal play. They hold the dora indicators and the replacement tiles for kans.
 
-**本場 · Honba · Repeat counter**
+**本場 · Honba · Repeat counter** (lesson 12)
 
 Goes up when the dealer keeps the deal or a hand is drawn. Each one adds 300 points to the next win.
 
-**供託 · Kyōtaku · Riichi deposits**
+**供託 · Kyōtaku · Riichi deposits** (lesson 7)
 
 Each riichi costs a 1,000-point stick. The next player to win collects every stick on the table.
 
@@ -234,7 +242,7 @@ Each riichi costs a 1,000-point stick. The next player to win collects every sti
 
 How many tiles are left to draw. When it reaches zero, the hand ends in a draw.
 
-**立直 · Riichi · Ready declaration** (lesson 6)
+**立直 · Riichi · Ready declaration** (lesson 7)
 
 With a closed hand one tile from winning, you can bet 1,000 points to declare riichi. It is worth 1 han, but your hand is locked: you must discard every tile you draw unless it wins.
 
@@ -242,19 +250,19 @@ With a closed hand one tile from winning, you can bet 1,000 points to declare ri
 
 Your hand needs just one more tile to win. The tiles that would complete it are your "waits".
 
-**振聴 · Furiten · Sacred discard**
+**振聴 · Furiten · Sacred discard** (lesson 9)
 
 You can't win off someone else's discard if one of your waits is in your own discard pile, or if you just let a winning tile go by. You can still win by drawing it yourself.
 
-**チー · Chi · Call a run**
+**チー · Chi · Call a run** (lesson 8)
 
 Take the discard of the player on your left to finish a run (like 3-4-5). Your hand becomes open.
 
-**ポン · Pon · Call a triplet**
+**ポン · Pon · Call a triplet** (lesson 8)
 
 Take anyone's discard to finish three of a kind. Your hand becomes open.
 
-**カン · Kan · Four of a kind**
+**カン · Kan · Four of a kind** (lesson 8)
 
 Declare four of a kind as a set. You draw a replacement tile from the dead wall and a new dora indicator is revealed.
 
@@ -266,19 +274,19 @@ Claim another player's discard to complete your hand. The player who discarded i
 
 Win with a tile you drew yourself. Everyone pays you, and the dealer pays double.
 
-**満貫 · Mangan · Limit hand**
+**満貫 · Mangan · Limit hand** (lesson 11)
 
 5 han, or 3–4 han with enough fu: 8,000 points (12,000 for the dealer). From here, fu no longer matters.
 
-**跳満 · Haneman · Jumping limit**
+**跳満 · Haneman · Jumping limit** (lesson 11)
 
 6–7 han: 12,000 points (18,000 for the dealer).
 
-**倍満 · Baiman · Double limit**
+**倍満 · Baiman · Double limit** (lesson 11)
 
 8–10 han: 16,000 points (24,000 for the dealer).
 
-**三倍満 · Sanbaiman · Triple limit**
+**三倍満 · Sanbaiman · Triple limit** (lesson 11)
 
 11–12 han: 24,000 points (36,000 for the dealer).
 
@@ -290,7 +298,7 @@ Win with a tile you drew yourself. Everyone pays you, and the dealer pays double
 
 The rarest hands: 32,000 points (48,000 for the dealer).
 
-**翻 · Han · Doubles**
+**翻 · Han · Doubles** (lesson 11)
 
 The main measure of a hand's value. Every yaku and dora adds han; each one roughly doubles the score.
 
@@ -308,7 +316,7 @@ A tile turned sideways in a discard pile marks a riichi declaration. That player
 
 ## Yaku
 
-**立直 · Riichi · Ready declaration** — Closed only · 1 han (lesson 6)
+**立直 · Riichi · Ready declaration** — Closed only · 1 han (lesson 7)
 
 With a closed hand one tile from winning, you can bet 1,000 points to declare riichi. It is worth 1 han, but your hand is locked: you must discard every tile you draw unless it wins.
 
@@ -316,7 +324,7 @@ With a closed hand one tile from winning, you can bet 1,000 points to declare ri
 
 Riichi declared on your very first discard, before anyone has called.
 
-**一発 · Ippatsu · One Shot** — Closed only · 1 han
+**一発 · Ippatsu · One Shot** — Closed only · 1 han (lesson 7)
 
 Win within one go-around after declaring riichi, with no calls in between.
 

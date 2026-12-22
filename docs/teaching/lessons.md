@@ -1,4 +1,4 @@
-# Lessons 1–6 (review copy)
+# Lessons (review copy)
 
 Generated from the app. Suggest wording changes in chat.
 
@@ -130,3 +130,122 @@ Generated from the app. Suggest wording changes in chat.
    Riichi needs a closed hand; tanyao needs all simples; a dragon or value-wind triplet works either way. Some yaku are worth less after calling, and some vanish: the yaku list shows which.
 
 7. **Practice hand** — one hand against ★ players with the coach on.
+
+## 7. Riichi (立直)
+
+1. **Declare riichi** — *player does: riichi*  
+   Your hand is ready and closed. Tap リーチ Riichi, then throw the East: you bet a 1,000-point stick and get a yaku.  
+   *If wrong:* Tap the リーチ Riichi button first, then the East.
+
+2. **一発 Ippatsu** — *player does: tsumo*  
+   The others discarded, and you just drew the 4 of bamboo, a winning tile. Winning within one go-around of declaring riichi adds ippatsu. Tap Tsumo.  
+   *If wrong:* Tap the ツモ Tsumo button.
+
+3. **裏ドラ Ura dora**  
+   Because you won after riichi, the tile under each dora indicator was turned over too. Those ura dora can add more han; this time luck decides.
+
+4. **The hand is locked** — *player does: discard*  
+   A new hand: you declared riichi a turn ago. After riichi you can't change your hand, so every tile you draw is thrown unless it wins. Throw the tile you drew.  
+   *If wrong:* Only the tile you just drew can go.
+
+5. **When to riichi**  
+   Riichi is great with a good wait and a hand that needs a yaku. Its cost: you can't change your hand, even if someone else gets dangerous.
+
+6. **Practice hand** — one hand against ★ players with the coach on.
+
+## 8. Calling tiles (鳴き)
+
+1. **チー Chi** — *player does: chi*  
+   The player on your left threw a 4 of characters, which finishes your 2-3. Only the player on your left can be chi'd. Tap Chi.  
+   *If wrong:* Tap the チー Chi button.
+
+2. **Your hand is open**  
+   The called run sits face up at the side, and your hand is now open. After a call you discard as usual.
+
+3. **ポン Pon** — *player does: pon*  
+   Pon works on anyone's discard: here the player across threw a red dragon, and you have two. Tap Pon.  
+   *If wrong:* Tap the ポン Pon button.
+
+4. **カン Kan**  
+   With three of a tile in hand, you can kan the fourth from anyone, or declare four you drew yourself. A kan draws a replacement tile and turns over a new dora indicator.
+
+5. **食い下がり Open hands lose a han** — *player does: ron*  
+   This open hand is a half flush: characters plus honors. Closed it would be 3 han; open it is 2. Your winning 5 was just discarded: tap Ron.  
+   *If wrong:* Tap the ロン Ron button.
+
+6. **門前限定 Closed only**  
+   Riichi, self-draw, pinfu, twin runs and seven pairs vanish the moment you call. Before you call, check that a yaku survives it.
+
+7. **Practice hand** — one hand against ★ players with the coach on.
+
+## 9. Furiten (振聴)
+
+1. **No Ron**  
+   You discarded a 4 of bamboo last turn, and your wait is 1 or 4. The player on your right just threw a 1, and there is no Ron button.
+
+2. **振聴 Furiten**  
+   If any of your winning tiles is in your own discards, you can't win on anyone's discard. That stops players from throwing a tile and then waiting to catch it from someone else.
+
+3. **Tsumo still works** — *player does: tsumo*  
+   You can still win by drawing a winning tile yourself, and you just drew the other 1 of bamboo. Tap Tsumo.  
+   *If wrong:* Tap the ツモ Tsumo button.
+
+4. **Skipping a winning tile** — *player does: pass*  
+   A new hand. Your 1 or 4 of bamboo just came from the player on your right. Skip it this time, to see what happens.  
+   *If wrong:* Tap Skip this time.
+
+5. **同巡振聴 Temporary furiten**  
+   The next player threw a 1, but there is no Ron: after skipping a winning tile, you can't ron until your own next turn.
+
+6. **Practice hand** — one hand against ★ players with the coach on.
+
+## 10. Defense (守備)
+
+1. **An opponent declared riichi**  
+   The player on your right is one tile from winning. From now on, every tile you throw could be the one, so look at the markers on your tiles.
+
+2. **現物 Fully safe** — *player taps a tile*  
+   A tile in the riichi player's own discards can never win for them. Tap a tile marked 🛡.  
+   *If wrong:* Look for 🛡: the riichi player threw a 5 of characters earlier.
+
+3. **筋 Probably safe** — *player taps a tile*  
+   They threw a 5, so a two-sided wait can't be waiting on 2 or 8 of that suit. Tap a tile marked ◐.  
+   *If wrong:* Suji of a 5 are the 2 and the 8 of the same suit.
+
+4. **壁 Kabe**  
+   When you can see all four of a tile, nobody can hold a two-sided wait through it. For example, with four 8s visible, waits needing an 8 to form 7-8 or 8-9 are impossible.
+
+5. **ベタオリ Folding**  
+   When your hand is far from ready and someone has riichi, throw only safe tiles. A hand you fold scores nothing, but it also loses nothing.
+
+6. **Practice hand** — one hand against ★ players with the coach on.
+
+## 11. Dora and scoring (点数)
+
+1. **A big hand** — *player does: ron*  
+   Your winning 4 of bamboo was just discarded. Tap Ron and watch the result count it up.  
+   *If wrong:* Tap the ロン Ron button.
+
+2. **翻 Counting han**  
+   Add up the han: all simples 1, all runs 1, and three red fives 3. Dora, red fives and ura dora add han, but only once you have a yaku.
+
+3. **満貫 Mangan**  
+   At 5 han the score stops counting fu and becomes a mangan: 8,000 points. It keeps climbing in steps: 6 han haneman, 8 baiman, 11 sanbaiman, 13 yakuman.
+
+4. **Dealers earn more**  
+   A dealer's win is worth one and a half times as much: a dealer mangan is 12,000. The app does all the arithmetic; the scoring school will show you how.
+
+5. **Practice hand** — one hand against ★ players with the coach on.
+
+## 12. Your first game (東風戦)
+
+1. **A whole game**  
+   Now you play a full East-only game: four hands or more, one for each dealer. Everyone starts with the same points, and the highest total at the end wins.
+
+2. **How the deal moves**  
+   When the dealer doesn't win, the deal passes to the right. When the dealer wins, or is ready at a draw, they deal again and the repeat counter goes up.
+
+3. **After East**  
+   A standard game, the half game, carries on into the South round with four more hands. This one stops after East, and the coach will point out the big moments.
+
+4. **Practice game** — a whole East-only game against ★ players with the coach on.

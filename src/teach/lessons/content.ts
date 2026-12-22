@@ -10,10 +10,11 @@ const NOTATION = (k: TileKind) => `${k < 27 ? (k % 9) + 1 : k - 26}${'mpsz'[Math
  * A lesson table: your thirteen tiles (fourteen if you deal), what the live wall gives first, and tiles another seat must hold
  * (for its scripted discards). The other hands are filled from what's left, honors and terminals last so they rarely matter.
  */
-function table(mine: string, opts: { live?: string; give?: Partial<Record<1 | 2 | 3, string>> } = {}): RoundPresetSpec {
+function table(mine: string, opts: { live?: string; dead?: string; give?: Partial<Record<1 | 2 | 3, string>>; melds?: string[] } = {}): RoundPresetSpec {
   const left = new Array(34).fill(4);
   const take = (s: string) => K(s.replace(/0/g, '5')).forEach(k => { left[k]--; if (left[k] < 0) throw new Error(`lesson table uses more than 4 of ${NOTATION(k)}`); });
-  take(mine); take(opts.live ?? '');
+  take(mine); take(opts.live ?? ''); take(opts.dead ?? '');
+  for (const m of opts.melds ?? []) take(m.split(':')[1]);
   for (const s of Object.values(opts.give ?? {})) take(s!);
   const order = [...range(1, 7), ...range(10, 16), ...range(19, 25), 0, 8, 9, 17, 18, 26, ...range(27, 33)];
   const hands = ([1, 2, 3] as const).map(seat => {
@@ -24,9 +25,9 @@ function table(mine: string, opts: { live?: string; give?: Partial<Record<1 | 2 
     for (const k of order) while (n < 13 && left[k] > 0) { out += NOTATION(k); left[k]--; n++; }
     return out;
   });
-  return { hands: [mine, hands[0], hands[1], hands[2]], ...(opts.live ? { live: opts.live } : {}) };
+  return { hands: [mine, hands[0], hands[1], hands[2]], ...(opts.live ? { live: opts.live } : {}), ...(opts.dead ? { dead: opts.dead } : {}), ...(opts.melds ? { melds: [opts.melds, [], [], []] } : {}) };
 }
-const deal = (dealer: Seat, mine: string, opts: Parameters<typeof table>[1] & { before?: LessonDeal['before'] } = {}): LessonDeal =>
+const deal = (dealer: Seat, mine: string, opts: NonNullable<Parameters<typeof table>[1]> & { before?: LessonDeal['before'] } = {}): LessonDeal =>
   ({ dealer, spec: table(mine, opts), ...(opts.before ? { before: opts.before } : {}) });
 
 const ALL = range(0, 33);
@@ -111,18 +112,97 @@ export const LESSONS: Lesson[] = [
       { title: 'Know your yaku before you call', text: 'Riichi needs a closed hand; tanyao needs all simples; a dragon or value-wind triplet works either way. Some yaku are worth less after calling, and some vanish: the yaku list shows which.' },
     ],
   },
+  {
+    id: 7, title: 'Riichi', kanji: '立直', practice: 'hand',
+    steps: [
+      { title: 'Declare riichi', text: 'Your hand is ready and closed. Tap リーチ Riichi, then throw the East: you bet a 1,000-point stick and get a yaku.',
+        // one go-around first, so this is a plain riichi (a riichi on your very first discard is double riichi)
+        deal: deal(0, '234m567p345s23s99s', { live: '7z6z6z6z1z7z7z7z4s', before: [{ seat: 0, discard: 'drawn' }, { seat: 1, discard: 'drawn' }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }] }),
+        expect: { kind: 'action', type: 'discard', riichi: true }, wrongHint: 'Tap the リーチ Riichi button first, then the East.' },
+      { title: '一発 Ippatsu', text: 'The others discarded, and you just drew the 4 of bamboo, a winning tile. Winning within one go-around of declaring riichi adds ippatsu. Tap Tsumo.',
+        play: [{ seat: 1, discard: 'drawn' }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }], expect: { kind: 'action', type: 'tsumo' }, wrongHint: 'Tap the ツモ Tsumo button.' },
+      { title: '裏ドラ Ura dora', text: 'Because you won after riichi, the tile under each dora indicator was turned over too. Those ura dora can add more han; this time luck decides.' },
+      { title: 'The hand is locked', text: 'A new hand: you declared riichi a turn ago. After riichi you can\'t change your hand, so every tile you draw is thrown unless it wins. Throw the tile you drew.',
+        deal: deal(0, '234m567p345s23s99s', { live: '1z6z6z6z9p', before: [{ seat: 0, discard: '1z', riichi: true }, { seat: 1, discard: 'drawn' }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }] }),
+        expect: { kind: 'action', type: 'discard' }, wrongHint: 'Only the tile you just drew can go.' },
+      { title: 'When to riichi', text: 'Riichi is great with a good wait and a hand that needs a yaku. Its cost: you can\'t change your hand, even if someone else gets dangerous.' },
+    ],
+  },
+  {
+    id: 8, title: 'Calling tiles', kanji: '鳴き', practice: 'hand',
+    steps: [
+      { title: 'チー Chi', text: 'The player on your left threw a 4 of characters, which finishes your 2-3. Only the player on your left can be chi\'d. Tap Chi.',
+        deal: deal(3, '23m567p345s99s1z2z5z', { give: { 3: '4m' }, before: [{ seat: 3, discard: '4m' }] }), expect: { kind: 'action', type: 'chi' }, wrongHint: 'Tap the チー Chi button.' },
+      { title: 'Your hand is open', text: 'The called run sits face up at the side, and your hand is now open. After a call you discard as usual.' },
+      { title: 'ポン Pon', text: 'Pon works on anyone\'s discard: here the player across threw a red dragon, and you have two. Tap Pon.',
+        deal: deal(2, '234m567p345s9s77z1z2z', { give: { 2: '7z' }, before: [{ seat: 2, discard: '7z' }] }), expect: { kind: 'action', type: 'pon' }, wrongHint: 'Tap the ポン Pon button.' },
+      { title: 'カン Kan', text: 'With three of a tile in hand, you can kan the fourth from anyone, or declare four you drew yourself. A kan draws a replacement tile and turns over a new dora indicator.' },
+      { title: '食い下がり Open hands lose a han', text: 'This open hand is a half flush: characters plus honors. Closed it would be 3 han; open it is 2. Your winning 5 was just discarded: tap Ron.',
+        deal: deal(3, '456m789m333z5m', { melds: ['chi:123m'], give: { 3: '5m' }, before: [{ seat: 3, discard: '5m' }] }), expect: { kind: 'action', type: 'ron' }, wrongHint: 'Tap the ロン Ron button.' },
+      { title: '門前限定 Closed only', text: 'Riichi, self-draw, pinfu, twin runs and seven pairs vanish the moment you call. Before you call, check that a yaku survives it.' },
+    ],
+  },
+  {
+    id: 9, title: 'Furiten', kanji: '振聴', practice: 'hand',
+    steps: [
+      { title: 'No Ron', text: 'You discarded a 4 of bamboo last turn, and your wait is 1 or 4. The player on your right just threw a 1, and there is no Ron button.',
+        deal: deal(0, '234m567p345s23s99s', { live: '4s1s6z6z1s', before: [{ seat: 0, discard: '4s' }, { seat: 1, discard: 'drawn' }] }) },
+      { title: '振聴 Furiten', text: 'If any of your winning tiles is in your own discards, you can\'t win on anyone\'s discard. That stops players from throwing a tile and then waiting to catch it from someone else.' },
+      { title: 'Tsumo still works', text: 'You can still win by drawing a winning tile yourself, and you just drew the other 1 of bamboo. Tap Tsumo.',
+        play: [{ seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }], expect: { kind: 'action', type: 'tsumo' }, wrongHint: 'Tap the ツモ Tsumo button.' },
+      { title: 'Skipping a winning tile', text: 'A new hand. Your 1 or 4 of bamboo just came from the player on your right. Skip it this time, to see what happens.',
+        deal: deal(0, '234m567p345s23s99s', { live: '1z4s1s', before: [{ seat: 0, discard: '1z' }, { seat: 1, discard: 'drawn' }] }), expect: { kind: 'action', type: 'pass' }, wrongHint: 'Tap Skip this time.' },
+      { title: '同巡振聴 Temporary furiten', text: 'The next player threw a 1, but there is no Ron: after skipping a winning tile, you can\'t ron until your own next turn.',
+        play: [{ seat: 2, discard: 'drawn' }] },
+    ],
+  },
+  {
+    id: 10, title: 'Defense', kanji: '守備', practice: 'hand',
+    steps: [
+      { title: 'An opponent declared riichi', text: 'The player on your right is one tile from winning. From now on, every tile you throw could be the one, so look at the markers on your tiles.',
+        deal: deal(1, '258m147p369s1z3z5z7z', { give: { 1: '123s456s789s44p67p' }, live: '5m6z6z4z2z6z6z1p',
+          before: [{ seat: 1, discard: '5m' }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }, { seat: 0, discard: '9s' }, { seat: 1, discard: '2z', riichi: true }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }] }) },
+      { title: '現物 Fully safe', text: 'A tile in the riichi player\'s own discards can never win for them. Tap a tile marked 🛡.',
+        expect: { kind: 'tapTile', tileKinds: K('5m') }, wrongHint: 'Look for 🛡: the riichi player threw a 5 of characters earlier.' },
+      { title: '筋 Probably safe', text: 'They threw a 5, so a two-sided wait can\'t be waiting on 2 or 8 of that suit. Tap a tile marked ◐.',
+        expect: { kind: 'tapTile', tileKinds: K('28m') }, wrongHint: 'Suji of a 5 are the 2 and the 8 of the same suit.' },
+      { title: '壁 Kabe', text: 'When you can see all four of a tile, nobody can hold a two-sided wait through it. For example, with four 8s visible, waits needing an 8 to form 7-8 or 8-9 are impossible.' },
+      { title: 'ベタオリ Folding', text: 'When your hand is far from ready and someone has riichi, throw only safe tiles. A hand you fold scores nothing, but it also loses nothing.' },
+    ],
+  },
+  {
+    id: 11, title: 'Dora and scoring', kanji: '点数', practice: 'hand',
+    steps: [
+      { title: 'A big hand', text: 'Your winning 4 of bamboo was just discarded. Tap Ron and watch the result count it up.',
+        deal: deal(0, '340m406p406s23s88s', { live: '9m9p9p9p', dead: '7z7z7z7z1z5z5z5z5z6z6z6z6z1z', give: { 3: '4s' },
+          before: [{ seat: 0, discard: 'drawn' }, { seat: 1, discard: 'drawn' }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: '4s' }] }),
+        expect: { kind: 'action', type: 'ron' }, wrongHint: 'Tap the ロン Ron button.' },
+      { title: '翻 Counting han', text: 'Add up the han: all simples 1, all runs 1, and three red fives 3. Dora, red fives and ura dora add han, but only once you have a yaku.' },
+      { title: '満貫 Mangan', text: 'At 5 han the score stops counting fu and becomes a mangan: 8,000 points. It keeps climbing in steps: 6 han haneman, 8 baiman, 11 sanbaiman, 13 yakuman.' },
+      { title: 'Dealers earn more', text: 'A dealer\'s win is worth one and a half times as much: a dealer mangan is 12,000. The app does all the arithmetic; the scoring school will show you how.' },
+    ],
+  },
+  {
+    id: 12, title: 'Your first game', kanji: '東風戦', practice: 'eastGame',
+    steps: [
+      { title: 'A whole game', text: 'Now you play a full East-only game: four hands or more, one for each dealer. Everyone starts with the same points, and the highest total at the end wins.',
+        deal: deal(0, '123m456p789s111z5p', { live: '5p' }) },
+      { title: 'How the deal moves', text: 'When the dealer doesn\'t win, the deal passes to the right. When the dealer wins, or is ready at a draw, they deal again and the repeat counter goes up.' },
+      { title: 'After East', text: 'A standard game, the half game, carries on into the South round with four more hands. This one stops after East, and the coach will point out the big moments.' },
+    ],
+  },
 ];
 
 /** The lesson text, for the owner to review. Tests keep this in step with the app. */
 export function lessonsMarkdown(): string {
-  const out = ['# Lessons 1–6 (review copy)', '', 'Generated from the app. Suggest wording changes in chat.', ''];
+  const out = ['# Lessons (review copy)', '', 'Generated from the app. Suggest wording changes in chat.', ''];
   for (const l of LESSONS) {
     out.push(`## ${l.id}. ${l.title}${l.kanji ? ` (${l.kanji})` : ''}`, '');
     l.steps.forEach((s, i) => {
       const what = s.expect?.kind === 'tapTile' ? ' — *player taps a tile*' : s.expect?.kind === 'action' ? ` — *player does: ${s.expect.riichi ? 'riichi' : s.expect.type}*` : '';
       out.push(`${i + 1}. **${s.title ?? ''}**${what}  `, `   ${s.text}${s.wrongHint ? `  \n   *If wrong:* ${s.wrongHint}` : ''}`, '');
     });
-    out.push(`${l.steps.length + 1}. **Practice hand** — one hand against ★ players with the coach on.`, '');
+    out.push(`${l.steps.length + 1}. **${l.practice === 'eastGame' ? 'Practice game' : 'Practice hand'}** — ${l.practice === 'eastGame' ? 'a whole East-only game' : 'one hand'} against ★ players with the coach on.`, '');
   }
   return out.join('\n');
 }
