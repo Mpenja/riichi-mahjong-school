@@ -134,3 +134,34 @@ test('leaving with the yaku list open leaves no overlay behind', async ({ page }
   await expect(page.locator('[data-choice="lessons"]')).toBeVisible();
   await expect(page.locator('.yaku-overlay, .result-bar')).toHaveCount(0);
 });
+
+for (const [w, h] of [[844, 390], [667, 375], [932, 430]]) {
+  test(`lesson card never covers the call buttons (${w}x${h})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/?fast=1');
+    await page.click('[data-choice="lessons"]');
+    await page.locator('.lessons-panel [data-lesson="8"]').click();
+    const card = page.locator('.lesson-card');
+    for (let i = 0; i < 30; i++) {
+      await card.waitFor();
+      if ((await card.textContent())!.includes('tap Ron')) break;
+      if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+      else { const a = page.locator('.action-bar button').first(); if (await a.count()) await a.click(); }
+      await page.waitForTimeout(300);
+    }
+    await expect(page.locator('.action-bar [data-action="ron"]')).toBeVisible();
+    await page.waitForTimeout(300);
+    // every call button is the top element at its own centre, i.e. nothing sits on top of it
+    const covered = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.action-bar button')].filter(b => {
+      const r = b.getBoundingClientRect();
+      return !b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+    }).map(b => b.textContent));
+    expect(covered).toEqual([]);
+    // and the card is still fully on screen
+    const r = await card.boundingBox();
+    expect(r!.x).toBeGreaterThanOrEqual(0);
+    expect(r!.y + r!.height).toBeLessThanOrEqual(h);
+    await page.locator('.action-bar [data-action="ron"]').click();
+    await expect(page.locator('.result h2').first()).toHaveText('You win!');
+  });
+}

@@ -35,7 +35,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
     for (const w of result.wins) {
       const s = w.score;
       const how = w.from === null ? `${line('tsumo', '')}` : `<div class="how">Ron on ${w.from === 0 ? 'your' : `${esc(names[w.from])}'s`} discard</div>`;
-      html += `<h2>${esc(names[w.seat])} wins!</h2>${how}${tiles(w.hand)}<div class="lines">`;
+      html += `<h2>${names[w.seat] === 'You' ? 'You win!' : `${esc(names[w.seat])} wins!`}</h2>${how}${tiles(w.hand)}<div class="lines">`;
       html += s.yaku.map(y => line(y.id, y.yakuman ? (y.yakuman > 1 ? 'Double yakuman' : 'Yakuman') : `${y.han} han`)).join('');
       if (s.dora) html += line('dora', `${s.dora} han`);
       if (s.ura) html += line('ura_dora', `${s.ura} han`);
