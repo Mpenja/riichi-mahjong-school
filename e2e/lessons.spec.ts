@@ -81,3 +81,23 @@ test('a repeated wrong tap pulses the hint', async ({ page }) => {
   await page.locator('#a11y-hand button[data-kind="10"]').first().evaluate((x: HTMLButtonElement) => x.click());
   await expect(page.locator('.lesson-card.pulse')).toBeVisible();
 });
+
+test('lesson 7 plays through riichi, the ippatsu win with ura dora, and the locked draw', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="7"]').click();
+  const card = page.locator('.lesson-card');
+  await expect(card).toContainText('Declare riichi');
+  await page.locator('.action-bar [data-action="riichi"]').click();
+  await page.locator('#a11y-hand button[data-kind="27"]').first().evaluate((x: HTMLButtonElement) => x.click()); // the East
+  await expect(card).toContainText('Ippatsu', { timeout: 15000 });
+  await page.locator('.action-bar [data-action="tsumo"]').click();
+  await expect(page.locator('.result')).toContainText('Ippatsu');
+  await expect(page.locator('.result .dora-row')).toHaveCount(2); // dora and ura dora rows
+  await page.locator('.result .next').click();
+  await expect(card).toContainText('Ura dora');
+  await card.locator('[data-next]').click();
+  await expect(card).toContainText('locked');
+  await expect(page.locator('#a11y-hand button:not([disabled])')).toHaveCount(1); // only the drawn tile can go
+});
