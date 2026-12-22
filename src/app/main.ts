@@ -33,6 +33,7 @@ import { showCoachCard, showNudge } from '../render/coachCard';
 import type { PlayerView } from '../engine/view';
 import type { Action } from '../engine/round';
 import { HOUSE_DEFAULT, rulesFor } from './settings';
+import { clearSaveWhenGameEnds } from './saveRules';
 
 const params = new URLSearchParams(location.search);
 const fast = params.has('fast');
@@ -182,7 +183,7 @@ async function boot() {
     },
     async onGameOver(g) {
       if (lessonGame && !narrationSeen.has('placement')) { await narrate('placement'); prevRoundGame = null; }
-      await clearGame();
+      if (clearSaveWhenGameEnds({ inLesson })) await clearGame();
       const st = finalStandings(g);
       const wrap = document.createElement('div');
       wrap.className = 'overlay';

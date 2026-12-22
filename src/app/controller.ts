@@ -52,6 +52,9 @@ export class GameController {
   private runId = 0;
   stop() { this.stopped = true; this.runId++; this.gate.cancel(); }
   /** Abandons the game being played (a lesson's practice was left); the next run starts clean. */
+  /** Whether a run is going on right now (main's deal animation uses this to stop early). */
+  isRunning(id: number) { return id === this.runId; }
+  get currentRun() { return this.runId; }
   abandon() { this.runId++; this.gate.cancel(); }
 
   resize(w: number, h: number) {
@@ -78,7 +81,8 @@ export class GameController {
     this.hud.setSafetyAttrs(this.showSafety ? safetyMarks(view) : null);
   }
 
-  private async step(r: RoundState): Promise<RoundState> {
+  /** One move; `live()` is checked after every wait, so an abandoned game never touches the table again. */
+  private async step(r: RoundState, live: () => boolean = () => true): Promise<RoundState> {
     let seat: Seat;
     if (r.awaiting.kind === 'claims') {
       const bots = r.awaiting.seats.filter(s => s !== 0);
@@ -90,18 +94,22 @@ export class GameController {
     if (seat === 0) {
       this.game = { ...this.game!, round: r };
       await this.hooks.onHumanDecision?.(this.game);
+      if (!live()) return r;
       const view = viewFor(r, 0);
       this.redraw();
       const fromCoach = (await this.hooks.beforeHumanDecision?.(view, legal)) ?? null;
+      if (!live()) return r;
       if (fromCoach && legal.some(a => JSON.stringify(a) === JSON.stringify(fromCoach))) action = fromCoach;
       else {
         const p = this.gate.offer(legal);
         this.redraw();
         action = await p;
       }
+      if (!live()) return r;
       await this.hooks.afterHumanDecision?.(view, action);
     } else {
       while (this.paused) await this.paused;
+      if (!live()) return r;
       const slot = this.game!.players[seat];
       const persona = personalityById(slot.kind === 'bot' ? slot.botId : 'enzo');
       action = decide(viewFor(r, seat), legal, persona, this.rng).action;
@@ -112,6 +120,7 @@ export class GameController {
     if (seat !== 0 && r.awaiting.kind === 'claims' && !events.length) return state; // a silent pass
     this.redraw();
     await this.hooks.onEvents?.(events, state);
+    if (!live()) return state;
     if (visible && seat !== 0) await this.renderer.play(events, this.opts.botDelayMs);
     return state;
   }
@@ -123,9 +132,10 @@ export class GameController {
     this.game = g;
     while (!this.game.over && live()) {
       await this.hooks.onRoundStart?.(this.game);
+      if (!live() || !this.game) break;
       let r = this.game.round;
       this.redraw();
-      while (!r.result && live()) r = await this.step(r);
+      while (!r.result && live()) r = await this.step(r, live);
       if (!live()) break;
       this.game = { ...this.game, round: r };
       this.redraw();
@@ -135,7 +145,7 @@ export class GameController {
       const keepPlaying = yours ? (await this.hooks.askKeepPlaying?.(this.game)) ?? false : false;
       this.game = advanceAfterRound(this.game, { keepPlaying });
     }
-    if (this.game.over && live()) await this.hooks.onGameOver?.(this.game);
-    return this.game;
+    if (live() && this.game?.over) await this.hooks.onGameOver?.(this.game);
+    return this.game!;
   }
 }

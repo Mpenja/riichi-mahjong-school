@@ -101,3 +101,36 @@ test('lesson 7 plays through riichi, the ippatsu win with ura dora, and the lock
   await expect(card).toContainText('locked');
   await expect(page.locator('#a11y-hand button:not([disabled])')).toHaveCount(1); // only the drawn tile can go
 });
+
+async function toPractice(page: import('@playwright/test').Page, lesson: number) {
+  await page.click('[data-choice="lessons"]');
+  await page.locator(`.lessons-panel [data-lesson="${lesson}"]`).click();
+  for (let i = 0; i < 20; i++) {
+    const card = page.locator('.lesson-card');
+    if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+    else if (await card.locator('[data-practice]').count()) { await card.locator('[data-practice]').click(); return; }
+    else await page.locator('#a11y-hand button:not([disabled])').first().evaluate((x: HTMLButtonElement) => x.click());
+    await page.waitForTimeout(100);
+  }
+}
+
+test('leaving right away and starting a new game at once: no errors, a clean game', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto('/');
+  await toPractice(page, 1);
+  await page.locator('.lesson-leave').click();
+  await page.click('[data-choice="new"]');
+  await expect(page.locator('#a11y-hand button').first()).toBeAttached({ timeout: 20000 });
+  await page.waitForTimeout(3000);
+  expect(errors).toEqual([]);
+});
+
+test('leaving with the yaku list open leaves no overlay behind', async ({ page }) => {
+  await page.goto('/?fast=1');
+  await toPractice(page, 1);
+  await page.locator('.yaku-button').click();
+  await page.locator('.lesson-leave').click();
+  await expect(page.locator('[data-choice="lessons"]')).toBeVisible();
+  await expect(page.locator('.yaku-overlay, .result-bar')).toHaveCount(0);
+});

@@ -101,3 +101,7 @@ test('lessons 7-12 have their cards', () => {
   expect(GLOSSARY.genbutsu.lessonId).toBe('10');
   expect(GLOSSARY.uma.lessonId).toBe('12');
 });
+test('kabe and temporary furiten cards are accurate', () => {
+  expect(GLOSSARY.kabe.body).not.toMatch(/8-9/);
+  expect(GLOSSARY.doujun_furiten.body).toMatch(/riichi/);
+});

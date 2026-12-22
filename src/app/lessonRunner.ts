@@ -102,7 +102,7 @@ export async function runLesson(lesson: Lesson, deps: LessonDeps): Promise<'done
   leave.remove();
   if (outcome === 'left') {
     deps.abandonPractice();
-    document.querySelectorAll('.coach-card, .coach-nudge, .result, .explainer').forEach(e => e.remove());
+    document.querySelectorAll('.coach-card, .coach-nudge, .result, .explainer, .overlay, .result-bar').forEach(e => e.remove());
     return quit(deps);
   }
   return 'done';

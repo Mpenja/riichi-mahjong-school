@@ -122,7 +122,7 @@ Some yaku only count while your hand is closed: riichi, self-draw, all runs (pin
 
 **同巡振聴 · Dōjun furiten · Temporary furiten** (lesson 9)
 
-After you skip a tile you could have won on, you can't ron any tile until your own next turn. Drawing your own winner still works.
+After you skip a tile you could have won on, you can't ron any tile until your own next turn; after riichi, you stay furiten for the rest of the hand. Drawing your own winner still works.
 
 **現物 · Genbutsu · Fully safe tile** (lesson 10)
 
@@ -134,7 +134,7 @@ If a riichi player discarded a 4, a two-sided wait can't win on 1 or 7 of that s
 
 **壁 · Kabe · Wall (all four seen)** (lesson 10)
 
-When all four of a tile are visible, nobody can hold a two-sided wait that needs it. With four 8s showing, 7-8 and 8-9 waits are impossible, so 9 is safer against them.
+When all four of a tile are visible, nobody can hold a two-sided wait that needs it. With four 8s showing, nobody can wait on a 9 with 7-8, so the 9 is safer.
 
 **安牌 · Anpai · Safe tile** (lesson 10)
 

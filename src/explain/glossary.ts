@@ -73,11 +73,11 @@ Object.assign(GLOSSARY, {
   yaku_nashi: T('役なし', 'Yaku nashi', 'No yaku', 'Your hand is complete or ready but has no yaku, so it cannot win, and [[dora|dora]] don\'t help: they only add to a yaku. This usually happens after calling. Know your yaku before you call.'),
   kuisagari: T('食い下がり', 'Kuisagari', 'Open hands lose a han', 'Some yaku are worth one han less once your hand is open: half flush, full flush, outside hand, straight and three-colour run. The yaku list shows each one\'s closed and open value.'),
   menzen_only: T('門前限定', 'Menzen gentei', 'Closed hands only', 'Some yaku only count while your hand is [[menzen|closed]]: riichi, self-draw, all runs (pinfu), twin runs and seven pairs. Call a tile and they are gone.'),
-  doujun_furiten: T('同巡振聴', 'Dōjun furiten', 'Temporary furiten', 'After you skip a tile you could have won on, you can\'t ron any tile until your own next turn. Drawing your own winner still works.'),
+  doujun_furiten: T('同巡振聴', 'Dōjun furiten', 'Temporary furiten', 'After you skip a tile you could have won on, you can\'t ron any tile until your own next turn; after riichi, you stay furiten for the rest of the hand. Drawing your own winner still works.'),
   // safety (defense)
   genbutsu: T('現物', 'Genbutsu', 'Fully safe tile', 'A tile a riichi player cannot win on: one in their own discards, or one someone discarded after their riichi that they let pass. Marked 🛡.'),
   suji: T('筋', 'Suji', 'Probably safe', 'If a riichi player discarded a 4, a two-sided wait can\'t win on 1 or 7 of that suit (5 covers 2 and 8, 6 covers 3 and 9). Other waits still can, so it is only probably safe. Marked ◐.'),
-  kabe: T('壁', 'Kabe', 'Wall (all four seen)', 'When all four of a tile are visible, nobody can hold a two-sided wait that needs it. With four 8s showing, 7-8 and 8-9 waits are impossible, so 9 is safer against them.'),
+  kabe: T('壁', 'Kabe', 'Wall (all four seen)', 'When all four of a tile are visible, nobody can hold a two-sided wait that needs it. With four 8s showing, nobody can wait on a 9 with 7-8, so the 9 is safer.'),
   anpai: T('安牌', 'Anpai', 'Safe tile', 'Any tile that can\'t, or almost certainly won\'t, win for an opponent. Keep a few when someone looks close to winning.'),
   kikenhai: T('危険牌', 'Kikenhai', 'Dangerous tile', 'A tile that could easily be a riichi player\'s winning tile: anything not [[genbutsu|genbutsu]] or [[suji|suji]]. Marked ⚠.'),
   betaori: T('ベタオリ', 'Betaori', 'Folding', 'Giving up on winning to discard only safe tiles. When your hand is far from ready and someone has declared riichi, folding is often best.'),

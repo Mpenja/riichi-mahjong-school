@@ -170,7 +170,7 @@ Generated from the app. Suggest wording changes in chat.
    With three of a tile in hand, you can kan the fourth from anyone, or declare four you drew yourself. A kan draws a replacement tile and turns over a new dora indicator.
 
 5. **食い下がり Open hands lose a han** — *player does: ron*  
-   This open hand is a half flush: characters plus honors. Closed it would be 3 han; open it is 2. Your winning 5 was just discarded: tap Ron.  
+   This open hand is a half flush: characters plus honors. Closed it would be 3 han; open it is 2 han. Your winning 5 was just discarded: tap Ron.  
    *If wrong:* Tap the ロン Ron button.
 
 6. **門前限定 Closed only**  
@@ -195,7 +195,7 @@ Generated from the app. Suggest wording changes in chat.
    *If wrong:* Tap Skip this time.
 
 5. **同巡振聴 Temporary furiten**  
-   The next player threw a 1, but there is no Ron: after skipping a winning tile, you can't ron until your own next turn.
+   The next player threw a 1, but there is no Ron: after skipping a winning tile, you can't ron until your own next turn. After riichi, skipping one makes you furiten for the rest of the hand.
 
 6. **Practice hand** — one hand against ★ players with the coach on.
 
@@ -213,10 +213,10 @@ Generated from the app. Suggest wording changes in chat.
    *If wrong:* Suji of a 5 are the 2 and the 8 of the same suit.
 
 4. **壁 Kabe**  
-   When you can see all four of a tile, nobody can hold a two-sided wait through it. For example, with four 8s visible, waits needing an 8 to form 7-8 or 8-9 are impossible.
+   When you can see all four of a tile, nobody can hold a two-sided wait that needs it. With all four 8s visible, nobody can wait on a 9 with 7-8, so a 9 can only lose to a pair, triplet or single wait.
 
 5. **ベタオリ Folding**  
-   When your hand is far from ready and someone has riichi, throw only safe tiles. A hand you fold scores nothing, but it also loses nothing.
+   When your hand is far from ready and someone has riichi, throw only safe tiles. Folding keeps you from paying for their ron, though you may still pay a little on their self-draw or at a draw.
 
 6. **Practice hand** — one hand against ★ players with the coach on.
 
@@ -227,13 +227,13 @@ Generated from the app. Suggest wording changes in chat.
    *If wrong:* Tap the ロン Ron button.
 
 2. **翻 Counting han**  
-   Add up the han: all simples 1, all runs 1, and three red fives 3. Dora, red fives and ura dora add han, but only once you have a yaku.
+   Add up the han: all simples 1, all runs 1, and three red fives 3. You were the dealer, so your win paid one and a half times as much.
 
 3. **満貫 Mangan**  
-   At 5 han the score stops counting fu and becomes a mangan: 8,000 points. It keeps climbing in steps: 6 han haneman, 8 baiman, 11 sanbaiman, 13 yakuman.
+   At 5 han (or 4 han with enough fu) a hand is a mangan: 8,000 points, or 12,000 for a dealer as you just saw. It keeps climbing in steps: 6 han haneman, 8 baiman, 11 sanbaiman.
 
-4. **Dealers earn more**  
-   A dealer's win is worth one and a half times as much: a dealer mangan is 12,000. The app does all the arithmetic; the scoring school will show you how.
+4. **Bonus han**  
+   Dora, red fives and ura dora add han, but only once you have a yaku. The app does all the arithmetic; the scoring school will show you how.
 
 5. **Practice hand** — one hand against ★ players with the coach on.
 

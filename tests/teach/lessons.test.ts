@@ -152,3 +152,22 @@ test('docs/teaching/lessons.md is up to date', () => {
   expect(readFileSync(path, 'utf8')).toBe(lessonsMarkdown());
 });
 void parseKinds;
+
+const stepText = (id: number, title: string) => LESSONS.find(l => l.id === id)!.steps.find(s => s.title?.includes(title))!.text;
+test('lesson facts a beginner could be misled by (final review)', () => {
+  const kabe = stepText(10, 'Kabe');
+  expect(kabe).toMatch(/7-8/);
+  expect(kabe).not.toMatch(/8-9/);
+  expect(stepText(10, 'Folding')).not.toMatch(/loses nothing/);
+  expect(stepText(10, 'Folding')).toMatch(/self-draw|draw/);
+  expect(stepText(11, 'Mangan')).toMatch(/12,000/);
+  expect(stepText(9, 'Temporary')).toMatch(/riichi/);
+});
+test('lesson 8\'s open half flush scores exactly what the card says', () => {
+  const steps = walk(8);
+  const ron = steps.find(({ step }) => step.expect?.kind === 'action' && step.expect.type === 'ron')!;
+  const res = applyAction(ron.g.round, 0, { type: 'ron' }).state.result!;
+  const han = res.type === 'win' ? res.wins[0].score.yaku.reduce((a, y) => a + y.han, 0) : 0;
+  expect(ron.step.text).toMatch(new RegExp(`${han} han`));
+  expect(res.type === 'win' && res.wins[0].score.yaku.map(y => y.id)).not.toContain('ittsu');
+});
