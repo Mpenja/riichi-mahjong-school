@@ -1,5 +1,5 @@
 import { fuSteps } from '../calc/fuSteps';
-import { setKinds } from '../calc/model';
+import { calledSetHtml } from '../render/calledSet';
 import type { Ruleset } from '../engine/rules';
 import { EAST, NORTH, SOUTH, WEST, termForTile, type TileKind } from '../engine/tiles';
 import { GLOSSARY } from '../explain/glossary';
@@ -8,7 +8,7 @@ import { loadSchoolProgress, saveSchoolProgress } from '../persist/schoolProgres
 import { showFuWalk } from '../render/fuWalk';
 import { svgDataUri, tileFaceSvg } from '../render/tileArt';
 import { buildExercise, type Exercise } from '../school/builder';
-import { choicesFor, feedback, questionsFor, FU_SKIP_LINE, type Choices, type Question } from '../school/choices';
+import { choicesFor, feedback, questionsFor, FU_SKIP_LINE, READING_LINE, type Choices, type Question } from '../school/choices';
 import {
   TIERS, TIER_TITLE, TRACK_TITLE, isUnlocked, nextLevel, recordRound, tierOf, trackOf, unlockHint,
   type LevelKey, type SchoolProgress, type Track,
@@ -59,7 +59,7 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
 
   const handHtml = (ex: Exercise) => {
     const h = ex.hand;
-    const called = h.called.map(c => { let reds = c.red; return `<span class="called">${setKinds(c).map(k => img(k, k < 27 && k % 9 === 4 && reds-- > 0)).join('')}</span>`; }).join('');
+    const called = h.called.map(c => calledSetHtml(c)).join('');
     const s = ex.sit;
     const ind = (label: string, list: { kind: TileKind; red: boolean }[]) => list.length ? `<span class="sit-ind">${label} ${list.map(t => img(t.kind, t.red)).join('')}</span>` : '';
     const sit = [s.byTsumo ? 'Tsumo' : 'Ron', `${WIND[s.seatWind]} seat${s.seatWind === EAST ? ' (dealer)' : ''}`, `${WIND[s.roundWind]} round`,
@@ -69,12 +69,12 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
       <div class="sq-sit">${esc(sit)} ${ind('Dora indicator', h.dora)} ${ind('Ura indicator', h.ura)}</div>`;
   };
 
-  const hanLines = (ex: Exercise) => {
+  const chips = (ex: Exercise) => {
     const s = ex.answer.score;
     return s.yaku.map(y => `<button class="term-chip" data-term="${y.id}">${esc(GLOSSARY[y.id].romaji)} ${y.han}</button>`).join('')
-      + [s.dora ? `Dora ${s.dora}` : '', s.ura ? `Ura dora ${s.ura}` : '', s.red ? `Red fives ${s.red}` : ''].filter(Boolean).map(x => `<span class="term-chip plain">${x}</span>`).join('')
-      + `<p>${s.han} han in all.</p>`;
+      + [s.dora ? `Dora ${s.dora}` : '', s.ura ? `Ura dora ${s.ura}` : '', s.red ? `Red fives ${s.red}` : ''].filter(Boolean).map(x => `<span class="term-chip plain">${x}</span>`).join('');
   };
+  const hanLines = (ex: Exercise) => chips(ex) + feedback(ex, 'han').filter(l => / han in all\.$/.test(l) || l === READING_LINE).map(l => `<p>${esc(l)}</p>`).join('');
 
   const exerciseHtml = (r: Round) => {
     const q = r.questions[r.q], answered = r.picked !== null, right = r.picked === r.choices.right;
@@ -83,13 +83,15 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
     if (answered) {
       const verdict = `<p class="verdict ${right ? 'ok' : 'no'}">${right ? '✓ Right' : `✗ It's ${esc(r.choices.options[r.choices.right])}`}</p>`;
       if (trackOf(r.key) === 'points') {
-        fb = verdict + hanLines(r.ex) + feedback(r.ex, 'fu').map(l => `<p>${esc(l)}</p>`).join('') + feedback(r.ex, 'points').map(l => `<p>${esc(l)}</p>`).join('');
+        const sc = r.ex.answer.score;
+        const count = `${sc.han} han${sc.han < 5 ? `, ${sc.fu} fu` : ''}.`;
+        fb = verdict + chips(r.ex) + `<p>${esc([count, ...feedback(r.ex, 'points')].join(' '))}</p>`;
       } else if (q === 'han') {
         fb = verdict + hanLines(r.ex) + (r.questions.includes('fu') ? '' : `<p class="note">${esc(FU_SKIP_LINE)}</p>`);
       } else fb = verdict + feedback(r.ex, q).map(l => `<p>${esc(l)}</p>`).join('');
-      const how = (q === 'fu' || trackOf(r.key) === 'points') && !r.ex.answer.score.yakumanCount ? '<button class="btn small ghost" data-show-how>Show me how</button>' : '';
-      fb = `<div class="sq-feedback">${fb}${how}</div>`;
+      fb = `<div class="sq-feedback">${fb}</div>`;
     }
+    const how = answered && (q === 'fu' || trackOf(r.key) === 'points') && !r.ex.answer.score.yakumanCount ? '<button class="btn small ghost" data-show-how>Show me how</button>' : '';
     const nextLabel = !lastQ ? 'Next question' : r.hand < ROUND - 1 ? 'Next hand' : 'See results';
     return `<div class="school-head sq-head"><button class="btn small ghost" data-back>← Levels</button>
         <span>${esc(levelName(r.key))} · Hand ${r.hand + 1} of ${ROUND}</span><span class="sq-score">${r.correct} right</span></div>
@@ -97,13 +99,13 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
       <div class="sq-q">${QUESTION[q]}</div>
       <div class="choices">${r.choices.options.map((o, i) => `<button class="btn${answered && i === r.choices.right ? ' right' : ''}${answered && i === r.picked && !right ? ' wrong' : ''}" data-pick="${i}"${i === r.choices.right ? ' data-ok="1"' : ''} ${answered ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
       ${fb}
-      ${answered ? `<div class="sq-foot"><button class="btn small" data-next>${nextLabel}</button></div>` : ''}`;
+      ${answered ? `<div class="sq-foot">${how}<button class="btn small" data-next>${nextLabel}</button></div>` : ''}`;
   };
 
   const endHtml = () => {
     const e = end!;
     return `<div class="school-end"><h2>${e.correct} of ${ROUND} right.</h2>
-      ${e.star ? '<p class="gold">★ Gold star!</p>' : ''}
+      ${e.star ? '<p class="gold">★ Gold star!</p>' : e.correct === ROUND ? '<p class="gold">★ Perfect round!</p><p>You already have this level\'s gold star.</p>' : ''}
       ${e.unlocked.length ? `<p>Unlocked: ${e.unlocked.map(k => esc(levelName(k))).join(', ')}.</p>` : e.correct < 8 ? '<p>Score 8 or more to open the next level.</p>' : ''}
       <div class="row"><button class="btn" data-again>Play again</button><button class="btn ghost" data-levels>Back to levels</button></div></div>`;
   };

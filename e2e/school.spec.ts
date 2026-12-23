@@ -102,3 +102,43 @@ test('Show me how opens the walk-through on fu feedback', async ({ page }) => {
   await page.locator('.school [data-show-how]').click();
   await expect(page.locator('.fu-walk')).toBeVisible();
 });
+
+async function unlockAll(page: Page) {
+  await page.goto('/');
+  await page.waitForSelector('body[data-ready="1"]');
+  await page.evaluate(() => new Promise<void>((res, rej) => {
+    const req = indexedDB.open('riichi-school');
+    req.onsuccess = () => {
+      const tx = req.result.transaction('kv', 'readwrite');
+      tx.objectStore('kv').put({ passed: ['step:1', 'step:2', 'step:3', 'step:4', 'points:1', 'points:2', 'points:3'], stars: [] }, 'riichi-school');
+      tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error);
+    };
+    req.onerror = () => rej(req.error);
+  }));
+  await page.reload();
+  await page.waitForSelector('body[data-ready="1"]');
+}
+
+test('review 3: in Points only level 4 at 667x375, Next is on screen after every answer', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await unlockAll(page);
+  await page.locator('[data-choice="school"]').click();
+  await page.locator('[data-level="points:4"]').click();
+  for (let hand = 1; hand <= 10; hand++) {
+    await page.locator('.school .choices button[data-ok="1"]').click();
+    const next = page.locator('.school [data-next]');
+    const box = (await next.boundingBox())!;
+    expect(box.y + box.height, `hand ${hand}`).toBeLessThanOrEqual(375);
+    await next.click();
+  }
+  await expect(page.locator('.school-end')).toContainText('10 of 10 right.');
+});
+
+test('review 4: a perfect round on an already-starred level still celebrates', async ({ page }) => {
+  await openSchool(page);
+  await page.locator('[data-level="step:1"]').click();
+  await play(page);
+  await page.locator('.school-end [data-again]').click();
+  await play(page);
+  await expect(page.locator('.school-end')).toContainText('Perfect round!');
+});

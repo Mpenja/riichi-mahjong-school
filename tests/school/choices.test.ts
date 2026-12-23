@@ -71,3 +71,12 @@ test('fu choices are 25 or tens, apart from the unrounded total', () => {
     for (const o of choicesFor(e, 'fu', s).options.map(Number)) expect(o === 25 || o % 10 === 0 || o === raw, `${o} (seed ${s})`).toBe(true);
   }
 });
+
+test('review 1: a hand with more than one reading says the highest-scoring one counts', () => {
+  let found: Exercise | null = null;
+  for (let s = 1; s <= 2000 && !found; s++) { const e = buildExercise(2, H, s); if (e.answer.bestReading) found = e; }
+  expect(found).not.toBeNull();
+  const note = 'This hand can be read more than one way; the highest-scoring reading counts.';
+  expect(feedback(found!, 'han')).toContain(note);
+  expect(feedback(found!, 'points')).toContain(note);
+});

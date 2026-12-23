@@ -9,6 +9,7 @@ import type { Track } from './levels';
 export type Question = 'han' | 'fu' | 'points';
 export interface Choices { options: string[]; right: number }
 export const FU_SKIP_LINE = 'At 5 han or more, fu don\'t matter.';
+export const READING_LINE = 'This hand can be read more than one way; the highest-scoring reading counts.';
 
 const n = (x: number) => x.toLocaleString('en-US');
 const FUS = [20, 25, 30, 40, 50, 60, 70, 80, 90, 100, 110];
@@ -97,8 +98,8 @@ export function feedback(ex: Exercise, q: Question): string[] {
     if (s.dora) lines.push(`Dora ${s.dora}`);
     if (s.ura) lines.push(`Ura dora ${s.ura}`);
     if (s.red) lines.push(`Red fives ${s.red}`);
-    return [...lines, `${s.han} han in all.`];
+    return [...lines, `${s.han} han in all.`, ...(ex.answer.bestReading ? [READING_LINE] : [])];
   }
   if (q === 'fu') return [`${s.fu} fu.`, ...(s.limit && s.han <= 4 ? [`${s.han} han ${s.fu} fu reaches mangan.`] : [])];
-  return ex.answer.lines.filter(l => !l.startsWith('You also take'));
+  return [...ex.answer.lines.filter(l => !l.startsWith('You also take')), ...(ex.answer.bestReading ? [READING_LINE] : [])];
 }

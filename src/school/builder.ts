@@ -4,6 +4,7 @@ import {
   type CalcHand, type CalcSituation, type CalledSet,
 } from '../calc/model';
 import { createRng, type Rng } from '../engine/rng';
+import { scoreReadings } from '../engine/score';
 import type { Ruleset } from '../engine/rules';
 import { EAST, NORTH, SOUTH, WEST, doraFromIndicator, type TileKind } from '../engine/tiles';
 import type { Tier } from './levels';
@@ -105,7 +106,9 @@ export function fitsLevel(ex: Exercise, tier: Level, rules: Ruleset): boolean {
   if (s.red > 0 && !(rules.redFives.m + rules.redFives.p + rules.redFives.s)) return false;
   if (tier <= 3 && (hand.called.length || s.fuParts.some(p => p.id === 'chiitoitsu') || sit.roundWind !== EAST)) return false;
   if (tier <= 2 && (sit.seatWind === EAST || sit.honba)) return false;
-  if (tier === 1 && (sit.byTsumo || s.dora + s.red + s.ura > 0 || s.limit !== null)) return false;
+  if (tier === 1 && (sit.byTsumo || s.dora + s.red + s.ura > 0 || s.limit !== null || ex.answer.bestReading)) return false;
+  // A reading that pays the same but counts differently would make a "wrong" choice just as right.
+  if (scoreReadings(ex.answer.ctx).some(r => r.basePoints === s.basePoints && (r.han !== s.han || r.fu !== s.fu))) return false;
   return true;
 }
 

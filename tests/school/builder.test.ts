@@ -66,3 +66,15 @@ test('builder fills every level under WRC, Classic and no-kuitan rules within th
     if (rules === WRC) expect(e.answer.score.red).toBe(0);
   }
 });
+
+// Final review fixes
+import { scoreReadings } from '../../src/engine/score';
+test('review 1: no exercise has another reading with the same points but different han or fu', () => {
+  for (const t of [1, 2, 3, 4] as const) for (const e of run(t, 400)) {
+    const best = e.answer.score;
+    for (const r of scoreReadings(e.answer.ctx)) if (r.basePoints === best.basePoints) expect([r.han, r.fu], `tier ${t}`).toEqual([best.han, best.fu]);
+  }
+});
+test('review 1: level 1 hands can only be read one way', () => {
+  for (const e of run(1, 400)) expect(e.answer.bestReading).toBe(false);
+});

@@ -338,7 +338,7 @@ canvas { display: block; }
 .sq-feedback .verdict.no { color: #9A3B2E; font-weight: 700; }
 .term-chip { font: inherit; font-size: 13px; padding: 2px 8px; border-radius: 999px; border: 1px solid #1F5C46; background: #fff; color: #1F5C46; cursor: pointer; }
 .term-chip.plain { cursor: default; border-color: #D1CABA; color: #1E2A44; }
-.sq-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+.sq-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; position: sticky; bottom: -8px; padding: 6px 0 8px; background: #F7F3E8; }
 .school-end { text-align: center; padding: 10px 0; }
 .school-end .gold { font-size: 22px; font-weight: 700; color: #B8860B; animation: gold-pop .6s ease-out; }
 @keyframes gold-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
