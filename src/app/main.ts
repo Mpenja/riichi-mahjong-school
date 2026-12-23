@@ -22,6 +22,7 @@ import { runLesson } from './lessonRunner';
 import { showScoring } from './scoringScreen';
 import { showCalculator } from './calculator';
 import { loadSchoolProgress } from '../persist/schoolProgress';
+import { showScoringSchool } from './scoringSchool';
 import { LESSONS } from '../teach/lessons/content';
 import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
@@ -227,7 +228,10 @@ async function boot() {
       await showScoring(rulesFor(options), id => showExplainer(id));
       continue;
     }
-    if (choice === 'school') continue; // the Scoring school screen arrives in the next task
+    if (choice === 'school') {
+      await showScoringSchool(rulesFor(options), id => showExplainer(id));
+      continue;
+    }
     if (choice === 'calculator') {
       await showCalculator(rulesFor(options), id => showExplainer(id));
       continue;
