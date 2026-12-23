@@ -15,7 +15,7 @@ Audience for this build: the owner and people they know. Not the App Store (yet)
 - A total beginner can go from "what is this" to finishing a half-game (hanchan) without outside help.
 - A true beginner reaches "graduation" (everything unlocked, teaching optional) in **about 6–8 hours**: ~1.5 h of lessons plus 8–10 half-games.
 - Losing still feels like progress; a big win feels like a celebration.
-- At an in-person game night, the app replaces pen and paper for scoring.
+- At an in-person game night, the app scores any hand (the calculator); the group keeps points with sticks.
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -181,6 +181,8 @@ Order: (1) counting han, (2) limit hands (mangan and up — fu irrelevant), (3) 
 Build the hand by tapping tiles; set calls, winning tile, ron/tsumo, seat and round wind, riichi/ippatsu/other situational yaku, dora count, honba. Output: each yaku (three names) with han, fu, final points and payments. **Show me how** walks through the fu count step by step.
 
 ### 6.12 Game-night scorekeeper
+> **Dropped (owner, 2026-12-22):** the owner's group plays with point sticks, so nobody needs scores kept between hands; the calculator (6.11) was the real goal. A small end-of-game placement/uma helper can be added later if wanted.
+
 Track a full in-person game: four players' names and totals, dealer, round, honba, riichi sticks on the table; enter each hand's result (via the calculator or a direct han/fu entry, draws with tenpai/noten, chombo); final placement with WRC uma/oka (or the active ruleset). Reuses the same scoring engine.
 
 ### 6.13 Save & resume
