@@ -1,14 +1,14 @@
-# Stage 3a: score calculator and cheat sheets — design
+# Stage 3a: score calculator and Scoring screen — design
 
 Parent spec: `docs/2026-12-20-riichi-teaching-app-design.md` (sections 6.10–6.12). Stage 3 is scoring, built as
-three projects in this order: **3a calculator + cheat sheets** (this doc), 3b game-night scorekeeper (reuses the
+three projects in this order: **3a calculator + Scoring screen** (this doc), 3b game-night scorekeeper (reuses the
 calculator), 3c scoring school and drills (drills earn no road points until stage 4 adds them).
 
 ## Intent
 
 Scoring is the part of riichi even experienced players find hard. The owner wants the app to replace pen and paper
 at in-person game nights and to teach scoring. 3a gives the two tools everything else in stage 3 leans on: a
-calculator that scores any real-life hand and shows its working, and reference sheets for yaku, fu and points.
+calculator that scores any real-life hand and shows its working, and a Scoring screen of reference tabs for yaku, fu and points.
 
 Audience: the owner and people they know, total beginners included, on an iPhone in landscape, fully offline.
 
@@ -18,7 +18,7 @@ Audience: the owner and people they know, total beginners included, on an iPhone
 - Show the working: each yaku (kanji · romaji · English) with han, dora, fu, the limit name, and who pays what.
 - **Show me how**: a step-by-step fu walk-through, one piece at a time, with the tiles behind each piece highlighted.
 - Say plainly why a hand doesn't score ("not a complete hand", "complete, but no yaku").
-- Turn the Yaku list into **Cheat sheets** with three tabs: **Yaku · Fu · Points**.
+- Turn the Yaku list into **Scoring** (owner-named) with three tabs: **Yaku · Fu · Points**.
 - Everything follows the rules selected in Options (House Rules by default, WRC, or Custom).
 
 ## Non-goals
@@ -129,9 +129,10 @@ For mangan and up the walk-through still runs, opening with "this is already man
 **Also:** the "N han M fu" line on the game's win screen becomes tappable and opens the same walk-through for that
 win (builder's call; the parent spec's win screen wants fu pieces shown, and this reuses the component).
 
-## Cheat sheets
+## Scoring screen (the old Yaku list)
 
-The main-menu **Yaku list** button becomes **Cheat sheets**; the in-game 役 button opens it too (on the Yaku tab).
+The main-menu **Yaku list** button becomes **Scoring** (owner's name). Menu order: Continue · New game · Lessons ·
+Scoring · Calculator · Options. The 3c scoring school will live inside this screen rather than as another menu button; the in-game 役 button opens it too (on the Yaku tab).
 Tabs across the top: **Yaku · Fu · Points**. The Yaku tab is today's Yaku list, unchanged.
 
 ### Fu tab (owner-approved order)
