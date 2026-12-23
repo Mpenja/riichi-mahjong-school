@@ -15,7 +15,7 @@
 - Offline; landscape iPhone, smallest target 667 × 375; nothing hidden under the call bar or notch.
 - Every number comes from the engine; the Fu and Points tabs regenerate when the rules change.
 - Short sentences; named terms as kanji · romaji · English; term cards tappable (`data-term`).
-- Menu order: Continue · New game · Lessons · Scoring · Calculator · Options. The in-game 役 button opens Scoring on the Yaku tab.
+- Menu order: Continue · New game · Lessons · Yaku / Fu · Calculator · Options. The in-game 役 button opens the Yaku / Fu screen on the Yaku tab.
 - Rule differences that must show: double-wind pair fu (2 in House Rules and WRC, 4 in Classic) and round-up-to-mangan (on in House Rules and WRC, off in Classic).
 - Riichi sticks in the calculator count every stick on the table, the winner's own included; turning riichi on raises the count to at least 1. Label: "Riichi sticks on the table (yours included)".
 - This project changes no rules (`HOUSE_DEFAULT`, `WRC`, `CLASSIC` untouched).
@@ -183,13 +183,13 @@ test('docs/teaching/scoring.md is up to date', () => { /* same pattern as term-c
 
 **Interfaces:**
 - Consumes: `pointsChart`, `CHART_FU` (Task 1); `fuSheet` (Task 2); existing Yaku list rendering.
-- Produces: `export type ScoringTab = 'yaku' | 'fu' | 'points'; export function showScoring(rules: Ruleset, onTerm: (id: TermId) => void, tab?: ScoringTab): Promise<void>`; `yakuList.ts` exports `yakuTabHtml(rules: Ruleset, common: boolean): string`. `MenuChoice` gains `'calculator'` and the `'yaku'` choice is labelled "Scoring" (value stays `'yaku'`, so saved state is unaffected).
+- Produces: `export type ScoringTab = 'yaku' | 'fu' | 'points'; export function showScoring(rules: Ruleset, onTerm: (id: TermId) => void, tab?: ScoringTab): Promise<void>`; `yakuList.ts` exports `yakuTabHtml(rules: Ruleset, common: boolean): string`. `MenuChoice` gains `'calculator'` and the `'yaku'` choice is labelled "Yaku / Fu" (value stays `'yaku'`, so saved state is unaffected).
 
 - [ ] **Step 1: Write the failing e2e tests** (`e2e/scoring.spec.ts`, viewport 844 × 390):
-  - `menu reads Continue/New game · Lessons · Scoring · Calculator · Options`: button texts in order include `['Lessons', 'Scoring', 'Calculator', 'Options']`.
-  - `Scoring opens on Yaku and switches tabs`: click Scoring → `.scoring [data-tab="yaku"].on` visible and a `.yl-row`; click Fu tab → text 'What fu is' and 'When fu doesn't matter'; click Points tab → a table cell with '3,900'.
+  - `menu reads Continue/New game · Lessons · Yaku / Fu · Calculator · Options`: button texts in order include `['Lessons', 'Yaku / Fu', 'Calculator', 'Options']`.
+  - `Scoring opens on Yaku and switches tabs`: click Yaku / Fu → `.scoring [data-tab="yaku"].on` visible and a `.yl-row`; click Fu tab → text 'What fu is' and 'When fu doesn't matter'; click Points tab → a table cell with '3,900'.
   - `points toggles switch charts`: toggle Dealer → '2,900' in the 2 han 30 fu cell; toggle Tsumo → '700 all'? (dealer 2h30 tsumo: base 480×2 = 960 → '1,000 all') assert '1,000 all'.
-  - `the in-game 役 button opens Scoring on the Yaku tab`: New game, click `[aria-label="Yaku list"]` (rename label to "Scoring"), expect `.scoring [data-tab="yaku"].on`.
+  - `the in-game 役 button opens Scoring on the Yaku tab`: New game, click `[aria-label="Yaku list"]` (keep or rename the label; it still opens this screen), expect `.scoring [data-tab="yaku"].on`.
   - `tabs fit at 667x375`: no horizontal overflow of `.scoring .panel` (`scrollWidth <= clientWidth`).
 - [ ] **Step 2: Run to see them fail** — `npx playwright test e2e/scoring.spec.ts`, Expected: FAIL.
 - [ ] **Step 3: Implement** `showScoring` (tabs header, rules note "Rules: <name>", Close), Fu tab from `fuSheet` (rows tappable → card with text and example hand via `exampleTiles`), Points tab from `pointsChart` with Non-dealer/Dealer and Ron/Tsumo toggles and cell tap showing "base × multiplier, rounded up to 100". Menu label and new Calculator button (handler wired in Task 9; until then it can open nothing — keep it hidden until Task 9 if preferred, but the e2e expects it, so add the button and a stub that returns to the menu). Update `main.ts` call sites (menu choice and in-game 役) to `showScoring`.

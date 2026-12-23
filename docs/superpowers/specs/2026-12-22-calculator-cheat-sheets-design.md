@@ -18,7 +18,7 @@ Audience: the owner and people they know, total beginners included, on an iPhone
 - Show the working: each yaku (kanji · romaji · English) with han, dora, fu, the limit name, and who pays what.
 - **Show me how**: a step-by-step fu walk-through, one piece at a time, with the tiles behind each piece highlighted.
 - Say plainly why a hand doesn't score ("not a complete hand", "complete, but no yaku").
-- Turn the Yaku list into **Scoring** (owner-named) with three tabs: **Yaku · Fu · Points**.
+- Turn the Yaku list into **Yaku / Fu** (owner-named) with three tabs: **Yaku · Fu · Points**.
 - Everything follows the rules selected in Options (House Rules by default, WRC, or Custom).
 
 ## Non-goals
@@ -131,8 +131,8 @@ win (builder's call; the parent spec's win screen wants fu pieces shown, and thi
 
 ## Scoring screen (the old Yaku list)
 
-The main-menu **Yaku list** button becomes **Scoring** (owner's name). Menu order: Continue · New game · Lessons ·
-Scoring · Calculator · Options. The 3c scoring school will live inside this screen rather than as another menu button; the in-game 役 button opens it too (on the Yaku tab).
+The main-menu **Yaku list** button becomes **Yaku / Fu** (owner's name). Menu order: Continue · New game · Lessons ·
+Yaku / Fu · Calculator · Options. The 3c scoring school will live inside this screen rather than as another menu button; the in-game 役 button opens it too (on the Yaku tab).
 Tabs across the top: **Yaku · Fu · Points**. The Yaku tab is today's Yaku list, unchanged.
 
 ### Fu tab (owner-approved order)
