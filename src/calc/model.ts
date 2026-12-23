@@ -1,5 +1,6 @@
 import type { Ruleset } from '../engine/rules';
-import { suitOf, type TileKind } from '../engine/tiles';
+import { EAST, SOUTH, suitOf, type TileKind } from '../engine/tiles';
+import type { WinContext } from '../engine/yaku';
 import { handSortKey } from '../render/hitTargets';
 
 export type CalcTile = { kind: TileKind; red: boolean };
@@ -74,4 +75,56 @@ export function addIndicator(h: CalcHand, which: 'dora' | 'ura', k: TileKind): C
 }
 export function removeIndicator(h: CalcHand, which: 'dora' | 'ura', i: number): CalcHand {
   return { ...h, [which]: h[which].filter((_, j) => j !== i) };
+}
+
+export interface CalcSituation {
+  byTsumo: boolean; seatWind: TileKind; roundWind: TileKind; riichi: 'none' | 'riichi' | 'double';
+  ippatsu: boolean; lastTile: boolean; rinshan: boolean; chankan: boolean; tenhou: boolean; chiihou: boolean; renhou: boolean;
+  honba: number; sticks: number;
+}
+export const defaultSituation = (): CalcSituation => ({
+  byTsumo: false, seatWind: SOUTH, roundWind: EAST, riichi: 'none', ippatsu: false, lastTile: false, rinshan: false,
+  chankan: false, tenhou: false, chiihou: false, renhou: false, honba: 0, sticks: 0,
+});
+export type SitOption = 'riichi' | 'ippatsu' | 'lastTile' | 'rinshan' | 'chankan' | 'tenhou' | 'chiihou' | 'renhou' | 'ura';
+
+/** Which situation options make sense for this hand and situation. */
+export function allowed(h: CalcHand, s: CalcSituation, rules: Ruleset): Record<SitOption, boolean> {
+  const openSet = h.called.some(c => c.type !== 'ankan');
+  const noCalls = h.called.length === 0;
+  const riichi = s.riichi !== 'none';
+  return {
+    riichi: !openSet, ippatsu: riichi, lastTile: true, ura: riichi,
+    rinshan: s.byTsumo && h.called.some(isKan), chankan: !s.byTsumo,
+    tenhou: s.byTsumo && s.seatWind === EAST && noCalls, chiihou: s.byTsumo && s.seatWind !== EAST && noCalls,
+    renhou: !s.byTsumo && noCalls && rules.renhou !== 'off',
+  };
+}
+
+/** Applies a change, then clears anything it made impossible. Turning riichi on puts the winner's own stick on the table. */
+export function setSituation(h: CalcHand, s: CalcSituation, change: Partial<CalcSituation>, rules: Ruleset): { hand: CalcHand; sit: CalcSituation } {
+  let sit = { ...s, ...change };
+  const a = allowed(h, sit, rules);
+  if (!a.riichi) sit.riichi = 'none';
+  const b = allowed(h, sit, rules);
+  for (const k of ['ippatsu', 'rinshan', 'chankan', 'tenhou', 'chiihou', 'renhou'] as const) if (!b[k]) sit = { ...sit, [k]: false };
+  if (s.riichi === 'none' && sit.riichi !== 'none') sit.sticks = Math.max(1, sit.sticks);
+  sit.honba = Math.max(0, Math.floor(sit.honba)); sit.sticks = Math.max(0, Math.floor(sit.sticks));
+  return { hand: b.ura ? h : { ...h, ura: [] }, sit };
+}
+
+/** The engine's view of the hand and situation. */
+export function toWinContext(h: CalcHand, s: CalcSituation, rules: Ruleset): WinContext {
+  const tiles = [...h.concealed, ...(h.win ? [h.win] : [])];
+  return {
+    concealed: tiles.map(t => t.kind),
+    melds: h.called.map(c => ({ type: isKan(c) ? 'kan' : c.type as 'chi' | 'pon', kinds: setKinds(c), open: c.type !== 'ankan' })),
+    winTile: h.win ? h.win.kind : -1, byTsumo: s.byTsumo,
+    seatWind: s.seatWind, roundWind: s.roundWind, isDealer: s.seatWind === EAST,
+    riichi: s.riichi, ippatsu: s.ippatsu,
+    haitei: s.lastTile && s.byTsumo, houtei: s.lastTile && !s.byTsumo, rinshan: s.rinshan, chankan: s.chankan,
+    tenhou: s.tenhou, chiihou: s.chiihou, renhou: s.renhou,
+    doraIndicators: h.dora, uraIndicators: s.riichi !== 'none' ? h.ura : [],
+    redCount: tiles.filter(t => t.red).length + h.called.filter(c => c.red).length, rules,
+  };
 }

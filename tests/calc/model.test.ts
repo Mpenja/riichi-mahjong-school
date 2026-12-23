@@ -51,3 +51,50 @@ test('indicators count against four copies and the limit grows with kans', () =>
   expect(maxIndicators(h)).toBe(2);
   expect(addIndicator(h, 'dora', 5).dora).toEqual([0, 5]);
 });
+
+import { defaultSituation, setSituation, allowed, toWinContext } from '../../src/calc/model';
+import { EAST, SOUTH } from '../../src/engine/tiles';
+
+const kanHand = () => addCalled(fill(emptyHand(), '123m456m789m1p'), { type: 'ankan', first: 33, red: false }, R) as CalcHand;
+test('switching to ron clears tsumo-only options', () => {
+  const h = kanHand();
+  let { sit } = setSituation(h, defaultSituation(), { byTsumo: true, seatWind: EAST }, R);
+  ({ sit } = setSituation(h, sit, { lastTile: true, rinshan: true, tenhou: false }, R));
+  expect(sit.rinshan).toBe(true);
+  ({ sit } = setSituation(h, sit, { byTsumo: false }, R));
+  expect(sit.rinshan).toBe(false); expect(sit.lastTile).toBe(true);
+  const plain = fill(emptyHand(), '123m456m789m123p5p');
+  let s2 = setSituation(plain, defaultSituation(), { byTsumo: true, seatWind: EAST, tenhou: true }, R).sit;
+  expect(s2.tenhou).toBe(true);
+  s2 = setSituation(plain, s2, { byTsumo: false }, R).sit;
+  expect(s2.tenhou).toBe(false);
+});
+test('turning riichi off clears ippatsu and ura indicators', () => {
+  let h = fill(emptyHand(), '123m456m789m123p5p');
+  let { sit, hand } = setSituation(h, defaultSituation(), { riichi: 'riichi', ippatsu: true }, R);
+  hand = addIndicator(hand, 'ura', 30);
+  expect(sit.ippatsu).toBe(true); expect(hand.ura).toEqual([30]);
+  ({ sit, hand } = setSituation(hand, sit, { riichi: 'none' }, R));
+  expect(sit.ippatsu).toBe(false); expect(hand.ura).toEqual([]);
+  expect(allowed(hand, sit, R).ura).toBe(false);
+});
+test('riichi raises sticks to at least 1', () => {
+  const h = emptyHand();
+  expect(setSituation(h, defaultSituation(), { riichi: 'riichi' }, R).sit.sticks).toBe(1);
+  expect(setSituation(h, { ...defaultSituation(), sticks: 3 }, { riichi: 'double' }, R).sit.sticks).toBe(3);
+});
+test('open called set disables riichi; a closed kan does not', () => {
+  expect(allowed(kanHand(), defaultSituation(), R).riichi).toBe(true);
+  const open = addCalled(emptyHand(), { type: 'pon', first: 33, red: false }, R) as CalcHand;
+  expect(allowed(open, defaultSituation(), R).riichi).toBe(false);
+  expect(setSituation(open, defaultSituation(), { riichi: 'riichi' }, R).sit.riichi).toBe('none');
+});
+test('toWinContext maps last tile, dealer and red fives', () => {
+  let h = fill(emptyHand(), '123m456m789m123p5p');
+  h = addTile(h, t(13, true), R);
+  const sit = setSituation(h, defaultSituation(), { byTsumo: true, lastTile: true, seatWind: EAST }, R).sit;
+  const ctx = toWinContext(h, sit, R);
+  expect(ctx.haitei).toBe(true); expect(ctx.houtei).toBe(false); expect(ctx.isDealer).toBe(true);
+  expect(ctx.redCount).toBe(1); expect(ctx.concealed).toHaveLength(14); expect(ctx.winTile).toBe(13);
+  expect(toWinContext(h, { ...sit, byTsumo: false, seatWind: SOUTH }, R)).toMatchObject({ haitei: false, houtei: true, isDealer: false });
+});
