@@ -96,6 +96,13 @@ test('lesson 7 plays through riichi, the ippatsu win with ura dora, and the lock
   await expect(page.locator('.result')).toContainText('Ippatsu');
   await expect(page.locator('.result .dora-row')).toHaveCount(2); // dora and ura dora rows
   await expect(page.locator('.result .stick-note')).toContainText('You also take the riichi sticks on the table: +1,000.');
+  await page.locator('.result .fu-line').click();
+  const walk = page.locator('.fu-walk');
+  await expect(walk).toContainText('Start: 20');
+  await expect(walk).toContainText('Pinfu by tsumo is always 20.');
+  await walk.locator('[data-done]').click();
+  await expect(walk).toHaveCount(0);
+  await expect(page.locator('.result')).toBeVisible();
   await page.locator('.result .next').click();
   await expect(card).toContainText('Ura dora');
   await card.locator('[data-next]').click();

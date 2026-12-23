@@ -41,7 +41,7 @@ export interface PlayerState {
 }
 
 export type RoundResult =
-  | { type: 'win'; wins: { seat: Seat; from: Seat | null; score: HandScore; hand: Tile[]; winTile: Tile }[]; payments: Payment[];
+  | { type: 'win'; wins: { seat: Seat; from: Seat | null; score: HandScore; hand: Tile[]; winTile: Tile; ctx?: WinContext }[]; payments: Payment[];
       doraIndicators: Tile[]; uraIndicators: Tile[] | null }   // ura shown only when a winner declared riichi
   | { type: 'exhaustive'; tenpai: Seat[]; nagashi: Seat[]; payments: Payment[] }
   | { type: 'abortive'; reason: 'kyuushu' | 'suufon' | 'suucha_riichi' | 'suukaikan' | 'sanchahou' }
@@ -439,12 +439,13 @@ function finishWins(s: RoundState, wins: { seat: Seat; from: Seat | null; tile: 
   const out: Extract<RoundResult, { type: 'win' }>['wins'] = [];
   wins.forEach((w, i) => {
     const byTsumo = w.from === null;
-    const score = scoreHand(winContext(s, w.seat, w.tile, byTsumo, { chankan: w.chankan }))!;
+    const ctx = winContext(s, w.seat, w.tile, byTsumo, { chankan: w.chankan });
+    const score = scoreHand(ctx)!;
     const first = i === 0;
     const pays = payments(score, w.seat, s.dealer, byTsumo, w.from, first ? s.honba : 0, first ? s.riichiSticks : 0, s.rules);
     all.push(...pays);
     const hand = byTsumo ? s.players[w.seat].hand.slice() : [...s.players[w.seat].hand, w.tile];
-    out.push({ seat: w.seat, from: w.from, score, hand, winTile: w.tile });
+    out.push({ seat: w.seat, from: w.from, score, hand, winTile: w.tile, ctx });
   });
   applyPayments(s, all);
   s.riichiSticks = 0;

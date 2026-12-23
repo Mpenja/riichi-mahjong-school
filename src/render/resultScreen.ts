@@ -1,4 +1,6 @@
 import { stickNote } from './stickNote';
+import { fuSteps } from '../calc/fuSteps';
+import { showFuWalk } from './fuWalk';
 import type { RoundResult } from '../engine/round';
 import { GLOSSARY } from '../explain/glossary';
 import type { TermId } from '../explain/terms';
@@ -41,7 +43,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
       if (s.dora) html += line('dora', `${s.dora} han`);
       if (s.ura) html += line('ura_dora', `${s.ura} han`);
       if (s.red) html += `<div class="yaku-line"><span class="kanji">赤</span> <span>Aka · Red fives</span><span class="val">${s.red} han</span></div>`;
-      html += `</div><div class="total">${s.yakumanCount ? '' : `${s.han} han ${s.fu} fu`}${s.limit ? ` · ${line(LIMIT_TERM[s.limit], '')}` : ''}</div>`;
+      html += `</div><div class="total">${s.yakumanCount ? '' : w.ctx ? `<button class="fu-line" data-fu-win="${result.wins.indexOf(w)}">${s.han} han ${s.fu} fu <span class="fu-how">How?</span></button>` : `${s.han} han ${s.fu} fu`}${s.limit ? ` · ${line(LIMIT_TERM[s.limit], '')}` : ''}</div>`;
     }
     const back = svgDataUri(tileBackSvg(backColor));
     doraHtml = `<div class="dora-block">${indicatorRow('dora_indicator', result.doraIndicators, back, backColor)}${indicatorRow('ura_dora', result.uraIndicators, back, backColor)}</div>`;
@@ -62,6 +64,10 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
   const side = `<table class="scores">${names.map((n, i) => `<tr><td>${esc(n)}</td><td>${scoresAfter[i].toLocaleString()}</td><td class="${delta[i] > 0 ? 'up' : delta[i] < 0 ? 'down' : ''}">${delta[i] ? (delta[i] > 0 ? '+' : '') + delta[i].toLocaleString() : ''}</td></tr>`).join('')}</table>`;
   wrap.innerHTML = `<div class="panel result-panel"><div class="res-main">${html}</div><div class="res-side">${side}${doraHtml}<div class="row"><button class="btn next">${esc(buttonLabel)}</button><button class="btn view-table">View table</button></div></div></div>`;
   wrap.querySelectorAll<HTMLButtonElement>('button[data-term]').forEach(b => b.addEventListener('click', () => onTerm(b.dataset.term as TermId)));
+  wrap.querySelectorAll<HTMLButtonElement>('button[data-fu-win]').forEach(b => b.addEventListener('click', () => {
+    const w = result.type === 'win' ? result.wins[Number(b.dataset.fuWin)] : undefined;
+    if (w?.ctx) void showFuWalk(fuSteps(w.score, w.ctx));
+  }));
   document.body.append(wrap);
   // "View table" hides the results so the revealed hands can be studied; a small bar brings them back.
   const bar = document.createElement('div');

@@ -223,3 +223,16 @@ canvas { display: block; }
 .lesson-card.pulse { animation: lesson-pulse .5s ease-in-out 2; }
 @keyframes lesson-pulse { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .lesson-leave { position: fixed; z-index: 26; left: 8px; bottom: 8px; font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; border: 1px solid #9FE1CB; background: rgba(15, 50, 40, .85); color: #E1F5EE; cursor: pointer; }
+
+/* Fu walk-through ("Show me how") */
+.fu-walk-overlay { z-index: 40; }
+.fu-walk { width: min(92vw, 440px); max-height: 92vh; overflow-y: auto; }
+.fu-walk h3 { margin: 4px 0 6px; color: #1F5C46; }
+.fu-walk p { margin: 6px 0; font-size: 14px; }
+.fu-walk .fw-count { font-size: 12px; color: #5E5E5E; text-transform: uppercase; letter-spacing: .05em; }
+.fu-walk .fw-total { font-weight: 700; font-size: 15px; margin: 6px 0; }
+.fu-walk .mini-hand { display: inline-flex; gap: 1px; padding: 5px 6px; border-radius: 6px; background: #1E5A43; }
+.fu-walk .mini-hand img { width: 28px; height: 38px; }
+.fu-walk .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
+.fu-line { font: inherit; font-weight: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dashed currentColor; padding: 0; cursor: pointer; }
+.fu-line .fu-how { font-size: 12px; font-weight: 600; color: #1F5C46; margin-left: 4px; }
