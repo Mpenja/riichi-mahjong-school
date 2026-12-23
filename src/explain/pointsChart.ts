@@ -55,3 +55,20 @@ export function pointsChart(rules: Ruleset, dealer: boolean, tsumo: boolean): Po
     honbaNote: `Each honba adds ${n(rules.honbaRon)} to the total (${n(third)} from each player on a tsumo).`,
   };
 }
+
+const SUP: Record<string, string> = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+const pay = (base: number, mult: number) => {
+  const raw = base * mult, up = Math.ceil(raw / 100) * 100;
+  return up === raw ? `${n(base)} × ${mult} = ${n(raw)}` : `${n(base)} × ${mult}${mult > 1 && raw !== base ? ` = ${n(raw)}` : ''}, rounded up to ${n(up)}`;
+};
+
+/** How one chart cell is worked out, in a sentence or two. */
+export function cellWorking(han: number, fu: number, rules: Ruleset, dealer: boolean, tsumo: boolean): string {
+  const raw = fu * 2 ** (han + 2);
+  const head = `${han} han ${fu} fu: base ${fu} × 2${SUP[han + 2]} = ${n(raw)}`;
+  const { base, limit } = basePoints(han, fu, rules);
+  if (limit) return raw >= 2000 ? `${head}, over 2,000, so it is mangan.` : `${head}. These rules round it up to mangan.`;
+  if (!tsumo) return `${head}. Ron, ${dealer ? 'dealer' : 'non-dealer'} winner: ${pay(base, dealer ? 6 : 4)}.`;
+  if (dealer) return `${head}. Dealer tsumo: everyone pays ${pay(base, 2)}.`;
+  return `${head}. Tsumo: the others pay ${pay(base, 1)}; the dealer pays ${pay(base, 2)}.`;
+}

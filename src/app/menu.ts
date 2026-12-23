@@ -1,6 +1,6 @@
 import type { SavedGame } from '../persist/save';
 
-export type MenuChoice = 'continue' | 'new' | 'lessons' | 'yaku' | 'options';
+export type MenuChoice = 'continue' | 'new' | 'lessons' | 'yaku' | 'calculator' | 'options';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -15,7 +15,8 @@ export function showMenu(saved: SavedGame | null, rulesName = ''): Promise<MenuC
       ${saved ? `<button class="btn big" data-choice="continue">${esc(label)}</button>` : ''}
       <button class="btn big" data-choice="new">New game${rulesName ? `<small>Rules: ${esc(rulesName)}</small>` : ''}</button>
       <button class="btn" data-choice="lessons">Lessons</button>
-      <button class="btn" data-choice="yaku">Yaku list</button>
+      <button class="btn" data-choice="yaku">Yaku / Fu</button>
+      <button class="btn" data-choice="calculator">Calculator</button>
       <button class="btn" data-choice="options">Options</button>
     </div></div>`;
   document.body.append(wrap);

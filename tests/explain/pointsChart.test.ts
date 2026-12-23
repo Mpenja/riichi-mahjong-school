@@ -1,4 +1,4 @@
-import { pointsChart, CHART_FU, type PointsChart } from '../../src/explain/pointsChart';
+import { pointsChart, cellWorking, CHART_FU, type PointsChart } from '../../src/explain/pointsChart';
 import { basePoints } from '../../src/engine/score';
 import { WRC, CLASSIC } from '../../src/engine/rules';
 import { HOUSE_DEFAULT } from '../../src/app/settings';
@@ -40,4 +40,12 @@ test('limit rows and honba note', () => {
   expect(pointsChart(WRC, true, false).limits[0].text).toBe('12,000');
   expect(pointsChart(WRC, false, true).limits[0].text).toBe('2,000 / 4,000');
   expect(c.honbaNote).toBe('Each honba adds 300 to the total (100 from each player on a tsumo).');
+});
+
+test('a cell explains how it is worked out', () => {
+  expect(cellWorking(3, 30, WRC, false, false)).toBe('3 han 30 fu: base 30 × 2⁵ = 960. Ron, non-dealer winner: 960 × 4 = 3,840, rounded up to 3,900.');
+  expect(cellWorking(1, 30, WRC, false, true)).toBe('1 han 30 fu: base 30 × 2³ = 240. Tsumo: the others pay 240 × 1, rounded up to 300; the dealer pays 240 × 2 = 480, rounded up to 500.');
+  expect(cellWorking(2, 30, WRC, true, true)).toBe('2 han 30 fu: base 30 × 2⁴ = 480. Dealer tsumo: everyone pays 480 × 2 = 960, rounded up to 1,000.');
+  expect(cellWorking(4, 40, WRC, false, false)).toBe('4 han 40 fu: base 40 × 2⁶ = 2,560, over 2,000, so it is mangan.');
+  expect(cellWorking(4, 30, WRC, false, false)).toBe('4 han 30 fu: base 30 × 2⁶ = 1,920. These rules round it up to mangan.');
 });
