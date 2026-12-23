@@ -20,6 +20,7 @@ import { GameController } from './controller';
 import { showLessonsMenu, showMenu, toast } from './menu';
 import { runLesson } from './lessonRunner';
 import { showScoring } from './scoringScreen';
+import { showCalculator } from './calculator';
 import { LESSONS } from '../teach/lessons/content';
 import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
@@ -224,7 +225,10 @@ async function boot() {
       await showScoring(rulesFor(options), id => showExplainer(id));
       continue;
     }
-    if (choice === 'calculator') continue; // the calculator screen arrives in a later task
+    if (choice === 'calculator') {
+      await showCalculator(rulesFor(options), id => showExplainer(id));
+      continue;
+    }
     if (choice === 'lessons') {
       const id = await showLessonsMenu(LESSONS, await loadLessonProgress());
       const lesson = LESSONS.find(l => l.id === id);

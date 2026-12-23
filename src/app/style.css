@@ -193,7 +193,8 @@ canvas { display: block; }
 .fu-row { cursor: default; }
 .pc-toggles { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0; }
 .pc-wrap { overflow-x: auto; }
-.points-chart { border-collapse: collapse; font-size: 12px; width: 100%; }
+.points-chart { border-collapse: collapse; font-size: 12px; width: 100%; table-layout: fixed; }
+@media (max-width: 760px) { .points-chart { font-size: 10.5px; } .points-chart th { padding: 3px 1px; } .points-chart td button, .points-chart td.na { padding: 4px 0; } }
 .points-chart th, .points-chart td { border: 1px solid #E3DCCB; padding: 0; text-align: center; white-space: nowrap; }
 .points-chart th { background: #EFE9DA; padding: 4px 5px; color: #1F5C46; }
 .points-chart td button { font: inherit; width: 100%; border: 0; background: #fff; color: #1E2A44; padding: 5px 4px; cursor: pointer; }
@@ -236,3 +237,48 @@ canvas { display: block; }
 .fu-walk .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 8px; }
 .fu-line { font: inherit; font-weight: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dashed currentColor; padding: 0; cursor: pointer; }
 .fu-line .fu-how { font-size: 12px; font-weight: 600; color: #1F5C46; margin-left: 4px; }
+
+/* Calculator */
+.calc { width: 98vw; max-width: 980px; height: 96vh; max-height: none; display: flex; flex-direction: column; padding: 8px 10px; }
+.calc-head { display: flex; align-items: center; gap: 10px; }
+.calc-head h2 { margin: 0; font-size: 17px; }
+.calc-head .note { margin: 0 0 0 auto; font-size: 12px; }
+.calc-steps { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; font-size: 12px; }
+.calc-steps li { padding: 2px 8px; border-radius: 999px; background: #E9E3D2; color: #5E5E5E; }
+.calc-steps li.on { background: #1F5C46; color: #fff; }
+.calc-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-top: 6px; min-height: 0; }
+.calc-hand { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; padding: 5px 6px; border-radius: 8px; background: #1E5A43; }
+.calc-hand .slots, .calc-hand .called-wrap { display: flex; gap: 1px; flex-wrap: wrap; }
+.calc-hand small { display: block; font-size: 10px; color: #CFE8DD; }
+.calc .slot { width: 30px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
+.calc .slot img, .calc .called img { width: 30px; height: 40px; display: block; }
+.calc .slot.empty { display: inline-block; border: 1px dashed #9FC9B8; border-radius: 4px; box-sizing: border-box; }
+.calc .win-wrap { display: flex; flex-direction: column; align-items: center; }
+.calc .called { display: flex; flex-wrap: wrap; width: min-content; gap: 1px; padding: 0; border: 0; background: none; cursor: pointer; }
+.calc .called img { width: 24px; height: 32px; }
+.calc .called small { flex-basis: 100%; text-align: center; }
+.palette { display: flex; flex-direction: column; gap: 3px; }
+.pal-row { display: flex; gap: 3px; flex-wrap: wrap; }
+.palette button { padding: 0; border: 1px solid #D1CABA; border-radius: 4px; background: #fff; cursor: pointer; line-height: 0; }
+.palette button img { width: 30px; height: 40px; }
+.palette button[data-red] { border-color: #C8202A; }
+.palette button:disabled { opacity: .3; cursor: default; }
+.calc-foot { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; margin-top: auto; padding-top: 4px; }
+.calc-msg { flex: 1; font-size: 13px; color: #9A3B2E; }
+.calc-choose { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.calc-sit { display: flex; flex-direction: column; gap: 6px; }
+.calc-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.calc-field > span { min-width: 78px; font-weight: 600; color: #1F5C46; }
+.calc-flags, .calc-more { display: flex; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.calc-more summary { cursor: pointer; font-weight: 600; color: #1F5C46; }
+.calc-check.off { color: #B8B0A0; }
+.calc-stepper { display: inline-flex; align-items: center; gap: 4px; margin-right: 12px; }
+.calc-stepper .val { min-width: 18px; text-align: center; font-weight: 700; }
+.calc-ind { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.calc-ind > span { font-weight: 600; color: #1F5C46; min-width: 78px; }
+.calc-ind small { color: #5E5E5E; }
+.calc-answer .lines { display: flex; flex-direction: column; gap: 2px; }
+.calc-answer .total { font-weight: 700; font-size: 16px; margin: 6px 0; }
+.calc-pay p { margin: 3px 0; font-size: 14px; }
+.calc-pay .calc-total { font-weight: 700; }
+.calc-problem { font-size: 15px; }

@@ -52,3 +52,12 @@ test('tabs fit at 667x375', async ({ page }) => {
     expect(over, tab).toBeLessThanOrEqual(0);
   }
 });
+
+test('the points chart fits without sideways scrolling at 667x375', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto('/');
+  await page.click('[data-choice="yaku"]');
+  await page.locator('.scoring [data-tab="points"]').click();
+  const over = await page.locator('.scoring .pc-wrap').evaluate(el => el.scrollWidth - el.clientWidth);
+  expect(over).toBeLessThanOrEqual(0);
+});
