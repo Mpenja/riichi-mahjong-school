@@ -14,8 +14,9 @@ Audience: the owner, their partner and friends, total beginners included; iPhone
 
 ## Goals
 
-- An **Exercises** tab in the Yaku / Fu screen (tabs: Yaku · Fu · Points · Exercises). Reachable from the main menu's
-  Yaku / Fu button and the in-game 役 button.
+- A **Scoring school** screen of its own, reached from a new main-menu button (owner's choice: not a tab in Yaku / Fu,
+  which keeps its Yaku · Fu · Points tabs).
+- A **redesigned home screen** that fits on the smallest landscape iPhone without scrolling (owner-approved, below).
 - Two tracks of levels, played in rounds of 10 hands:
   - **Step by step** (han → fu → points): levels 1–4, then a Mixed bag.
   - **Points only**: levels 1–4, then a Mixed bag.
@@ -120,12 +121,35 @@ the right one among them, in a shuffled order:
 "8 of 10 right." A gold star animation for 10 of 10. A line saying what unlocked, if anything. Buttons: **Play
 again** and **Back to levels**.
 
-## The level list
+## The home screen (owner-approved)
 
-The first thing on the Exercises tab:
+The one-column stack of buttons is already taller than a landscape iPhone when Continue shows. The new home screen
+uses the width: three groups side by side, with Options as a small gear in the top-right corner.
 
 ```
- Exercises                                   ★ 3 of 10
+                     麻雀  Riichi Mahjong School                        ⚙
+ ┌─ Play ──────────────────┐  ┌─ Learn ───────────┐  ┌─ Look up ─────────┐
+ │ Continue                │  │ Lessons           │  │ Yaku / Fu         │
+ │ East 2 · 1 honba        │  │                   │  │                   │
+ ├─────────────────────────┤  ├───────────────────┤  ├───────────────────┤
+ │ New game                │  │ Scoring school    │  │ Calculator        │
+ │ Rules: House Rules      │  │ ★ 3 of 10         │  │                   │
+ └─────────────────────────┘  └───────────────────┘  └───────────────────┘
+```
+
+- **Play:** Continue (only when a game is saved) and New game with its rules line.
+- **Learn:** Lessons and Scoring school (showing the star count once any star is earned).
+- **Look up:** Yaku / Fu and Calculator.
+- **⚙ Options**, top-right.
+- Fits without scrolling at 667 × 375 and up, with or without Continue. Existing menu choices keep their values, so
+  the rest of the app and its tests don't change behaviour.
+
+## The level list
+
+The first thing on the Scoring school screen:
+
+```
+ Scoring school                              ★ 3 of 10
  Step by step (han → fu → points)        Points only
    1  Closed hands, ron        ★              1  Closed hands, ron     🔒
    2  + tsumo, dora, red fives ✓              2  …                     🔒
