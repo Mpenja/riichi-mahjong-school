@@ -35,3 +35,8 @@ test('docs/teaching/scoring.md is up to date', () => {
   if (process.env.UPDATE_DOCS) writeFileSync(path, fuSheetMarkdown());
   expect(readFileSync(path, 'utf8')).toBe(fuSheetMarkdown());
 });
+
+test('follow-up 5: every example hand still scores with open tanyao off', () => {
+  const noKuitan = { ...HOUSE_DEFAULT, kuitan: false };
+  for (const r of fuSheet(noKuitan).flatMap(s => s.rows)) if (r.example) expect(scoreHand(exampleContext(r.example, noKuitan)), r.id).not.toBeNull();
+});

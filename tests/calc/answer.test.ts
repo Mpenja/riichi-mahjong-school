@@ -10,7 +10,7 @@ function build(tiles: string, win: string, rules: Ruleset, called: CalledSet[] =
   for (const c of called) h = addCalled(h, c, rules) as CalcHand;
   parseKinds(tiles).forEach((k, i) => { h = addTile(h, { kind: k, red: redFirst && i === parseKinds(tiles).findIndex(x => x % 9 === 4 && x < 27) }, rules); });
   h = addTile(h, { kind: parseKinds(win)[0], red: false }, rules);
-  for (const d of dora) h = addIndicator(h, 'dora', parseKinds(d)[0], rules);
+  for (const d of dora) h = addIndicator(h, 'dora', { kind: parseKinds(d)[0], red: false }, rules);
   if (!handReady(h)) throw new Error(`test hand not ready: ${tiles} + ${win}`);
   return h;
 }
@@ -93,4 +93,13 @@ test('complete but no yaku', () => {
   const h = build('234m567p78s55m', '9s', H, [{ type: 'pon', first: 17, red: 0 }]);
   const a = calculate(h, sit(h, {}, H), H);
   expect(a).toMatchObject({ kind: 'noYaku', message: 'Complete, but no yaku, so it can\'t win.' });
+});
+
+test('follow-up 4: the note fires when the winning tile finishes two shapes worth different scores', () => {
+  const h = build('12345m567p345s99s', '3m', H);                      // 3m: edge wait in 123m, or two-sided in 345m
+  const a = score(calculate(h, sit(h, { riichi: 'riichi' }, H), H));
+  expect([a.score.han, a.score.fu]).toEqual([2, 30]);
+  expect(a.bestReading).toBe(true);
+  const plainHand = build(PT, '4m', H);
+  expect(score(calculate(plainHand, sit(plainHand, {}, H), H)).bestReading).toBe(false);
 });

@@ -67,8 +67,8 @@ export function showCalculator(rules: Ruleset, onTerm: (id: TermId) => void): Pr
     `<div class="calc-stepper" data-stepper="${key}"><span>${label}</span><button class="btn small ghost" data-dec="${key}" aria-label="Fewer">−</button><span class="val">${sit[key]}</span><button class="btn small ghost" data-inc="${key}" aria-label="More">+</button></div>`;
   const indicators = (which: 'dora' | 'ura', label: string) => {
     const list = hand[which];
-    const gives = list.map(k => termForTile(doraFromIndicator(k)).english).join(', ');
-    return `<div class="calc-ind"><span>${label}</span>${list.map((k, i) => `<button class="slot" data-remove-ind="${which}:${i}" aria-label="Remove">${img(k)}</button>`).join('')}
+    const gives = list.map(t => termForTile(doraFromIndicator(t.kind)).english).join(', ');
+    return `<div class="calc-ind"><span>${label}</span>${list.map((t, i) => `<button class="slot" data-remove-ind="${which}:${i}" aria-label="Remove">${img(t.kind, t.red)}</button>`).join('')}
       ${list.length < maxIndicators(hand, rules) ? `<button class="btn small ghost" data-pick="${which}">+ Add</button>` : ''}${gives ? `<small>Dora: ${esc(gives)}</small>` : ''}</div>`;
   };
 
@@ -143,7 +143,7 @@ export function showCalculator(rules: Ruleset, onTerm: (id: TermId) => void): Pr
         if (picking?.kind === 'set') {
           const r = addCalled(hand, { type: picking.type, first: tile.kind, red: tile.red ? 1 : 0 }, rules);
           if (typeof r === 'string') message = r; else { hand = r; picking = null; }
-        } else if (picking) { hand = addIndicator(hand, picking.kind, tile.kind, rules); picking = null; }
+        } else if (picking) { hand = addIndicator(hand, picking.kind, tile, rules); picking = null; }
         else {
           const before = hand;
           hand = addTile(hand, tile, rules);

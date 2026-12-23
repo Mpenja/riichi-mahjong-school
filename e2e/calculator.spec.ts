@@ -79,3 +79,21 @@ test('a pon of 5s under House Rules takes its red fives', async ({ page }) => {
   await expect(page.locator('.calc [data-add-red]')).toHaveCount(0);
   await expect(page.locator('.calc .palette button[data-kind="22"][data-red]')).toBeDisabled();
 });
+
+test('a mangan walk-through opens without a "So far: 0" total', async ({ page }) => {
+  await open(page);
+  await tap(page, [...PT, 3]);
+  await page.locator('.calc [data-next]').click();
+  await page.locator('.calc [data-riichi="riichi"]').click();
+  await page.locator('.calc [data-tsumo="1"]').click();
+  await page.locator('.calc [data-pick="dora"]').click();
+  await tap(page, [0]);                                          // indicator 1m: dora 2m
+  await page.locator('.calc [data-next]').click();
+  await expect(page.locator('.calc')).toContainText('5 han');
+  await page.locator('.calc [data-show-how]').click();
+  const walk = page.locator('.fu-walk');
+  await expect(walk).toContainText('This is already mangan');
+  await expect(walk.locator('.fw-total')).toHaveCount(0);
+  await walk.locator('[data-next]').click();
+  await expect(walk.locator('.fw-total')).toHaveText('Fu: 20');
+});

@@ -24,8 +24,10 @@ function payText(base: number, rules: Ruleset, dealer: boolean, tsumo: boolean):
   return `${n(fromOther)} / ${n(fromDealer)}`;
 }
 
-/** 20 fu only exists for tsumo (pinfu tsumo, 2+ han); 25 fu is seven pairs (2+ han, 3+ by tsumo). */
-function possible(han: number, fu: number, tsumo: boolean): boolean {
+/** 20 fu only exists for tsumo (pinfu tsumo, 2+ han); 25 fu is seven pairs (2+ han, 3+ by tsumo); 1 han 110 fu is rare. */
+function possible(han: number, fu: number, tsumo: boolean, rules: Ruleset): boolean {
+  // 1 han 110 fu needs a 4-fu double-wind pair, and never comes by tsumo.
+  if (han === 1 && fu === 110) return !tsumo && rules.doubleWindPairFu === 4;
   if (fu === 20) return tsumo && han >= 2;
   if (fu === 25) return han >= (tsumo ? 3 : 2);
   return true;
@@ -36,7 +38,7 @@ export function pointsChart(rules: Ruleset, dealer: boolean, tsumo: boolean): Po
   const rows = ([1, 2, 3, 4] as const).map(han => ({
     han,
     cells: CHART_FU.map((fu): ChartCell => {
-      if (!possible(han, fu, tsumo)) return { text: '—', base: null, limit: null };
+      if (!possible(han, fu, tsumo, rules)) return { text: '—', base: null, limit: null };
       const { base, limit } = basePoints(han, fu, rules);
       return { text: limit ? 'mangan' : payText(base, rules, dealer, tsumo), base, limit };
     }),

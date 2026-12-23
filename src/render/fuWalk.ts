@@ -12,7 +12,7 @@ export function showFuWalk(steps: FuStep[], onRow?: (row: FuRowId) => void): Pro
   const draw = () => {
     const s = steps[i], last = i === steps.length - 1;
     const tiles = s.tiles.length ? `<div class="mini-hand">${s.tiles.map(k => `<img alt="" src="${svgDataUri(tileFaceSvg(k, false))}">`).join('')}</div>` : '';
-    const total = steps.some(x => x.fu > 0) ? `<div class="fw-total">${last ? 'Fu' : 'So far'}: ${s.running}</div>` : '';
+    const total = s.fu > 0 ? `<div class="fw-total">${last ? 'Fu' : 'So far'}: ${s.running}</div>` : '';
     wrap.innerHTML = `<div class="panel fu-walk" role="dialog" aria-label="How the fu add up">
       <div class="fw-count">Step ${i + 1} of ${steps.length}</div>
       <h3>${esc(s.title)}</h3>${tiles}<p>${esc(s.text)}</p>${total}

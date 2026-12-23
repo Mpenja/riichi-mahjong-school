@@ -49,3 +49,11 @@ test('a cell explains how it is worked out', () => {
   expect(cellWorking(4, 40, WRC, false, false)).toBe('4 han 40 fu: base 40 × 2⁶ = 2,560, over 2,000, so it is mangan.');
   expect(cellWorking(4, 30, WRC, false, false)).toBe('4 han 30 fu: base 30 × 2⁶ = 1,920. These rules round it up to mangan.');
 });
+
+test('follow-up 3: 1 han 110 fu only by ron, and only when a double-wind pair is 4 fu', () => {
+  expect(cell(pointsChart(WRC, false, true), 1, 110)).toBe('—');
+  expect(cell(pointsChart(WRC, false, false), 1, 110)).toBe('—');
+  expect(cell(pointsChart(HOUSE_DEFAULT, false, false), 1, 110)).toBe('—');
+  expect(cell(pointsChart(CLASSIC, false, false), 1, 110)).toBe('3,600');
+  expect(cell(pointsChart(CLASSIC, false, true), 1, 110)).toBe('—');
+});

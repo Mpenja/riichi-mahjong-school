@@ -43,13 +43,13 @@ test('adding a called set to a full hand is refused', () => {
 });
 test('indicators count against four copies and the limit grows with kans', () => {
   let h = fill(emptyHand(), '111m');
-  h = addIndicator(h, 'dora', 0, R);
+  h = addIndicator(h, 'dora', t(0), R);
   expect(copiesLeft(h, 0)).toBe(0);
   expect(maxIndicators(h, R)).toBe(1);
-  expect(addIndicator(h, 'dora', 5, R)).toBe(h);
+  expect(addIndicator(h, 'dora', t(5), R)).toBe(h);
   h = addCalled(h, { type: 'ankan', first: 33, red: 0 }, R) as CalcHand;
   expect(maxIndicators(h, R)).toBe(2);
-  expect(addIndicator(h, 'dora', 5, R).dora).toEqual([0, 5]);
+  expect(addIndicator(h, 'dora', t(5), R).dora.map(x => x.kind)).toEqual([0, 5]);
 });
 
 import { defaultSituation, setSituation, allowed, toWinContext } from '../../src/calc/model';
@@ -63,8 +63,7 @@ test('switching to ron clears tsumo-only options', () => {
   expect(sit.rinshan).toBe(true);
   ({ sit } = setSituation(h, sit, { byTsumo: false }, R));
   expect(sit.rinshan).toBe(false);
-  const last = setSituation(h, setSituation(h, defaultSituation(), { byTsumo: true, lastTile: true }, R).sit, { byTsumo: false }, R).sit;
-  expect(last.lastTile).toBe(true);
+
   const plain = fill(emptyHand(), '123m456m789m123p5p');
   let s2 = setSituation(plain, defaultSituation(), { byTsumo: true, seatWind: EAST, tenhou: true }, R).sit;
   expect(s2.tenhou).toBe(true);
@@ -74,8 +73,8 @@ test('switching to ron clears tsumo-only options', () => {
 test('turning riichi off clears ippatsu and ura indicators', () => {
   let h = fill(emptyHand(), '123m456m789m123p5p');
   let { sit, hand } = setSituation(h, defaultSituation(), { riichi: 'riichi', ippatsu: true }, R);
-  hand = addIndicator(hand, 'ura', 30, R);
-  expect(sit.ippatsu).toBe(true); expect(hand.ura).toEqual([30]);
+  hand = addIndicator(hand, 'ura', t(30), R);
+  expect(sit.ippatsu).toBe(true); expect(hand.ura.map(x => x.kind)).toEqual([30]);
   ({ sit, hand } = setSituation(hand, sit, { riichi: 'none' }, R));
   expect(sit.ippatsu).toBe(false); expect(hand.ura).toEqual([]);
   expect(allowed(hand, sit, R).ura).toBe(false);
@@ -143,7 +142,7 @@ test('review 2: no kan dora indicators when the rules have kan dora off', () => 
   const h = kanHand();
   expect(maxIndicators(h, R)).toBe(2);
   expect(maxIndicators(h, noKanDora)).toBe(1);
-  expect(addIndicator(addIndicator(h, 'dora', 5, noKanDora), 'dora', 6, noKanDora).dora).toEqual([5]);
+  expect(addIndicator(addIndicator(h, 'dora', t(5), noKanDora), 'dora', t(6), noKanDora).dora.map(x => x.kind)).toEqual([5]);
 });
 test('review 3: plain fives are capped by the red fives in the set', () => {
   let h = fill(emptyHand(), '555m');                       // Classic: one red 5m, so three plain
@@ -166,4 +165,26 @@ test('review 3: a red five can be added to a called set while reds are left', ()
   expect(addRedToSet(h, 0, R)).toBe(h);                                              // House has only two red 5s of bamboo
   const chi = addCalled(emptyHand(), { type: 'chi', first: 2, red: 0 }, R) as CalcHand;   // 345m: one five
   expect(addRedToSet(addRedToSet(chi, 0, R), 0, R).called[0].red).toBe(1);
+});
+
+// Owner-approved follow-ups
+test('follow-up 1: switching ron/tsumo clears last tile', () => {
+  const h = plain();
+  let sit = setSituation(h, defaultSituation(), { byTsumo: true, lastTile: true }, R).sit;
+  sit = setSituation(h, sit, { byTsumo: false }, R).sit;
+  expect(sit.lastTile).toBe(false);
+  sit = setSituation(h, { ...sit, lastTile: true }, { byTsumo: false }, R).sit;   // same value again: nothing switched
+  expect(sit.lastTile).toBe(true);
+});
+test('follow-up 2: no ura picker when the rules have no ura dora', () => {
+  const sit = { ...defaultSituation(), riichi: 'riichi' as const };
+  expect(allowed(plain(), sit, R).ura).toBe(true);
+  expect(allowed(plain(), sit, { ...R, uraDora: false }).ura).toBe(false);
+});
+test('follow-up 6: a red five used as an indicator counts against the red fives', () => {
+  let h = addIndicator(emptyHand(), 'dora', t(4, true), R);              // House: one red 5m, now the indicator
+  expect(redsLeft(h, 'm', R)).toBe(0);
+  expect(addTile(h, t(4, true), R).concealed).toHaveLength(0);
+  h = addIndicator(emptyHand(), 'dora', t(4), R);
+  expect(toWinContext(h, defaultSituation(), R).doraIndicators).toEqual([4]);
 });

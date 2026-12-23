@@ -6,7 +6,7 @@ import { handSortKey } from '../render/hitTargets';
 export type CalcTile = { kind: TileKind; red: boolean };
 /** `red` is how many of the set's fives are red. */
 export type CalledSet = { type: 'chi' | 'pon' | 'kan' | 'ankan'; first: TileKind; red: number };
-export interface CalcHand { concealed: CalcTile[]; win: CalcTile | null; called: CalledSet[]; dora: TileKind[]; ura: TileKind[] }
+export interface CalcHand { concealed: CalcTile[]; win: CalcTile | null; called: CalledSet[]; dora: CalcTile[]; ura: CalcTile[] }
 
 export const emptyHand = (): CalcHand => ({ concealed: [], win: null, called: [], dora: [], ura: [] });
 
@@ -26,13 +26,13 @@ export function handReady(h: CalcHand): boolean { return h.concealed.length === 
 
 /** Copies of `kind` not yet used anywhere: hand, winning tile, called sets, dora and ura indicators. */
 export function copiesLeft(h: CalcHand, kind: TileKind): number {
-  const used = [...h.concealed.map(t => t.kind), ...(h.win ? [h.win.kind] : []), ...h.called.flatMap(setKinds), ...h.dora, ...h.ura];
+  const used = [...h.concealed.map(t => t.kind), ...(h.win ? [h.win.kind] : []), ...h.called.flatMap(setKinds), ...h.dora.map(t => t.kind), ...h.ura.map(t => t.kind)];
   return 4 - used.filter(k => k === kind).length;
 }
 
 /** Red fives of a suit still available under these rules. */
 export function redsLeft(h: CalcHand, suit: 'm' | 'p' | 's', rules: Ruleset): number {
-  const used = [...h.concealed, ...(h.win ? [h.win] : [])].filter(t => t.red && suitOf(t.kind) === suit).length
+  const used = [...h.concealed, ...(h.win ? [h.win] : []), ...h.dora, ...h.ura].filter(t => t.red && suitOf(t.kind) === suit).length
     + h.called.filter(s => suitOf(s.first) === suit).reduce((t, s) => t + s.red, 0);
   return rules.redFives[suit] - used;
 }
@@ -41,7 +41,7 @@ export function redsLeft(h: CalcHand, suit: 'm' | 'p' | 's', rules: Ruleset): nu
 function plainFivesLeft(h: CalcHand, kind: TileKind, rules: Ruleset): number {
   const used = [...h.concealed, ...(h.win ? [h.win] : [])].filter(t => t.kind === kind && !t.red).length
     + h.called.reduce((t, s) => t + Math.max(0, setKinds(s).filter(k => k === kind).length - s.red), 0)
-    + [...h.dora, ...h.ura].filter(k => k === kind).length;
+    + [...h.dora, ...h.ura].filter(t => t.kind === kind && !t.red).length;
   return 4 - rules.redFives[suitOf(kind) as 'm' | 'p' | 's'] - used;
 }
 
@@ -83,9 +83,9 @@ export function removeCalled(h: CalcHand, i: number, rules: Ruleset): CalcHand {
   return { ...next, dora: next.dora.slice(0, maxIndicators(next, rules)), ura: next.ura.slice(0, maxIndicators(next, rules)) };
 }
 
-export function addIndicator(h: CalcHand, which: 'dora' | 'ura', k: TileKind, rules: Ruleset): CalcHand {
-  if (h[which].length >= maxIndicators(h, rules) || copiesLeft(h, k) < 1) return h;
-  return { ...h, [which]: [...h[which], k] };
+export function addIndicator(h: CalcHand, which: 'dora' | 'ura', t: CalcTile, rules: Ruleset): CalcHand {
+  if (h[which].length >= maxIndicators(h, rules) || !canUse(h, t, rules)) return h;
+  return { ...h, [which]: [...h[which], t] };
 }
 export function removeIndicator(h: CalcHand, which: 'dora' | 'ura', i: number): CalcHand {
   return { ...h, [which]: h[which].filter((_, j) => j !== i) };
@@ -108,7 +108,7 @@ export function allowed(h: CalcHand, s: CalcSituation, rules: Ruleset): Record<S
   const noCalls = h.called.length === 0;
   const riichi = s.riichi !== 'none';
   return {
-    riichi: !openSet, ippatsu: riichi, lastTile: true, ura: riichi,
+    riichi: !openSet, ippatsu: riichi, lastTile: true, ura: riichi && rules.uraDora,
     rinshan: s.byTsumo && h.called.some(isKan), chankan: !s.byTsumo,
     tenhou: s.byTsumo && s.seatWind === EAST && noCalls, chiihou: s.byTsumo && s.seatWind !== EAST && noCalls,
     renhou: !s.byTsumo && noCalls && s.seatWind !== EAST && rules.renhou !== 'off',
@@ -118,6 +118,8 @@ export function allowed(h: CalcHand, s: CalcSituation, rules: Ruleset): Record<S
 /** Applies a change, then clears anything it made impossible. Turning riichi on puts the winner's own stick on the table. */
 export function setSituation(h: CalcHand, s: CalcSituation, change: Partial<CalcSituation>, rules: Ruleset): { hand: CalcHand; sit: CalcSituation } {
   let sit = { ...s, ...change };
+  // Last tile drawn and last discard are different events: switching how you won clears it.
+  if ('byTsumo' in change && change.byTsumo !== s.byTsumo && !('lastTile' in change)) sit.lastTile = false;
   // Riichi can't be declared before a first-turn win.
   if (sit.riichi !== 'none' && (sit.tenhou || sit.chiihou || sit.renhou)) {
     if ('riichi' in change) sit = { ...sit, tenhou: false, chiihou: false, renhou: false };
@@ -146,7 +148,7 @@ export function toWinContext(h: CalcHand, s: CalcSituation, rules: Ruleset): Win
     riichi: s.riichi, ippatsu: s.ippatsu && !s.rinshan && !s.chankan,
     haitei: s.lastTile && s.byTsumo && !s.rinshan, houtei: s.lastTile && !s.byTsumo && !s.chankan, rinshan: s.rinshan, chankan: s.chankan,
     tenhou: s.tenhou, chiihou: s.chiihou, renhou: s.renhou && s.seatWind !== EAST,
-    doraIndicators: h.dora, uraIndicators: s.riichi !== 'none' ? h.ura : [],
+    doraIndicators: h.dora.map(t => t.kind), uraIndicators: s.riichi !== 'none' ? h.ura.map(t => t.kind) : [],
     redCount: tiles.filter(t => t.red).length + h.called.reduce((t, c) => t + c.red, 0), rules,
   };
 }

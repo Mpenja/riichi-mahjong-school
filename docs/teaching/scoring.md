@@ -45,7 +45,7 @@ Generated from src/explain/fuSheet.ts. Do not edit by hand.
 - **Pinfu by tsumo** (20): Pinfu won by tsumo is always 20 fu: the tsumo 2 is not added.  
   Example: `234m567p345s99s123s`, winning tile 1s by tsumo
 - **Open hand with no fu** (30): An open hand that would score only the starting 20 counts as 30.  
-  Example: `234m567p88s456s` + chi:345s, winning tile 4s by ron
+  Example: `456m789m345p22s` + chi:123m, winning tile 4m by ron
 
 ## Classic
 
@@ -90,4 +90,4 @@ Generated from src/explain/fuSheet.ts. Do not edit by hand.
 - **Pinfu by tsumo** (20): Pinfu won by tsumo is always 20 fu: the tsumo 2 is not added.  
   Example: `234m567p345s99s123s`, winning tile 1s by tsumo
 - **Open hand with no fu** (30): An open hand that would score only the starting 20 counts as 30.  
-  Example: `234m567p88s456s` + chi:345s, winning tile 4s by ron
+  Example: `456m789m345p22s` + chi:123m, winning tile 4m by ron

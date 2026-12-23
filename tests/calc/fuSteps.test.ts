@@ -10,7 +10,7 @@ function steps(tiles: string, win: string, change: Partial<CalcSituation> = {}, 
   let h: CalcHand = emptyHand();
   for (const c of called) h = addCalled(h, c, rules) as CalcHand;
   for (const k of parseKinds(tiles + win)) h = addTile(h, { kind: k, red: false }, rules);
-  for (const d of dora) h = addIndicator(h, 'dora', parseKinds(d)[0], rules);
+  for (const d of dora) h = addIndicator(h, 'dora', { kind: parseKinds(d)[0], red: false }, rules);
   if (!handReady(h)) throw new Error('test hand not ready');
   const a = calculate(h, setSituation(h, defaultSituation(), change, rules).sit, rules);
   if (a.kind !== 'score') throw new Error(a.kind);

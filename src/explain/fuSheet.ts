@@ -56,7 +56,7 @@ export function fuSheet(rules: Ruleset): FuSection[] {
       { id: 'pinfu_tsumo', label: 'Pinfu by tsumo', value: '20', text: 'Pinfu won by tsumo is always 20 fu: the tsumo 2 is not added.',
         example: ex('pinfu', '234m567p345s99s123s', '1s', true) },
       { id: 'open_no_fu', label: 'Open hand with no fu', value: '30', text: 'An open hand that would score only the starting 20 counts as 30.',
-        example: ex('tanyao', '234m567p88s456s', '4s', false, { melds: ['chi:345s'] }) },
+        example: ex('ittsu', '456m789m345p22s', '4m', false, { melds: ['chi:123m'] }) },
     ] },
   ];
 }

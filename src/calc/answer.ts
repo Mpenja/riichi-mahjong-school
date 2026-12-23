@@ -1,6 +1,6 @@
-import { decompose, isComplete } from '../engine/agari';
+import { isComplete } from '../engine/agari';
 import type { Ruleset } from '../engine/rules';
-import { payments, scoreHand, type HandScore } from '../engine/score';
+import { payments, scoreHand, scoreReadings, type HandScore } from '../engine/score';
 import { shanten } from '../engine/shanten';
 import { EAST, type Seat } from '../engine/tiles';
 import type { WinContext } from '../engine/yaku';
@@ -44,5 +44,5 @@ export function calculate(h: CalcHand, s: CalcSituation, rules: Ruleset): CalcAn
   }
   if (s.sticks) lines.push(`You also take ${s.sticks} riichi stick${s.sticks === 1 ? '' : 's'}: +${n(s.sticks * rules.riichiCost)}.`);
   return { kind: 'score', ctx, score, lines, total: pays.reduce((t, p) => t + p.amount, 0),
-    bestReading: decompose(ctx.concealed, ctx.melds).length > 1 };
+    bestReading: new Set(scoreReadings(ctx).map(r => `${r.han}/${r.fu}/${r.basePoints}`)).size > 1 };
 }

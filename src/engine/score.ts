@@ -84,12 +84,13 @@ function finish(ctx: WinContext, a: Arrangement, yaku: YakuHit[]): HandScore {
 /** Scores the best reading of a winning hand. null when the hand is incomplete or has no yaku. */
 export function scoreHand(ctx: WinContext): HandScore | null {
   let best: HandScore | null = null;
-  for (const r of allReadings(ctx)) {
-    if (!r.yaku.length) continue;
-    const s = finish(ctx, r.arrangement, r.yaku);
-    if (!best || s.basePoints > best.basePoints || (s.basePoints === best.basePoints && s.han > best.han)) best = s;
-  }
+  for (const s of scoreReadings(ctx)) if (!best || s.basePoints > best.basePoints || (s.basePoints === best.basePoints && s.han > best.han)) best = s;
   return best;
+}
+
+/** The score of every reading of the hand that has a yaku (scoreHand picks the best). */
+export function scoreReadings(ctx: WinContext): HandScore[] {
+  return allReadings(ctx).filter(r => r.yaku.length).map(r => finish(ctx, r.arrangement, r.yaku));
 }
 
 export function payments(score: HandScore, winner: Seat, dealer: Seat, byTsumo: boolean,
