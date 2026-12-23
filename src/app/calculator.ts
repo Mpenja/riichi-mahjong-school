@@ -1,7 +1,7 @@
 import { calculate } from '../calc/answer';
 import { fuSteps } from '../calc/fuSteps';
 import {
-  addCalled, addIndicator, addTile, allowed, defaultSituation, emptyHand, handReady, maxIndicators, removeCalled, removeConcealed,
+  addCalled, addIndicator, addRedToSet, addTile, allowed, defaultSituation, emptyHand, handReady, maxIndicators, removeCalled, removeConcealed,
   removeIndicator, removeWin, setKinds, setSituation, slotCount, copiesLeft, redsLeft,
   type CalcHand, type CalcSituation, type CalledSet,
 } from '../calc/model';
@@ -42,7 +42,12 @@ export function showCalculator(rules: Ruleset, onTerm: (id: TermId) => void): Pr
     const slots = Array.from({ length: slotCount(hand) }, (_, i) => hand.concealed[i]
       ? `<button class="slot" data-remove="${i}" aria-label="Remove">${img(hand.concealed[i].kind, hand.concealed[i].red)}</button>` : '<span class="slot empty"></span>').join('');
     const win = hand.win ? `<button class="slot win" data-remove-win aria-label="Remove winning tile">${img(hand.win.kind, hand.win.red)}</button>` : '<span class="slot empty win"></span>';
-    const called = hand.called.map((c, i) => `<button class="called" data-remove-called="${i}" aria-label="Remove ${SET_LABEL[c.type]}">${setKinds(c).map((k, j) => img(k, c.red && j === setKinds(c).findIndex(x => x < 27 && x % 9 === 4))).join('')}<small>${SET_LABEL[c.type]}</small></button>`).join('');
+    const called = hand.called.map((c, i) => {
+      let reds = c.red;
+      const tiles = setKinds(c).map(k => img(k, k < 27 && k % 9 === 4 && reds-- > 0)).join('');
+      const canRed = addRedToSet(hand, i, rules) !== hand;
+      return `<span class="called-set"><button class="called" data-remove-called="${i}" aria-label="Remove ${SET_LABEL[c.type]}">${tiles}<small>${SET_LABEL[c.type]}</small></button>${canRed ? `<button class="btn small ghost red-add" data-add-red="${i}" aria-label="Make one five red">+赤</button>` : ''}</span>`;
+    }).join('');
     return `<div class="calc-hand"><div class="slots">${slots}</div><div class="win-wrap"><small>Winning tile</small>${win}</div>${called ? `<div class="called-wrap">${called}</div>` : ''}</div>`;
   };
 
@@ -64,7 +69,7 @@ export function showCalculator(rules: Ruleset, onTerm: (id: TermId) => void): Pr
     const list = hand[which];
     const gives = list.map(k => termForTile(doraFromIndicator(k)).english).join(', ');
     return `<div class="calc-ind"><span>${label}</span>${list.map((k, i) => `<button class="slot" data-remove-ind="${which}:${i}" aria-label="Remove">${img(k)}</button>`).join('')}
-      ${list.length < maxIndicators(hand) ? `<button class="btn small ghost" data-pick="${which}">+ Add</button>` : ''}${gives ? `<small>Dora: ${esc(gives)}</small>` : ''}</div>`;
+      ${list.length < maxIndicators(hand, rules) ? `<button class="btn small ghost" data-pick="${which}">+ Add</button>` : ''}${gives ? `<small>Dora: ${esc(gives)}</small>` : ''}</div>`;
   };
 
   const step2 = () => {
@@ -136,9 +141,9 @@ export function showCalculator(rules: Ruleset, onTerm: (id: TermId) => void): Pr
       if (d.kind !== undefined) {
         const tile = { kind: Number(d.kind), red: d.red === '1' };
         if (picking?.kind === 'set') {
-          const r = addCalled(hand, { type: picking.type, first: tile.kind, red: tile.red }, rules);
+          const r = addCalled(hand, { type: picking.type, first: tile.kind, red: tile.red ? 1 : 0 }, rules);
           if (typeof r === 'string') message = r; else { hand = r; picking = null; }
-        } else if (picking) { hand = addIndicator(hand, picking.kind, tile.kind); picking = null; }
+        } else if (picking) { hand = addIndicator(hand, picking.kind, tile.kind, rules); picking = null; }
         else {
           const before = hand;
           hand = addTile(hand, tile, rules);
@@ -147,7 +152,8 @@ export function showCalculator(rules: Ruleset, onTerm: (id: TermId) => void): Pr
       }
       else if (d.remove !== undefined) hand = removeConcealed(hand, Number(d.remove));
       else if (d.removeWin !== undefined) hand = removeWin(hand);
-      else if (d.removeCalled !== undefined) hand = removeCalled(hand, Number(d.removeCalled));
+      else if (d.addRed !== undefined) hand = addRedToSet(hand, Number(d.addRed), rules);
+      else if (d.removeCalled !== undefined) hand = removeCalled(hand, Number(d.removeCalled), rules);
       else if (d.removeInd) { const [w, i] = d.removeInd.split(':'); hand = removeIndicator(hand, w as 'dora' | 'ura', Number(i)); }
       else if (d.called !== undefined) { choosingSet = true; picking = null; }
       else if (d.set) { choosingSet = false; picking = { kind: 'set', type: d.set as CalledSet['type'] }; }

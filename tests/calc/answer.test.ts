@@ -10,7 +10,7 @@ function build(tiles: string, win: string, rules: Ruleset, called: CalledSet[] =
   for (const c of called) h = addCalled(h, c, rules) as CalcHand;
   parseKinds(tiles).forEach((k, i) => { h = addTile(h, { kind: k, red: redFirst && i === parseKinds(tiles).findIndex(x => x % 9 === 4 && x < 27) }, rules); });
   h = addTile(h, { kind: parseKinds(win)[0], red: false }, rules);
-  for (const d of dora) h = addIndicator(h, 'dora', parseKinds(d)[0]);
+  for (const d of dora) h = addIndicator(h, 'dora', parseKinds(d)[0], rules);
   if (!handReady(h)) throw new Error(`test hand not ready: ${tiles} + ${win}`);
   return h;
 }
@@ -37,7 +37,7 @@ test('dealer ron', () => {
   expect(score(calculate(h, sit(h, { seatWind: EAST }, H), H)).lines[0]).toBe('The player who dealt in pays 2,900.');
 });
 test('open chun with a middle wait', () => {
-  const h = build('24m567p789s11s', '3m', H, [{ type: 'pon', first: 33, red: false }]);
+  const h = build('24m567p789s11s', '3m', H, [{ type: 'pon', first: 33, red: 0 }]);
   const a = score(calculate(h, sit(h, {}, H), H));
   expect([a.score.han, a.score.fu]).toEqual([1, 30]);
   expect(a.total).toBe(1000);
@@ -90,7 +90,7 @@ test('incomplete hand says how far it is', () => {
   expect(a.kind === 'incomplete' && a.message).toBe('Not a complete hand: it needs four sets and a pair (or seven pairs, or the thirteen orphans). It\'s 1 tile away.');
 });
 test('complete but no yaku', () => {
-  const h = build('234m567p78s55m', '9s', H, [{ type: 'pon', first: 17, red: false }]);
+  const h = build('234m567p78s55m', '9s', H, [{ type: 'pon', first: 17, red: 0 }]);
   const a = calculate(h, sit(h, {}, H), H);
   expect(a).toMatchObject({ kind: 'noYaku', message: 'Complete, but no yaku, so it can\'t win.' });
 });

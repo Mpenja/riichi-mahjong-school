@@ -282,3 +282,6 @@ canvas { display: block; }
 .calc-pay p { margin: 3px 0; font-size: 14px; }
 .calc-pay .calc-total { font-weight: 700; }
 .calc-problem { font-size: 15px; }
+
+.calc .called-set { display: inline-flex; align-items: flex-end; gap: 2px; }
+.calc .red-add { padding: 1px 5px; font-size: 11px; color: #C8202A; border-color: #C8202A; }

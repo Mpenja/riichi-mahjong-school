@@ -10,7 +10,7 @@ function steps(tiles: string, win: string, change: Partial<CalcSituation> = {}, 
   let h: CalcHand = emptyHand();
   for (const c of called) h = addCalled(h, c, rules) as CalcHand;
   for (const k of parseKinds(tiles + win)) h = addTile(h, { kind: k, red: false }, rules);
-  for (const d of dora) h = addIndicator(h, 'dora', parseKinds(d)[0]);
+  for (const d of dora) h = addIndicator(h, 'dora', parseKinds(d)[0], rules);
   if (!handReady(h)) throw new Error('test hand not ready');
   const a = calculate(h, setSituation(h, defaultSituation(), change, rules).sit, rules);
   if (a.kind !== 'score') throw new Error(a.kind);
@@ -24,7 +24,7 @@ test('pinfu tanyao ron: start, closed ron, total 30', () => {
   expect(s.at(-1)!.running).toBe(30);
 });
 test('open chun with a middle wait: start, triplet, wait, round up', () => {
-  const s = steps('24m567p789s11s', '3m', {}, [{ type: 'pon', first: 33, red: false }]);
+  const s = steps('24m567p789s11s', '3m', {}, [{ type: 'pon', first: 33, red: 0 }]);
   expect(titles(s)).toEqual(['Start: 20', 'Red dragon triplet: +4', 'Middle wait: +2', 'Round up: 26 → 30']);
   expect(s[1].tiles).toEqual([33, 33, 33]);
   expect(s[1].row).toBe('triplet');

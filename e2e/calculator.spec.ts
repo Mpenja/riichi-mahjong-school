@@ -67,3 +67,15 @@ test('no yaku message', async ({ page }) => {
   await page.locator('.calc [data-next]').click();
   await expect(page.locator('.calc')).toContainText('Complete, but no yaku, so it can\'t win.');
 });
+
+test('a pon of 5s under House Rules takes its red fives', async ({ page }) => {
+  await open(page);
+  await page.locator('.calc [data-called]').click();
+  await page.locator('.calc [data-set="pon"]').click();
+  await tap(page, [22]);                                        // plain 5s: only two plain exist, so one must be red
+  await expect(page.locator('.calc .called img[alt$="(red)"]')).toHaveCount(1);
+  await page.locator('.calc [data-add-red="0"]').click();
+  await expect(page.locator('.calc .called img[alt$="(red)"]')).toHaveCount(2);
+  await expect(page.locator('.calc [data-add-red]')).toHaveCount(0);
+  await expect(page.locator('.calc .palette button[data-kind="22"][data-red]')).toBeDisabled();
+});
