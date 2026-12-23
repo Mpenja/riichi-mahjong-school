@@ -80,3 +80,28 @@ test('review 1: a hand with more than one reading says the highest-scoring one c
   expect(feedback(found!, 'han')).toContain(note);
   expect(feedback(found!, 'points')).toContain(note);
 });
+
+// Owner-approved follow-ups
+import { hanMistakes } from '../../src/school/choices';
+import { addCalled } from '../../src/calc/model';
+test('follow-up 3: every choice uses the answer\'s format', () => {
+  const fmt = (s: string) => / all$/.test(s) ? 'all' : / \/ /.test(s) ? 'split' : 'one';
+  for (const tier of [2, 3, 4] as const) for (let s = 1; s <= 150; s++) {
+    const e = buildExercise(tier, H, s);
+    const want = fmt(answerText(e, 'points'));
+    for (const o of choicesFor(e, 'points', s).options) expect(fmt(o), `${o} vs ${answerText(e, 'points')}`).toBe(want);
+  }
+});
+test('follow-up 5: an open hand offers the han it would have closed first', () => {
+  let h: CalcHand = emptyHand();
+  h = addCalled(h, { type: 'chi', first: 0, red: 0 }, H) as CalcHand;     // 123m
+  h = addCalled(h, { type: 'chi', first: 3, red: 0 }, H) as CalcHand;     // 456m
+  for (const k of parseKinds('789m222z5z5z')) h = addTile(h, { kind: k, red: false }, H);
+  const sit = setSituation(h, defaultSituation(), {}, H).sit;               // South seat: South triplet is a value triplet
+  const answer = calculate(h, sit, H);
+  if (answer.kind !== 'score') throw new Error(answer.kind);
+  const e: Exercise = { tier: 4, hand: h, sit, answer };
+  const ids = answer.score.yaku.map(y => y.id);
+  expect(ids).toEqual(expect.arrayContaining(['ittsu', 'honitsu']));
+  expect(hanMistakes(e)[0]).toBe(String(answer.score.han + 2));            // ittsu and honitsu each lose a han when open
+});

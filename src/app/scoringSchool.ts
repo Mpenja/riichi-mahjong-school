@@ -7,7 +7,7 @@ import type { TermId } from '../explain/terms';
 import { loadSchoolProgress, saveSchoolProgress } from '../persist/schoolProgress';
 import { showFuWalk } from '../render/fuWalk';
 import { svgDataUri, tileFaceSvg } from '../render/tileArt';
-import { buildExercise, type Exercise } from '../school/builder';
+import { buildExerciseSafe, type Exercise } from '../school/builder';
 import { choicesFor, feedback, questionsFor, FU_SKIP_LINE, READING_LINE, type Choices, type Question } from '../school/choices';
 import {
   TIERS, TIER_TITLE, TRACK_TITLE, isUnlocked, nextLevel, recordRound, tierOf, trackOf, unlockHint,
@@ -37,8 +37,10 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
   let message = '';
   let end: { correct: number; star: boolean; unlocked: LevelKey[]; key: LevelKey } | null = null;
 
-  const startHand = (r: Omit<Round, 'ex' | 'questions' | 'q' | 'choices' | 'picked' | 'handWrong'>): Round => {
-    const ex = buildExercise(tierOf(r.key), rules, r.base + r.hand * 101);
+  const BUILD_FAILED = 'Couldn\'t make that hand. Tap the level to try again.';
+  const startHand = (r: Omit<Round, 'ex' | 'questions' | 'q' | 'choices' | 'picked' | 'handWrong'>): Round | null => {
+    const ex = buildExerciseSafe(tierOf(r.key), rules, r.base + r.hand * 101);
+    if (!ex) { message = BUILD_FAILED; return null; }
     const questions = questionsFor(ex, trackOf(r.key));
     return { ...r, ex, questions, q: 0, choices: choicesFor(ex, questions[0], r.base + r.hand * 7), picked: null, handWrong: false };
   };
@@ -115,7 +117,7 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
   };
   const begin = (key: LevelKey) => {
     end = null; message = '';
-    round = startHand({ key, base: Date.now() % 1_000_000_000, hand: 0, correct: 0 });
+    round = startHand({ key, base: Date.now() % 1_000_000_000, hand: 0, correct: 0 });   // null: back to the list with a message
   };
 
   return loadSchoolProgress().then(p => {

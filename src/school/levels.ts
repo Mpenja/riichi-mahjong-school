@@ -6,7 +6,7 @@ export interface SchoolProgress { passed: LevelKey[]; stars: LevelKey[] }
 export const TIERS: Tier[] = [1, 2, 3, 4, 'mix'];
 export const LEVEL_KEYS: LevelKey[] = (['step', 'points'] as Track[]).flatMap(t => TIERS.map(n => `${t}:${n}` as LevelKey));
 export const TIER_TITLE: Record<Tier, string> = {
-  1: 'Closed hands, ron', 2: '+ tsumo, dora, red fives', 3: '+ dealer, honba', 4: '+ open hands, kans, unusual fu', mix: 'Mixed bag',
+  1: 'Closed hands, ron', 2: '+ tsumo, dora, red fives', 3: '+ dealer, honba', 4: '+ open hands, kans, seven pairs', mix: 'Mixed bag',
 };
 export const TRACK_TITLE: Record<Track, string> = { step: 'Step by step', points: 'Points only' };
 export const PASS_MARK = 8;

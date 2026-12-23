@@ -59,7 +59,7 @@ Both tracks use the same four recipes. Each level includes everything from the l
 | 1 | Closed hands, ron | Closed, won by ron, non-dealer (seat South/West/North), round East, honba 0. One dora indicator shown that makes no tile in the hand dora; no red fives in the hand. Total below mangan. |
 | 2 | Tsumo splits, dora, red fives | Adds tsumo, dora indicators that hit the hand, red fives (when the rules have them). Still closed, non-dealer. May reach mangan or more. |
 | 3 | Dealer, honba | Adds the dealer seat (East) and honba 0–3. |
-| 4 | Open hands, kans, unusual fu | Adds called chi and pon, open and closed kans (with their extra dora indicator), concealed triplets, one-tile waits, value-tile pairs, seven pairs (always 25 fu), the open hand with no fu counted as 30, and the South round (so a double-wind pair can come up for any seat). |
+| 4 | Open hands, kans, seven pairs | Adds called chi and pon, open and closed kans (with their extra dora indicator), concealed triplets, one-tile waits, value-tile pairs, seven pairs (always 25 fu), the open hand with no fu counted as 30, and the South round (so a double-wind pair can come up for any seat). |
 | ★ | Mixed bag | Any of the above, picked at random. |
 
 The builder aims for variety inside a level. In level 1, for example, it mixes riichi, pinfu, tanyao and yakuhai
@@ -154,7 +154,7 @@ The first thing on the Scoring school screen:
    1  Closed hands, ron        ★              1  Closed hands, ron     🔒
    2  + tsumo, dora, red fives ✓              2  …                     🔒
    3  + dealer, honba          ▶ next
-   4  + open hands, kans       🔒
+   4  + open hands, kans, seven pairs 🔒
    ★  Mixed bag                🔒
 ```
 
@@ -195,5 +195,7 @@ rules: switching rules keeps unlocked levels and stars.
 - A hand in Step by step counts right only if all its questions are right.
 - Progress keeps across rule changes.
 - The fu question is skipped only at 5+ han; 3–4 han hands that reach mangan through their fu keep it.
-- Seven pairs first appear in level 4 ("unusual fu"), so level 1–3 closed hands are always four sets and a pair.
+- Seven pairs first appear in level 4 ("open hands, kans, seven pairs"), so level 1–3 closed hands are always four sets and a pair.
 - The round is East in levels 1–3; level 4 and the mixed bags also use the South round.
+
+- (Owner, after review) Level 4 is titled "+ open hands, kans, seven pairs": level 1 already includes concealed triplets, one-tile waits and value pairs, because it needs them for 40 fu and wait variety.

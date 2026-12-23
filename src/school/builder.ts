@@ -32,7 +32,8 @@ function randomBlock(rng: Rng, tier: Level): Block {
 /** Builds one attempt; null when the tiles don't work out (a fifth copy, a red the rules don't have). */
 function attempt(rng: Rng, tier: Level, rules: Ruleset): { hand: CalcHand; sit: CalcSituation } | null {
   const reds = tier >= 2;
-  const tile = (kind: TileKind) => ({ kind, red: reds && isFive(kind) && chance(rng, 0.35) });
+  // Red only where the rules have red fives of that suit, so no attempt is wasted on a red that can't exist.
+  const tile = (kind: TileKind) => ({ kind, red: reds && isFive(kind) && rules.redFives[(['m', 'p', 's'] as const)[Math.floor(kind / 9)]] > 0 && chance(rng, 0.35) });
   let hand = emptyHand();
   let concealed: TileKind[];
 
@@ -100,7 +101,7 @@ function attempt(rng: Rng, tier: Level, rules: Ruleset): { hand: CalcHand; sit: 
 /** True when the exercise matches its level's recipe (spec: "The levels"). */
 export function fitsLevel(ex: Exercise, tier: Level, rules: Ruleset): boolean {
   const { hand, sit } = ex, s = ex.answer.score;
-  if (s.yakumanCount || !handReady(hand) || sit.sticks) return false;
+  if (s.yakumanCount || s.limit === 'yakuman' || !handReady(hand) || sit.sticks) return false;
   if ([sit.lastTile, sit.rinshan, sit.chankan, sit.tenhou, sit.chiihou, sit.renhou].some(Boolean) || sit.riichi === 'double') return false;
   if (sit.honba > 3) return false;
   if (s.red > 0 && !(rules.redFives.m + rules.redFives.p + rules.redFives.s)) return false;
@@ -125,4 +126,10 @@ export function buildExercise(tier: Tier, rules: Ruleset, seed: number): Exercis
     if (fitsLevel(ex, level, rules)) return ex;
   }
   throw new Error(`could not build a level ${level} hand`);
+}
+
+/** Like buildExercise, but tries a few seeds and returns null instead of throwing, so a screen can never freeze. */
+export function buildExerciseSafe(tier: Tier, rules: Ruleset, seed: number): Exercise | null {
+  for (let i = 0; i < 5; i++) { try { return buildExercise(tier, rules, seed + i * 104729); } catch { /* try the next seed */ } }
+  return null;
 }

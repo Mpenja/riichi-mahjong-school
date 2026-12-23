@@ -78,3 +78,17 @@ test('review 1: no exercise has another reading with the same points but differe
 test('review 1: level 1 hands can only be read one way', () => {
   for (const e of run(1, 400)) expect(e.answer.bestReading).toBe(false);
 });
+
+// Owner-approved follow-ups
+import { buildExerciseSafe } from '../../src/school/builder';
+test('follow-up 2: no counted yakuman under Classic', () => {
+  for (const t of [2, 3, 4] as const) for (const e of run(t, 1000, CLASSIC)) expect(e.answer.score.limit).not.toBe('yakuman');
+});
+test('follow-up 4: a safe build returns null instead of throwing', () => {
+  expect(buildExerciseSafe(1, null as never, 1)).toBeNull();
+  expect(buildExerciseSafe(1, H, 1)).not.toBeNull();
+});
+test('follow-up 6: rules without red fives get as many fives as rules with them', () => {
+  const fives = (rules: typeof H) => run(2, 600, rules).reduce((t, e) => t + [...e.hand.concealed, e.hand.win!].filter(x => x.kind < 27 && x.kind % 9 === 4).length, 0) / 600;
+  expect(fives(WRC)).toBeGreaterThan(fives(H) - 0.15);
+});

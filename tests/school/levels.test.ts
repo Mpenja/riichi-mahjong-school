@@ -38,3 +38,7 @@ test('unlockHint names the level before', () => {
   expect(unlockHint('step:mix')).toBe('Score 8 of 10 on Step by step level 4 to open this.');
   expect(unlockHint('points:3')).toBe('Score 8 of 10 on Points only level 2 to open this.');
 });
+import { TIER_TITLE } from '../../src/school/levels';
+test('follow-up 1: level 4 is named for what it adds', () => {
+  expect(TIER_TITLE[4]).toBe('+ open hands, kans, seven pairs');
+});

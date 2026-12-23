@@ -3,6 +3,7 @@ import { basePoints, payments, type HandScore } from '../engine/score';
 import type { Ruleset } from '../engine/rules';
 import { EAST, type Seat } from '../engine/tiles';
 import { GLOSSARY } from '../explain/glossary';
+import { YAKU_VALUE } from '../explain/yakuValue';
 import type { Exercise } from './builder';
 import type { Track } from './levels';
 
@@ -44,10 +45,7 @@ function mistakes(ex: Exercise, q: Question): string[] {
   const s = ex.answer.score;
   const parts = s.fuParts;
   const raw = parts.filter(p => p.id !== 'round_up').reduce((t, p) => t + p.fu, 0);
-  if (q === 'han') {
-    const bonus = s.dora + s.red + s.ura;
-    return [bonus ? s.han - bonus : null, s.han + 1, s.han - 1, s.han + 2].filter((x): x is number => x !== null && x >= 1).map(String);
-  }
+  if (q === 'han') return hanMistakes(ex);
   if (q === 'fu') {
     const out: number[] = [];
     if (parts.some(p => p.id === 'closed_ron')) out.push(Math.ceil((raw - 10) / 10) * 10);
@@ -58,12 +56,22 @@ function mistakes(ex: Exercise, q: Question): string[] {
   }
   const { dealer, tsumo, honba, rules } = situation(ex);
   const at = (han: number, fu: number, d = dealer, t = tsumo, hb = honba) => payText(basePoints(han, fu, rules).base, d, t, hb, rules);
-  const out = [payText(s.basePoints, !dealer, tsumo, honba, rules)];          // the other chart
+  const out = tsumo ? [] : [payText(s.basePoints, !dealer, tsumo, honba, rules)];   // the other chart (ron only: on a tsumo it would change the format)
   if (tsumo && !dealer) { const [o, d] = answerText(ex, 'points').split(' / '); out.push(`${d} / ${o}`); }   // dealer and others swapped
   if (!tsumo) out.push(n(payments({ basePoints: s.basePoints } as HandScore, 0, dealer ? 0 : 1, true, null, honba, 0, rules).reduce((a, p) => a + p.amount, 0)));
   if (honba) out.push(payText(s.basePoints, dealer, tsumo, 0, rules));       // honba left out
   if (!s.yakumanCount) out.push(at(s.han + 1, s.fu), at(Math.max(1, s.han - 1), s.fu), at(s.han, s.fu + 10), at(s.han, Math.max(20, s.fu - 10)));
   return out;
+}
+
+/** Han mistakes, most telling first: the han an open hand would have had closed, dora left out, then ±1, +2. */
+export function hanMistakes(ex: Exercise): string[] {
+  const s = ex.answer.score;
+  const open = ex.hand.called.some(c => c.type !== 'ankan');
+  const lost = open ? s.yaku.reduce((t, y) => { const v = YAKU_VALUE[y.id]; return t + (typeof v.closed === 'number' && typeof v.open === 'number' ? v.closed - v.open : 0); }, 0) : 0;
+  const bonus = s.dora + s.red + s.ura;
+  return [lost ? s.han + lost : null, bonus ? s.han - bonus : null, s.han + 1, s.han - 1, s.han + 2]
+    .filter((x): x is number => x !== null && x >= 1).map(String);
 }
 
 /** More plausible values near the answer, used to make sure there are always three wrong choices. */
