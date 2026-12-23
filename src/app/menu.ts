@@ -1,28 +1,30 @@
 import type { SavedGame } from '../persist/save';
 
-export type MenuChoice = 'continue' | 'new' | 'lessons' | 'yaku' | 'calculator' | 'options';
+export type MenuChoice = 'continue' | 'new' | 'lessons' | 'school' | 'yaku' | 'calculator' | 'options';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-/** Main menu. "Continue East 2, 1 honba" appears when a saved game exists. */
-export function showMenu(saved: SavedGame | null, rulesName = ''): Promise<MenuChoice> {
+/** The home screen: Play, Learn and Look up side by side, Options as a gear. Fits a landscape phone without scrolling. */
+export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0): Promise<MenuChoice> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay menu';
-  const label = saved ? `Continue ${saved.summary.roundLabel}, ${saved.summary.honba} honba` : '';
-  wrap.innerHTML = `<div class="panel menu-panel">
+  const cont = saved ? `Continue ${saved.summary.roundLabel}, ${saved.summary.honba} honba` : '';
+  const btn = (choice: MenuChoice, label: string, sub = '', aria = '') =>
+    `<button class="btn big" data-choice="${choice}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${esc(label)}${sub ? `<small>${esc(sub)}</small>` : ''}</button>`;
+  wrap.innerHTML = `<div class="panel menu-panel home">
     <div class="title"><span class="kanji">麻雀</span> Riichi Mahjong School</div>
-    <div class="col">
-      ${saved ? `<button class="btn big" data-choice="continue">${esc(label)}</button>` : ''}
-      <button class="btn big" data-choice="new">New game${rulesName ? `<small>Rules: ${esc(rulesName)}</small>` : ''}</button>
-      <button class="btn" data-choice="lessons">Lessons</button>
-      <button class="btn" data-choice="yaku">Yaku / Fu</button>
-      <button class="btn" data-choice="calculator">Calculator</button>
-      <button class="btn" data-choice="options">Options</button>
+    <button class="gear" data-choice="options" aria-label="Options">⚙</button>
+    <div class="menu-groups">
+      <section class="menu-group play"><h3>Play</h3>
+        ${saved ? btn('continue', 'Continue', `${saved.summary.roundLabel}, ${saved.summary.honba} honba`, cont) : ''}
+        ${btn('new', 'New game', rulesName ? `Rules: ${rulesName}` : '')}</section>
+      <section class="menu-group"><h3>Learn</h3>${btn('lessons', 'Lessons')}${btn('school', 'Scoring school', stars ? `★ ${stars} of 10` : '')}</section>
+      <section class="menu-group"><h3>Look up</h3>${btn('yaku', 'Yaku / Fu')}${btn('calculator', 'Calculator')}</section>
     </div></div>`;
   document.body.append(wrap);
   return new Promise(res => {
     wrap.querySelectorAll<HTMLButtonElement>('button[data-choice]').forEach(b => b.addEventListener('click', () => { wrap.remove(); res(b.dataset.choice as MenuChoice); }));
-    (wrap.querySelector('button') as HTMLButtonElement).focus();
+    (wrap.querySelector('.menu-group button') as HTMLButtonElement).focus();
   });
 }
 

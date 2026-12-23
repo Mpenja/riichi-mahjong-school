@@ -21,6 +21,7 @@ import { showLessonsMenu, showMenu, toast } from './menu';
 import { runLesson } from './lessonRunner';
 import { showScoring } from './scoringScreen';
 import { showCalculator } from './calculator';
+import { loadSchoolProgress } from '../persist/schoolProgress';
 import { LESSONS } from '../teach/lessons/content';
 import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
@@ -220,11 +221,13 @@ async function boot() {
   for (;;) {
     hud.root.hidden = true;
     const saved = await loadGame();
-    const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId]);
+    const school = await loadSchoolProgress();
+    const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length);
     if (choice === 'yaku') {
       await showScoring(rulesFor(options), id => showExplainer(id));
       continue;
     }
+    if (choice === 'school') continue; // the Scoring school screen arrives in the next task
     if (choice === 'calculator') {
       await showCalculator(rulesFor(options), id => showExplainer(id));
       continue;

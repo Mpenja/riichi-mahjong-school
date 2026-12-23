@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test';
 
-test('menu reads Lessons · Yaku / Fu · Calculator · Options', async ({ page }) => {
+test('Yaku / Fu and Calculator sit in the Look up group', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('[data-choice="lessons"]')).toBeVisible();
-  const texts = await page.locator('.menu-panel button').allTextContents();
-  const i = texts.indexOf('Lessons');
-  expect(texts.slice(i, i + 4)).toEqual(['Lessons', 'Yaku / Fu', 'Calculator', 'Options']);
+  const look = page.locator('.menu-group').nth(2);
+  await expect(look.locator('button')).toHaveText(['Yaku / Fu', 'Calculator']);
 });
 
 test('Yaku / Fu opens on Yaku and switches tabs', async ({ page }) => {
