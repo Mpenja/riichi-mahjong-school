@@ -1,4 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { graduate } from './helpers';
+
+// These tests turn the teaching off or seat stronger players: open the whole road first.
+test.beforeEach(async ({ page }) => { await graduate(page); });
 
 test('after one hand, Options shows Hands played: 1', async ({ page }) => {
   test.setTimeout(120000);

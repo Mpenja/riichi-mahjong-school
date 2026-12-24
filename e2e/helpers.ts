@@ -25,3 +25,16 @@ export async function untilMyTurn(page: Page, timeout = 30_000) {
   }
   await expect(hand.first()).toBeAttached({ timeout: 1 });
 }
+
+/** Writes a graduated road (everything open) straight into the app's storage; then reloads. */
+export async function graduate(page: Page) {
+  await page.goto('/?fast=1');
+  await page.waitForSelector('body[data-ready="1"]');
+  await page.evaluate(async () => {
+    const req = indexedDB.open('riichi-school');
+    await new Promise<void>((res, rej) => {
+      req.onerror = () => rej(req.error);
+      req.onsuccess = () => { const tx = req.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ v: 1, awarded: {}, recent: [], graduated: true, placementSeed: null }, 'road'); tx.oncomplete = () => res(); };
+    });
+  });
+}

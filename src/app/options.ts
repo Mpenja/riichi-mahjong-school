@@ -16,7 +16,8 @@ export function loadOptions(): AppOptions {
 export function saveOptions(o: AppOptions) { try { localStorage.setItem(KEY, JSON.stringify({ ...o, v: OPTIONS_VERSION })); } catch { /* storage off */ } }
 
 /** Options: your name, sound effects, tile back colors, and the rules for new games. */
-export function showOptions(o: AppOptions, sound: SoundManager, extras: { onResetCoach(): Promise<void>; logSummary: string; onTerm?: (id: TermId) => void } = { onResetCoach: async () => {}, logSummary: '' }): Promise<AppOptions> {
+export function showOptions(o: AppOptions, sound: SoundManager, extras: { onResetCoach(): Promise<void>; logSummary: string; onTerm?: (id: TermId) => void; teachingLockedAt?: number | null } = { onResetCoach: async () => {}, logSummary: '' }): Promise<AppOptions> {
+  const teachLock = extras.teachingLockedAt ?? null;
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
   const s = sound.settings.sfx;
@@ -37,8 +38,9 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
       </select> <button class="btn small" id="opt-edit">Edit custom rules</button></div>
     <p class="note">Rule changes apply from your next new game. A saved game keeps the rules it started with.</p>
     <h3>Teaching</h3>
-    <label class="opt"><input type="checkbox" id="opt-coach" ${o.coach ? 'checked' : ''}> Coach: stops to explain new moments</label>
-    <label class="opt"><input type="checkbox" id="opt-hints" ${o.hints ? 'checked' : ''}> Hints: how close you are, what's in reach, safe tiles</label>
+    <label class="opt"><input type="checkbox" id="opt-coach" ${o.coach || teachLock !== null ? 'checked' : ''}${teachLock !== null ? ' disabled' : ''}> Coach: stops to explain new moments</label>
+    <label class="opt"><input type="checkbox" id="opt-hints" ${o.hints || teachLock !== null ? 'checked' : ''}${teachLock !== null ? ' disabled' : ''}> Hints: how close you are, what's in reach, safe tiles</label>
+    ${teachLock !== null ? `<p class="note">🔒 Turning these off unlocks at ${teachLock.toLocaleString('en-US')} road points.</p>` : ''}
     <label class="opt" for="opt-cards">Term cards <select id="opt-cards">
         <option value="off"${o.termCards === 'off' ? ' selected' : ''}>Off</option>
         <option value="standard"${o.termCards === 'standard' ? ' selected' : ''}>Standard</option>
@@ -65,7 +67,7 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
       const out = normalizeOptions({
         backs: { A: $<HTMLInputElement>('opt-a').value.toUpperCase(), B: $<HTMLInputElement>('opt-b').value.toUpperCase() },
         rulesetId: $<HTMLSelectElement>('opt-rules').value as RulesetId, custom, playerName: $<HTMLInputElement>('opt-name').value,
-        coach: $<HTMLInputElement>('opt-coach').checked, hints: $<HTMLInputElement>('opt-hints').checked, termCards: $<HTMLSelectElement>('opt-cards').value,
+        coach: teachLock !== null ? o.coach : $<HTMLInputElement>('opt-coach').checked, hints: teachLock !== null ? o.hints : $<HTMLInputElement>('opt-hints').checked, termCards: $<HTMLSelectElement>('opt-cards').value,
         speechBubbles: $<HTMLInputElement>('opt-bubbles').checked,
       });
       saveOptions(out);

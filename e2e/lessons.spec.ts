@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { startGame } from './helpers';
+import { startGame, graduate } from './helpers';
 
 async function playOutHand(page: Page) {
   for (let i = 0; i < 600; i++) {
@@ -85,6 +85,7 @@ test('a repeated wrong tap pulses the hint', async ({ page }) => {
 
 test('lesson 7 plays through riichi, the ippatsu win with ura dora, and the locked draw', async ({ page }) => {
   test.setTimeout(120000);
+  await graduate(page);
   await page.goto('/?fast=1');
   await page.click('[data-choice="lessons"]');
   await page.locator('.lessons-panel [data-lesson="7"]').click();
@@ -147,6 +148,7 @@ test('leaving with the yaku list open leaves no overlay behind', async ({ page }
 for (const [w, h] of [[844, 390], [667, 375], [932, 430]]) {
   test(`lesson card never covers the call buttons (${w}x${h})`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
+    await graduate(page);
     await page.goto('/?fast=1');
     await page.click('[data-choice="lessons"]');
     await page.locator('.lessons-panel [data-lesson="8"]').click();

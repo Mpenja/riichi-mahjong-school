@@ -38,13 +38,14 @@ export function toast(text: string, ms = 3500) {
 }
 
 /** The lessons list: ✓ on finished ones, the next unfinished one highlighted. Resolves with a lesson id, or null for Back. */
-export function showLessonsMenu(lessons: { id: number; title: string; kanji?: string }[], done: number[]): Promise<number | null> {
+export function showLessonsMenu(lessons: { id: number; title: string; kanji?: string }[], done: number[], lockedAt: (id: number) => number | null = () => null): Promise<number | null> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay menu';
-  const next = lessons.find(l => !done.includes(l.id))?.id;
+  const next = lessons.find(l => !done.includes(l.id) && lockedAt(l.id) === null)?.id;
   wrap.innerHTML = `<div class="panel lessons-panel"><h2>Lessons</h2><ol>${lessons.map(l => {
-    const cls = [done.includes(l.id) ? 'done' : '', l.id === next ? 'next' : ''].join(' ').trim();
-    return `<li><button class="lesson-row ${cls}" data-lesson="${l.id}"><span class="mark">${done.includes(l.id) ? '✓' : l.id}</span> ${esc(l.title)}</button></li>`;
+    const lock = lockedAt(l.id);
+    const cls = [done.includes(l.id) ? 'done' : '', l.id === next ? 'next' : '', lock !== null ? 'locked' : ''].join(' ').trim();
+    return `<li><button class="lesson-row ${cls}" data-lesson="${l.id}"${lock !== null ? ' disabled' : ''}><span class="mark">${lock !== null ? '🔒' : done.includes(l.id) ? '✓' : l.id}</span> ${esc(l.title)}${lock !== null ? ` <small class="lock-note">Unlocks at ${lock.toLocaleString('en-US')} points</small>` : ''}</button></li>`;
   }).join('')}</ol><div class="row"><button class="btn ghost" data-back>Back</button></div></div>`;
   document.body.append(wrap);
   return new Promise(res => {

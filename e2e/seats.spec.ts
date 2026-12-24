@@ -1,4 +1,8 @@
 import { test, expect, type Page } from '@playwright/test';
+import { graduate } from './helpers';
+
+// These tests turn the teaching off or seat stronger players: open the whole road first.
+test.beforeEach(async ({ page }) => { await graduate(page); });
 
 const seated = (page: Page) => page.locator('.seats .seat[data-id]').evaluateAll(els => els.map(e => (e as HTMLElement).dataset.id));
 

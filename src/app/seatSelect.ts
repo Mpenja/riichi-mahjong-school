@@ -16,15 +16,15 @@ export function randomStarterTable(): string[] {
  * the table on the right with you at the bottom. Resolves with three ids for the seats right, across and left,
  * or null for Back.
  */
-export function showSeatSelect(last: string[] | null, playerName = 'You'): Promise<string[] | null> {
-  const valid = last && last.length === 3 && last.every(id => CAST.some(c => c.id === id)) && new Set(last).size === 3;
+export function showSeatSelect(last: string[] | null, playerName = 'You', lockedAt: (id: string) => number | null = () => null): Promise<string[] | null> {
+  const valid = last && last.length === 3 && last.every(id => CAST.some(c => c.id === id) && lockedAt(id) === null) && new Set(last).size === 3;
   const seats: (string | null)[] = valid ? last!.slice() : randomStarterTable();
 
   const wrap = document.createElement('div');
   wrap.className = 'overlay seats';
-  const card = (p: Personality) => `<button class="card" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.stars} star${p.stars > 1 ? 's' : ''}. ${esc(p.style)}">
+  const card = (p: Personality) => { const lock = lockedAt(p.id); return `<button class="card${lock !== null ? ' locked' : ''}" data-id="${p.id}" aria-label="${esc(p.name)}, ${p.stars} star${p.stars > 1 ? 's' : ''}. ${lock !== null ? `Locked: unlocks at ${lock} road points. ` : ''}${esc(p.style)}">
       <span class="card-head"><b>${esc(p.name)}</b>${stars(p.stars)}</span>
-      <span class="style">${esc(p.style)}</span>${radarSvg(CAST_STATS[p.id])}</button>`;
+      <span class="style">${esc(p.style)}</span>${radarSvg(CAST_STATS[p.id])}${lock !== null ? `<span class="lock-badge">🔒 Unlocks at ${lock.toLocaleString('en-US')} points</span>` : ''}</button>`; };
   const group = (n: 1 | 2 | 3) => `<section class="tier"><h3>${'★'.repeat(n)}</h3><div class="cards">${CAST.filter(p => p.stars === n).map(card).join('')}</div></section>`;
   wrap.innerHTML = `<div class="panel seats-panel">
     <div class="card-list" aria-label="Players">${group(1)}${group(2)}${group(3)}</div>
@@ -63,6 +63,8 @@ export function showSeatSelect(last: string[] | null, playerName = 'You'): Promi
     const done = (v: string[] | null) => { wrap.remove(); res(v); };
     wrap.querySelectorAll<HTMLButtonElement>('.card').forEach(c => c.addEventListener('click', () => {
       const id = c.dataset.id!;
+      const lock = lockedAt(id);
+      if (lock !== null) { status.textContent = `${personalityById(id).name} unlocks at ${lock.toLocaleString('en-US')} road points.`; return; }
       if (seats.includes(id)) { status.textContent = `${personalityById(id).name} is already at the table.`; return; }
       const free = seats.indexOf(null);
       if (free < 0) { status.textContent = 'The table is full. Tap − on a seat to free it.'; return; }
@@ -70,7 +72,7 @@ export function showSeatSelect(last: string[] | null, playerName = 'You'): Promi
       draw();
     }));
     wrap.querySelector('[data-dice]')!.addEventListener('click', () => {
-      const pool = CAST.map(p => p.id).sort(() => Math.random() - 0.5);
+      const pool = CAST.map(p => p.id).filter(id => lockedAt(id) === null).sort(() => Math.random() - 0.5);
       for (let i = 0; i < 3; i++) seats[i] = pool[i];
       draw();
     });

@@ -8,7 +8,7 @@ import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
 import { loadRoad, saveRoad } from '../persist/road';
-import { applyAwards, creditAwards, total, type RoadState } from '../road/road';
+import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, type RoadState } from '../road/road';
 import { handAwards, gameAwards } from '../road/earn';
 import { showFanfare } from '../render/fanfare';
 import { pickLine, type LineEvent } from '../ai/lines';
@@ -88,11 +88,13 @@ async function boot() {
   };
   let lessonGame = false; // lesson 12's East-only game: the coach narrates its big moments
   let coachForced = false; // the coach is always on in a lesson's practice hand
-  const coachOn = () => options.coach || coachForced;
+  // Until the road's teaching stop, the coach and hints stay on whatever the saved options say.
+  const teaching = () => effectiveTeaching(options, road);
+  const coachOn = () => teaching().coach || coachForced;
   let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
   const applyTermLevel = () => {
     renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain);
-    ctl.showHints = options.hints; ctl.showSafety = options.hints || riichiExplained;
+    ctl.showHints = teaching().hints; ctl.showSafety = teaching().hints || riichiExplained;
   };
   let inLesson = false; // lessons and their practice hands never overwrite your saved game
   const persist = async (g: GameState) => {
@@ -306,7 +308,7 @@ async function boot() {
       continue;
     }
     if (choice === 'lessons') {
-      const id = await showLessonsMenu(LESSONS, await loadLessonProgress());
+      const id = await showLessonsMenu(LESSONS, await loadLessonProgress(), lid => { const u = lessonUnlock(lid); return u ? lockedAt(road, u) : null; });
       const lesson = LESSONS.find(l => l.id === id);
       if (!lesson) continue;
       hud.root.hidden = false;
@@ -336,7 +338,7 @@ async function boot() {
     if (choice === 'options') {
       const log = canSave ? await loadLog() : { version: 1 as const, hands: [], lessons: [] };
       const wins = log.hands.filter(h => h.result === 'won').length;
-      options = await showOptions(options, sound, { onResetCoach: async () => { await resetCoach(); coach = await loadCoach(); }, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id) });
+      options = await showOptions(options, sound, { onResetCoach: async () => { await resetCoach(); coach = await loadCoach(); }, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id), teachingLockedAt: lockedAt(road, 'teaching') });
       applyTermLevel();
       await tex.load([options.backs.A, options.backs.B]);
       ctl.setBacks(options.backs);
@@ -345,7 +347,7 @@ async function boot() {
     let table: string[] | null = null;
     if (choice !== 'continue' || !saved) {
       const lastTable = await kvGet('riichi-table').catch(() => null);
-      table = await showSeatSelect(Array.isArray(lastTable) ? lastTable as string[] : null, options.playerName);
+      table = await showSeatSelect(Array.isArray(lastTable) ? lastTable as string[] : null, options.playerName, pid => { const u = playerUnlock(pid); return u ? lockedAt(road, u) : null; });
       if (!table) continue;
       try { await kvSet('riichi-table', table); } catch { /* never blocks play */ }
     }
