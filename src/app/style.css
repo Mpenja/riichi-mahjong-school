@@ -407,3 +407,14 @@ canvas { display: block; }
 .road .recent li { padding: 3px 0; border-bottom: 1px dashed #E6DFCC; } .road .recent b { color: #1F7A4D; }
 .road .note { font-size: 12px; color: #5E5E5E; margin: 6px 0; }
 .road .row { margin-top: auto; justify-content: flex-end; } .road .row .btn { margin: 0; min-height: 40px; }
+
+/* Road points on the result screen, and the fanfare card. */
+.road-earned { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.road-earned span { background: #EEF6F1; color: #1F7A4D; border: 1px solid #9FCDB8; border-radius: 999px; padding: 3px 9px; font-size: 13px; font-weight: 700; }
+.fanfare-wrap { z-index: 40; }
+.panel.fanfare { text-align: center; min-width: 260px; border: 3px solid #EFC75E; }
+.fanfare .burst { font-size: 44px; line-height: 1; animation: fanfare-pop .6s ease-out; }
+.fanfare h2 { font-size: 22px; color: #C8242B; }
+.fanfare .row { justify-content: center; }
+@keyframes fanfare-pop { from { transform: scale(.3) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fanfare .burst { animation: none; } }

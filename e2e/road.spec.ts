@@ -37,3 +37,42 @@ test('finished lessons are credited on the road once', async ({ page }) => {
   await page.reload();
   await expect(page.locator('[data-choice="road"]')).toContainText('60 pts');
 });
+
+/** Plays the quickMangan preset to the result screen: ron on the dealer's first discard. */
+async function ronAndResult(page: import('@playwright/test').Page) {
+  await page.goto('/?preset=quickMangan&fast=1');
+  const ron = page.locator('.action-bar [data-action="ron"]');
+  for (let i = 0; i < 100 && !(await ron.count()); i++) {
+    const got = page.locator('.coach-card').getByRole('button', { name: 'Got it' });
+    if (await got.count()) await got.first().click().catch(() => {});
+    await page.waitForTimeout(150);
+  }
+  await ron.click();
+}
+
+test('a big first win gets a fanfare once, and the result screen says what it earned', async ({ page }) => {
+  await ronAndResult(page);
+  const fanfare = page.locator('.fanfare');
+  await expect(fanfare).toBeVisible({ timeout: 20000 });
+  await expect(fanfare).toContainText('Mangan');
+  await fanfare.getByRole('button').click();
+  await expect(page.locator('.road-earned')).toContainText('+20 · First win');
+  await expect(page.locator('.road-earned')).toContainText('+30');
+  await ronAndResult(page);
+  await expect(page.locator('.result')).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('.fanfare')).toHaveCount(0);
+  await expect(page.locator('.road-earned')).toHaveCount(0);
+  await page.goto('/?fast=1');
+  await expect(page.locator('[data-choice="road"]')).toContainText('50 pts');
+});
+
+test('awards never block when saving fails', async ({ page }) => {
+  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('no storage'); } }); });
+  await ronAndResult(page);
+  const fanfare = page.locator('.fanfare');
+  await expect(fanfare).toBeVisible({ timeout: 20000 });
+  await fanfare.getByRole('button').click();
+  await expect(page.locator('.result')).toBeVisible();
+  await page.locator('.result').getByRole('button', { name: 'Next hand' }).click();
+  await expect(page.locator('.result')).toHaveCount(0);
+});

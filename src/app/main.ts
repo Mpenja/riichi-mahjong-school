@@ -9,6 +9,8 @@ import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
 import { loadRoad, saveRoad } from '../persist/road';
 import { applyAwards, creditAwards, total, type RoadState } from '../road/road';
+import { handAwards, gameAwards } from '../road/earn';
+import { showFanfare } from '../render/fanfare';
 import { pickLine, type LineEvent } from '../ai/lines';
 import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
 import { SoundManager, sfxForEvent } from '../audio/sound';
@@ -203,7 +205,18 @@ async function boot() {
         teach = { title: 'Safe tiles you held when you dealt in:', kinds };
       }
       if (canSave) recordHandInBackground(handRecordFor(g, handMoments)); // lessons' practice hands count too
-      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost });
+      // Road points: lesson practice earns nothing. Saving runs in the background and never blocks the result.
+      let earned: { label: string; pts: number }[] = [];
+      if (!inLesson && !lessonGame) {
+        const got = applyAwards(road, handAwards(g.round));
+        if (got.gained.length) {
+          road = got.state;
+          void saveRoad(road);
+          earned = got.gained.map(a => ({ label: a.label, pts: a.pts }));
+          for (const a of got.gained.filter(x => x.fanfare)) await showFanfare(a.label, `+${a.pts} road points`);
+        }
+      }
+      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost }, earned);
     },
     askKeepPlaying() {
       const wrap = document.createElement('div');
@@ -221,9 +234,18 @@ async function boot() {
       if (lessonGame && !narrationSeen.has('placement')) { await narrate('placement'); prevRoundGame = null; }
       if (clearSaveWhenGameEnds({ inLesson })) await clearGame();
       const st = finalStandings(g);
+      let earnedHtml = '';
+      if (!inLesson && !lessonGame) {
+        const got = applyAwards(road, gameAwards(g, String(g.seed)));
+        if (got.gained.length) {
+          road = got.state;
+          void saveRoad(road);
+          earnedHtml = `<div class="road-earned">${got.gained.map(a => `<span>+${a.pts} · ${a.label}</span>`).join('')}</div>`;
+        }
+      }
       const wrap = document.createElement('div');
       wrap.className = 'overlay';
-      wrap.innerHTML = `<div class="panel"><h2>Final standings</h2><table class="scores">${st.map(r => `<tr><td>${r.place}.</td><td>${names[r.seat]}</td><td>${r.points.toLocaleString()}</td><td>${r.result > 0 ? '+' : ''}${r.result}</td></tr>`).join('')}</table><div class="row"><button class="btn">Back to menu</button></div></div>`;
+      wrap.innerHTML = `<div class="panel"><h2>Final standings</h2><table class="scores">${st.map(r => `<tr><td>${r.place}.</td><td>${names[r.seat]}</td><td>${r.points.toLocaleString()}</td><td>${r.result > 0 ? '+' : ''}${r.result}</td></tr>`).join('')}</table>${earnedHtml}<div class="row"><button class="btn">Back to menu</button></div></div>`;
       document.body.append(wrap);
       await new Promise<void>(res => wrap.querySelector('button')!.addEventListener('click', () => { wrap.remove(); res(); }));
     },

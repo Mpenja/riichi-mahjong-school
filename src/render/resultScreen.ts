@@ -29,7 +29,7 @@ function indicatorRow(termId: TermId, shown: Tile[] | null, back: string, backCo
 const tiles = (kinds: { kind: number; red: boolean }[]) => `<div class="mini-hand">${kinds.slice().sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind)).map(t => `<img alt="" src="${svgDataUri(tileFaceSvg(t.kind, t.red))}">`).join('')}</div>`;
 
 /** Shows how a hand ended. Every yaku line can be tapped for its explanation. Resolves on "Next hand". */
-export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand', backColor = '#E9B949', teach?: { title: string; kinds: number[] }, sticks?: { left: number; cost: number }): Promise<void> {
+export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand', backColor = '#E9B949', teach?: { title: string; kinds: number[] }, sticks?: { left: number; cost: number }, earned: { label: string; pts: number }[] = []): Promise<void> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay result';
   let html = '';
@@ -57,6 +57,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
   }
   const note = sticks ? stickNote(result, names, sticks.left, sticks.cost) : '';
   if (note) html += `<p class="stick-note"><button class="head-term" data-term="riichi_stick">供託</button> ${esc(note)}</p>`;
+  if (earned.length) html += `<div class="road-earned">${earned.map(e => `<span>+${e.pts} · ${esc(e.label)}</span>`).join('')}</div>`;
   if (teach) html += `<div class="teach-row"><b>${esc(teach.title)}</b>${teach.kinds.length ? tiles(teach.kinds.map(kind => ({ kind, red: false }))) : '<p>None of your tiles were safe.</p>'}</div>`;
   const pays = 'payments' in result ? result.payments : [];
   const delta = [0, 0, 0, 0];
