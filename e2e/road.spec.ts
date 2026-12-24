@@ -180,3 +180,15 @@ test('a yakuman fanfare shows every time', async ({ page }) => {
     await expect(page.locator('.result')).toBeVisible();
   }
 });
+
+test('the yakuman moment fits a small phone, button included', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await ronAndResult(page, 'quickYakuman');
+  const y = page.locator('.fanfare-yakuman');
+  await expect(y).toBeVisible({ timeout: 20000 });
+  await page.waitForTimeout(4500);
+  await expect(y.getByRole('button')).toBeInViewport({ ratio: 1 });
+  expect(await page.locator('.ff-y').evaluate(e => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+  // room for a second yakuman name and a row of called tiles
+  expect(375 - (await page.locator('.ff-y').boundingBox())!.height).toBeGreaterThan(60);
+});

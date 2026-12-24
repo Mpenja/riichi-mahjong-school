@@ -126,8 +126,10 @@ export function yakuTab(d: StatsData): { name: string; panels: Panel[] }[] {
 /** One point per finished game that has data for the measure, oldest first. */
 export function series(d: StatsData, id: SeriesId): { gameAt: number; value: number }[] {
   const out: { gameAt: number; value: number }[] = [];
+  const byGame = new Map<string, StatsHand[]>();
+  for (const h of d.hands) { const l = byGame.get(h.gameId); if (l) l.push(h); else byGame.set(h.gameId, [h]); }
   for (const g of [...d.games].sort((a, b) => a.at - b.at)) {
-    const hs = d.hands.filter(h => h.gameId === g.id), w = hs.filter(h => h.result === 'won');
+    const hs = byGame.get(g.id) ?? [], w = hs.filter(h => h.result === 'won');
     const v = id === 'han' ? avg(w.map(h => h.han)) : id === 'readyTurn' ? avg(hs.map(h => h.readyTurn)) : id === 'winScore' ? avg(w.map(h => h.points))
       : id === 'scoreChange' ? avg(hs.map(h => h.scoreChange)) : hs.length ? hs.filter(h => h.result === 'dealt_in').length / hs.length : null;
     if (v !== null) out.push({ gameAt: g.at, value: v });

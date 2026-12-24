@@ -17,3 +17,9 @@ test('saved stats come back', async () => {
   await saveStats(d);
   expect(await loadStats()).toEqual(d);
 });
+test('garbled saved entries are dropped', async () => {
+  await kvSet('stats', { v: 1, since: 5, hands: [null, 3, { gameId: 'a', result: 'won', riichi: false, called: false, scoreChange: 0 }], games: [null, { id: 'a', place: 1, score: 1, at: 1 }, { id: 'b' }] });
+  const d = await loadStats();
+  expect(d.hands).toHaveLength(1);
+  expect(d.games).toHaveLength(1);
+});

@@ -37,5 +37,27 @@ test('a game is recorded once', () => {
   d = addGame(d, statsGameFor(g, false));
   expect(d.games).toHaveLength(1);
   expect(d.games[0]).toMatchObject({ id: '42', place: 1, score: 40000, placement: false });
-  expect(addHand(emptyStats(), { gameId: '1' } as never).hands).toHaveLength(1);
+  expect(addHand(emptyStats(), { gameId: '1', key: 'k' } as never).hands).toHaveLength(1);
+});
+
+test('a hand seen twice (closed on the result screen, then continued) is recorded once', () => {
+  const g = game();
+  const h = statsHandFor(g, '42', {});
+  expect(h.key).toBe(`42:${g.handIndex}`);
+  const d = addHand(addHand(emptyStats(), h), statsHandFor(g, '42', {}));
+  expect(d.hands).toHaveLength(1);
+});
+test('a table flip gives your riichi stick back', () => {
+  const g = game();
+  const players = g.round.players.map((p, i) => (i === 0 ? { ...p, riichi: 'riichi' as const } : p));
+  const round = { ...g.round, players, result: { type: 'tableFlip', seat: 1, payments: [] } };
+  expect(statsHandFor({ ...g, round } as unknown as GameState, '42', {}).scoreChange).toBe(0);
+});
+test('ready turn counts only when your hand really is ready after your discard', async () => {
+  const { readyAfterDiscard } = await import('../../src/stats/record');
+  const { parseKinds } = await import('../../src/engine/tiles');
+  const g = game();
+  const withHand = (s: string, discards: number) => ({ ...g.round, players: g.round.players.map((p, i) => (i === 0 ? { ...p, hand: parseKinds(s).map((kind, j) => tile(kind, 500 + j)), discards: Array.from({ length: discards }, (_, j) => disc(27, j)) } : p)) });
+  expect(readyAfterDiscard(withHand('234m567p678s55s78s', 6))).toBe(6);
+  expect(readyAfterDiscard(withHand('234m567p11s5s78s1z9p', 6))).toBeUndefined();
 });

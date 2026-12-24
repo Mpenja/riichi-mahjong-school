@@ -14,9 +14,8 @@ import { CAST } from '../ai/personality';
 import { handAwards, gameAwards } from '../road/earn';
 import { showFanfare, showBigHand } from '../render/fanfare';
 import { fanfareFor } from '../road/fanfare';
-import { addGame, addHand, emptyStats, statsGameFor, statsHandFor, type StatsData } from '../stats/record';
+import { addGame, addHand, emptyStats, readyAfterDiscard, statsGameFor, statsHandFor, type StatsData } from '../stats/record';
 import { loadStats, saveStats } from '../persist/stats';
-import { shanten } from '../engine/shanten';
 import { pickLine, type LineEvent } from '../ai/lines';
 import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
 import { SoundManager, sfxForEvent } from '../audio/sound';
@@ -82,10 +81,10 @@ async function boot() {
   const shown = (id: MomentId) => { coach = markShown(coach, id); saveCoachState(); };
   const judged = (id: MomentId, good: boolean) => { if (good) coach = markGood(coach, id); handMoments.push({ id, good }); saveCoachState(); };
   const canSave = await storageAvailable();
-  if (canSave) road = await loadRoad();
+  if (canSave) road = await loadRoad();   // with no storage the road lives in memory for this visit
   // Stats for the Stats page: kept in memory, saved in the background (from this update on; lessons never count).
   let stats: StatsData = canSave ? await loadStats() : emptyStats();
-  let handTrack: { readyTurn?: number } = {};   // with no storage the road lives in memory for this visit
+  let handTrack: { readyTurn?: number } = {};
   if (canSave) coach = await loadCoach();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
@@ -144,6 +143,8 @@ async function boot() {
     },
     async onEvents(events, state) {
       for (const e of events) { const id = sfxForEvent(e); if (id) sound.play(id); }
+      // Stats: the first of your discards after which your hand really was ready.
+      if (handTrack.readyTurn === undefined && events.some(e => e.type === 'discard' && e.seat === 0)) handTrack.readyTurn = readyAfterDiscard(state);
       // Opponents talk: a riichi, a win, or a win off your tile. Said after any coach card is up, so they never cover it.
       const lines: { seat: 1 | 2 | 3; e: LineEvent }[] = [];
       for (const e of events) {
@@ -184,10 +185,6 @@ async function boot() {
     },
     async onHumanDecision(g) { await persist(g); },
     async beforeHumanDecision(view, legal) {
-      // The first turn you could throw into a ready hand.
-      if (handTrack.readyTurn === undefined && view.hand.length % 3 === 2 && shanten(view.hand.map(t => t.kind), view.players[0].melds.length) <= 0) {
-        handTrack.readyTurn = view.players[0].discards.length + 1;
-      }
       const plan = planDecision(momentsBeforeDecision(view, legal, coach, coachOn()));
       pending = plan.judge.map(id => ({ id, view }));
       if (opponentRiichiPending && legal.some(a => a.type === 'discard')) { pending.push({ id: 'opponent_riichi', view }); opponentRiichiPending = false; }

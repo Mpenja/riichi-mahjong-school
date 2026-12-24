@@ -485,3 +485,9 @@ button.stat-row { cursor: pointer; min-height: 30px; } .stat-row.dim { color: #9
 .line-chart .grid { stroke: #EEE7D6; } .line-chart .line { fill: none; stroke: #1F5A47; stroke-width: 2; } .line-chart .ma { fill: none; stroke: #EFC75E; stroke-width: 4; opacity: .7; }
 .line-chart circle { fill: #1F5A47; }
 @media (max-width: 560px) { .stats .cols { grid-template-columns: minmax(0, 1fr); } }
+/* Short landscape phones: the yakuman moment shrinks so a double yakuman or called sets still fit with the button. */
+@media (max-height: 420px) {
+  .ff-brush { font-size: 48px; } .ff-y-label { font-size: 11px; } .ff-y { gap: 1px; padding: 2px; } .ff-y-name .jp { font-size: 22px; } .ff-y-name .en { font-size: 15px; }
+  .ff-tiles { margin-top: 4px; } .ff-tile { width: 26px; height: 34px; font-size: 13px; } .ff-tile small { font-size: 9px; }
+  .ff-y-line { margin-top: 4px; font-size: 14px; } .fanfare-yakuman .btn { margin-top: 4px; min-height: 40px; }
+}
