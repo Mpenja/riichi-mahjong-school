@@ -105,9 +105,10 @@ export function newlyReached(before: RoadState, after: RoadState): { at: number;
 export type SafetyHelper = 'always' | 'hints' | 'off';
 
 /** Whether the safe-tile markers show: always on before the 'teaching' stop, then as the player's Safe-tile helper says. */
-export function safetyOn(o: { hints: boolean; coach: boolean; safetyHelper: SafetyHelper }, s: RoadState, riichiExplained: boolean): boolean {
+/** `lessonPractice`: a lesson 1–12 practice hand, whose coach always explains a riichi with the markers, so they show then even when Off. */
+export function safetyOn(o: { hints: boolean; coach: boolean; safetyHelper: SafetyHelper }, s: RoadState, riichiExplained: boolean, lessonPractice = false): boolean {
   if (!isOpen(s, 'teaching')) return true;
   if (o.safetyHelper === 'always') return true;
-  if (o.safetyHelper === 'off') return false;
+  if (o.safetyHelper === 'off') return lessonPractice && riichiExplained;
   return effectiveTeaching(o, s).hints || riichiExplained;
 }

@@ -26,6 +26,7 @@ function walk(id: number) {
     return here;
   });
 }
+const handAfter = (r: RoundState, k: TileKind) => { const h = r.players[0].hand.map(t => t.kind); h.splice(h.indexOf(k), 1); return h; };
 const puzzles = (id: number) => walk(id).filter(({ step }) => step.expect?.kind === 'tapTile');
 const isPuzzle = (s: { expect?: { kind: string } }) => !!s.expect && s.expect.kind !== 'next';
 const accepted = (id: number) => puzzles(id).map(({ step }) => (step.expect as { tileKinds: TileKind[] }).tileKinds);
@@ -134,6 +135,9 @@ test('lesson 15: each puzzle accepts exactly the discards with the most live til
     expect([...(step.expect as { tileKinds: TileKind[] }).tileKinds].sort((a, b) => a - b), step.text).toEqual(bestShapeDiscards(g.round));
   }
   expect(accepted(15)).toEqual([K('6p'), K('6p')]);
+  // final review: the count is the only difference: either ready hand keeps all simples, so neither needs riichi
+  const count = puzzles(15)[1].g.round, simple = (k: TileKind) => k < 27 && k % 9 !== 0 && k % 9 !== 8;
+  for (const k of K('5p6p')) expect(handAfter(count, k).every(simple)).toBe(true);
 });
 
 test('every action puzzle is legal at its step and has a hint', () => {
@@ -145,7 +149,6 @@ test('every action puzzle is legal at its step and has a hint', () => {
   }
 });
 
-const handAfter = (r: RoundState, k: TileKind) => { const h = r.players[0].hand.map(t => t.kind); h.splice(h.indexOf(k), 1); return h; };
 
 test('lesson 16: a ready hand with no yaku declares riichi; a ready 4-han hand keeps all simples and stays quiet', () => {
   const steps = walk(16);
@@ -175,6 +178,8 @@ test('lesson 18: both tables are the last hand with set scores; fold with the ri
   const [lead, chase] = puzzles(18).map(p => p.g);
   for (const g of [lead, chase]) { expect(g.round.roundNumber).toBe(4); expect(g.scores.reduce((a, b) => a + b, 0)).toBe(100000); }
   expect(lead.round.scores[0]).toBe(Math.max(...lead.round.scores));
+  expect(lead.round.scores[0] - lead.round.scores[1]).toBe(4000);           // final review: the card's gap is the one on screen
+  expect(ADVANCED_LESSONS.find(l => l.id === 18)!.steps[0].text).toContain('4,000');
   const leadHand = lead.round.players[0].hand.map(t => t.kind);
   expect(Math.min(...[...new Set(leadHand)].map(k => shanten(handAfter(lead.round, k), 0)))).toBe(1); // "one from ready"
   expect(shanten(handAfter(chase.round, K('9m')[0]), 0)).toBe(0);
@@ -187,4 +192,20 @@ test('docs/teaching/advanced-lessons.md is up to date', () => {
   const path = 'docs/teaching/advanced-lessons.md';
   if (process.env.UPDATE_DOCS) writeFileSync(path, advancedLessonsMarkdown());
   expect(readFileSync(path, 'utf8')).toBe(advancedLessonsMarkdown());
+});
+
+test('lesson 16: the quiet hand really scores what the card says: 4 han, about 8,000 on a discard (final review)', () => {
+  const step = ADVANCED_LESSONS.find(l => l.id === 16)!.steps.find(s => s.expect?.kind === 'tapTile')!;
+  let r = dealFor(step.deal!, HOUSE_DEFAULT, players).round;
+  const nine = r.players[0].hand.find(t => t.kind === K('9m')[0])!;
+  r = applyAction(r, 0, { type: 'discard', tileId: nine.id }).state;
+  r = playScript(r, [{ seat: 1, discard: 'drawn' }]);                 // the right player throws a 2 of characters
+  const ron = legalActions(r, 0).find(a => a.type === 'ron')!;
+  expect(ron).toBeDefined();
+  r = applyAction(r, 0, ron).state;
+  const win = (r.result as unknown as { wins: { score: { han: number; points?: number } }[]; payments: number[] }).wins[0];
+  expect(win.score.han).toBe(4);
+  const paid = (r.result as unknown as { payments: { to: number; amount: number }[] }).payments.filter(p => p.to === 0).reduce((n, p) => n + p.amount, 0);
+  expect(paid).toBe(8000);                                                    // House rules round 4 han 30 fu up to mangan
+  expect(ADVANCED_LESSONS.find(l => l.id === 16)!.steps.map(s => s.text).join(' ')).toContain('about 8,000');
 });

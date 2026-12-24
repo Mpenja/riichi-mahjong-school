@@ -105,7 +105,7 @@ async function boot() {
   let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
   const applyTermLevel = () => {
     renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain);
-    ctl.showHints = teaching().hints; ctl.showSafety = safetyOn(options, road, riichiExplained);
+    ctl.showHints = teaching().hints; ctl.showSafety = safetyOn(options, road, riichiExplained, coachForced);
   };
   let inLesson = false; // lessons and their practice hands never overwrite your saved game
   const persist = async (g: GameState) => {
@@ -177,7 +177,11 @@ async function boot() {
       opponentRiichiPending = true;
       riichiExplained = true; applyTermLevel(); ctl.redraw();
       shown('opponent_riichi');
-      const text = coachText({ id: 'opponent_riichi', stage, tiles: [] }, view);
+      const told = coachText({ id: 'opponent_riichi', stage, tiles: [] }, view);
+      // with the Safe-tile helper Off there are no markers to point to
+      const text = ctl.showSafety ? told : { ...told,
+        body: 'They are one tile from winning, and their hand is locked. Tiles they have already thrown are fully safe against them.',
+        nudge: 'Riichi! Tiles they have already thrown are safe against them.' };
       if (stage === 'nudge') { showNudge(ctl.layout.callout, text.nudge); say(); }
       else {
         const card = showCoachCard(ctl.layout.callout, text, [{ label: 'Got it', action: null, primary: true }], () => explain(text.more));
@@ -392,7 +396,7 @@ async function boot() {
         abandonPractice: () => { ctl.abandon(); coachForced = false; lessonGame = false; },
         showResult: g => showResult(g.round.result!, names, g.round.scores, explain, 'Next', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, undefined, { left: g.round.riichiSticks, cost: g.rules.riichiCost }),
       });
-      } finally { inLesson = false; coachForced = false; lessonGame = false; applyTermLevel(); }
+      } finally { inLesson = false; coachForced = false; lessonGame = false; ctl.showReady = true; applyTermLevel(); }
       if (result === 'done') {
         await markLessonDone(lesson.id);
         earn(creditAwards([lesson.id], { passed: [], stars: [] }), { toastPoints: true });

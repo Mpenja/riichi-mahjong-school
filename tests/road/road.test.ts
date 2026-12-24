@@ -84,3 +84,10 @@ test('safe-tile helper: forced on before 550, then follows the setting', async (
   expect(safetyOn(o(false, 'hints'), at(550), false)).toBe(false);
   expect(safetyOn(o(false, 'hints'), at(550), true)).toBe(true);
 });
+test('safe-tile helper Off still shows the markers the coach points to in a lesson 1–12 practice hand (final review)', async () => {
+  const { safetyOn } = await import('../../src/road/road');
+  const off = { hints: true, coach: true, safetyHelper: 'off' as const };
+  expect(safetyOn(off, at(550), true, true)).toBe(true);    // lesson practice: the coach explained the riichi and names the markers
+  expect(safetyOn(off, at(550), false, true)).toBe(false);  // until then, Off is off
+  expect(safetyOn(off, at(550), true)).toBe(false);         // ordinary games: Off is off
+});

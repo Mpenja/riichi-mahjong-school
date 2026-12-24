@@ -61,10 +61,10 @@ export const ADVANCED_LESSONS: Lesson[] = [
         expect: tap('6p'), wrongHint: 'Keep 3-4: it waits on 2 and 5, eight tiles. Throw the 6 of circles.' },
       { title: 'Pair waits', text: 'Two pairs waiting for either to become a set (shanpon) win on at most four tiles, like edge and middle waits. A single-tile wait has only three.' },
       { title: 'Live tiles', text: 'Tiles you can see, in your hand, the discards or the dora indicator, can\'t come to you. Count what\'s left: those are your live tiles.' },
-      { title: 'Count them', text: 'A new hand, and you can be ready two ways: 5-6 of circles, or a pair wait on the 9 of bamboo and 5 of circles. Count the live tiles for each. Tap the tile you\'d throw.',
-        deal: deal(1, '234m678m567s99s55p', { give: { 1: '4p4p', 2: '4p7p', 3: '7p' }, live: '1z2z3z1z2z3z1z6p', dead: '6z6z6z6z7z',
-          before: [{ seat: 1, discard: '4p' }, { seat: 2, discard: '4p' }, { seat: 3, discard: '7p' }, { seat: 0, discard: 'drawn' }, { seat: 1, discard: '4p' }, { seat: 2, discard: '7p' }, { seat: 3, discard: 'drawn' }] }),
-        expect: tap('6p'), wrongHint: 'Three 4s and two 7s of circles are out, so 5-6 waits on only three tiles. The pairs wait on four: throw the 6 of circles.' },
+      { title: 'Count them', text: 'A new hand, and you can be ready two ways: 5-6 of circles, or a pair wait on the 2 of bamboo and 5 of circles, both with all simples. Count the live tiles for each, then tap the tile you\'d throw.',
+        deal: deal(1, '234m678m567s22s55p', { give: { 1: '4p4p', 2: '4p7p', 3: '7p7p' }, live: '1z2z3z1z2z3z1z6p', dead: '6z6z6z6z7z',
+          before: [{ seat: 1, discard: '4p' }, { seat: 2, discard: '4p' }, { seat: 3, discard: '7p' }, { seat: 0, discard: 'drawn' }, { seat: 1, discard: '4p' }, { seat: 2, discard: '7p' }, { seat: 3, discard: '7p' }] }),
+        expect: tap('6p'), wrongHint: 'Three 4s and three 7s of circles are out, so 5-6 waits on only two tiles. The pairs wait on four: throw the 6 of circles.' },
       { title: 'Before you\'re ready', text: 'The same count works earlier: keep the tiles that leave the most ways to improve. Two-sided shapes usually win, so break edges and middle shapes first.' },
       { title: 'Your turn', text: 'In the practice hand, count before each discard: which shape leaves you the most live tiles?' },
     ],
@@ -78,10 +78,10 @@ export const ADVANCED_LESSONS: Lesson[] = [
         expect: { kind: 'action', type: 'discard', riichi: true }, wrongHint: 'This hand needs a yaku to win on a discard. Tap リーチ Riichi, then throw the North.' },
       { title: 'Riichi when it helps', text: 'Riichi gives a hand with no yaku a way to win. With a good wait it also adds a han, and ippatsu and ura dora can add more.' },
       { title: 'Ready with a yaku', text: 'A new hand. One discard makes you ready, and two dora are already in it. Tap the tile you\'d throw.',
-        // 345m 567s 678p 55s + 67m: all simples, pinfu, two dora (5s; indicator 4s) = 4 han 30 fu, 7,700 on a discard
-        deal: deal(3, '345m567s678p55s67m', { live: '1z9m', dead: '2z2z2z2z4s', before: [{ seat: 3, discard: 'drawn' }] }),
+        // 345m 234s 678p 55s + 67m: all simples, pinfu, two plain 5s as dora (indicator 4s) = 4 han 30 fu: 8,000 rounded up (House), 7,700 without
+        deal: deal(3, '345m234s678p55s67m', { live: '1z9m2m', dead: '2z2z2z2z4s', before: [{ seat: 3, discard: 'drawn' }] }),
         expect: tap('9m'), wrongHint: 'Throw the 9 of characters: 3-4-5-6-7 then waits on 2, 5 or 8, with all simples and pinfu.' },
-      { title: 'ダマ Stay quiet', text: 'All simples, pinfu and two dora: 4 han, 7,700 points on a discard, with no riichi. Riichi would only make it 8,000, and it tells everyone to fold. Staying quiet (dama) keeps the wait hidden and lets you fold later if you must.' },
+      { title: 'ダマ Stay quiet', text: 'All simples, pinfu and two dora: 4 han, about 8,000 points on a discard already. Riichi would add almost nothing, and it tells everyone to fold. Staying quiet (dama) keeps the wait hidden and lets you fold later if you must.' },
       { title: 'Which one?', text: 'Riichi when the hand needs a yaku, or when it\'s cheap and the wait is good. Stay quiet when the hand already has a yaku and is big.' },
       { title: 'Your turn', text: 'In the practice hand, when you\'re ready, ask: does this hand need riichi?' },
     ],
@@ -106,7 +106,7 @@ export const ADVANCED_LESSONS: Lesson[] = [
     id: 18, title: 'The last hand', kanji: 'オーラス', practice: 'lastHand', advanced: true, hideSafety: true,
     opponents: ['salvatore', 'gianluigi', 'lorenzo'],
     steps: [
-      { title: 'オーラス The last hand', text: 'The last hand decides final places, so play for your place, not for points. You lead, and the dealer on your right, 3,000 behind you, just declared riichi.',
+      { title: 'オーラス The last hand', text: 'The last hand decides final places, so play for your place, not for points. You lead by 4,000, and the dealer on your right just declared riichi.',
         // right player: 234m 456p 678s 55s 23p, waiting on 1 or 4 of circles; genbutsu 9s and 2s
         deal: deal(1, '234m567p88m234s6s6z', { give: { 1: '234m456p678s5s2p9s2s' }, live: '5s1z2z3z3p1z2z9p', before: rightRiichi('9s', '2s'),
           lastHand: { scores: [31000, 28000, 22000, 19000] } }) },

@@ -54,3 +54,18 @@ test('the safe-tile helper can stay on with hints off', async ({ page }) => {
   }
   await expect(page.locator('#a11y-hand button[data-safety]').first()).toBeAttached();
 });
+
+test('with the helper Off, the coach explains a riichi without pointing to markers (final review)', async ({ page }) => {
+  await graduate(page);
+  await page.goto('/');
+  await page.click('[data-choice="options"]');
+  await page.locator('#opt-coach').check();
+  await page.locator('#opt-safety').selectOption('off');
+  await page.locator('#opt-done').click();
+  await page.goto('/?preset=opponentRiichi&fast=1');
+  const card = page.locator('.coach-card', { hasText: 'declared riichi' });
+  await expect(card).toBeVisible({ timeout: 15000 });
+  await expect(card).not.toContainText('🛡');
+  await expect(card).toContainText('already thrown');
+  await expect(page.locator('#a11y-hand button[data-safety]')).toHaveCount(0);
+});

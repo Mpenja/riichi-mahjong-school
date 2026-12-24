@@ -75,8 +75,8 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    Tiles you can see, in your hand, the discards or the dora indicator, can't come to you. Count what's left: those are your live tiles.
 
 5. **Count them** — *player taps: 6p*  
-   A new hand, and you can be ready two ways: 5-6 of circles, or a pair wait on the 9 of bamboo and 5 of circles. Count the live tiles for each. Tap the tile you'd throw.  
-   *If wrong:* Three 4s and two 7s of circles are out, so 5-6 waits on only three tiles. The pairs wait on four: throw the 6 of circles.
+   A new hand, and you can be ready two ways: 5-6 of circles, or a pair wait on the 2 of bamboo and 5 of circles, both with all simples. Count the live tiles for each, then tap the tile you'd throw.  
+   *If wrong:* Three 4s and three 7s of circles are out, so 5-6 waits on only two tiles. The pairs wait on four: throw the 6 of circles.
 
 6. **Before you're ready**  
    The same count works earlier: keep the tiles that leave the most ways to improve. Two-sided shapes usually win, so break edges and middle shapes first.
@@ -100,7 +100,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    *If wrong:* Throw the 9 of characters: 3-4-5-6-7 then waits on 2, 5 or 8, with all simples and pinfu.
 
 4. **ダマ Stay quiet**  
-   All simples, pinfu and two dora: 4 han, 7,700 points on a discard, with no riichi. Riichi would only make it 8,000, and it tells everyone to fold. Staying quiet (dama) keeps the wait hidden and lets you fold later if you must.
+   All simples, pinfu and two dora: 4 han, about 8,000 points on a discard already. Riichi would add almost nothing, and it tells everyone to fold. Staying quiet (dama) keeps the wait hidden and lets you fold later if you must.
 
 5. **Which one?**  
    Riichi when the hand needs a yaku, or when it's cheap and the wait is good. Stay quiet when the hand already has a yaku and is big.
@@ -137,7 +137,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
 ## 18. The last hand (オーラス)
 
 1. **オーラス The last hand**  
-   The last hand decides final places, so play for your place, not for points. You lead, and the dealer on your right, 3,000 behind you, just declared riichi.
+   The last hand decides final places, so play for your place, not for points. You lead by 4,000, and the dealer on your right just declared riichi.
 
 2. **Protect the lead** — *player taps: 2s*  
    Your hand is one from ready and worth a little. Tap the tile you'd throw.  

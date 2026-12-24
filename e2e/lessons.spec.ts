@@ -298,3 +298,17 @@ for (const [w, h] of [[667, 375], [568, 320]] as const) {
     expect(box.x + box.width).toBeLessThanOrEqual(w);
   });
 }
+
+test('leaving an advanced lesson during its cards brings the ready panel back (final review)', async ({ page }) => {
+  await graduate(page);
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="15"]').click();
+  await page.locator('.lesson-card [data-next]').click();
+  await expect(page.locator('.lesson-card')).toContainText('Pick the wait');
+  await page.locator('.lesson-card [data-quit]').click();
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="7"]').click();
+  await expect(page.locator('.lesson-card')).toContainText('Declare riichi');
+  await expect(page.locator('.riichi-panel.show')).toBeVisible();
+});
