@@ -76,3 +76,56 @@ test('★★★ watches open hands', () => {
   expect(tileDanger(threat, 33, 'reading')).toBeGreaterThan(0.5);
   expect(tileDanger(threat, 33, 'basic')).toBe(0);
 });
+
+// Character habits
+import { runTournament } from '../../src/sim/tournament';
+
+function cheapRon(): RoundState {
+  // Seat 0 waits on 6s-9s with an all-simples hand (1 han on 6s). Dealer seat 3 throws 6s.
+  let s: RoundState = startRound({ seed: 4, dealer: 3 as Seat, roundWind: EAST, roundNumber: 1, honba: 0, riichiSticks: 0, scores: [30000, 30000, 30000, 30000], tileSet: 'A', rules: WRC,
+    preset: { hands: ['234m567m234p55s78s', '19p19s1234567z1m9p', '2468m2468p2468s6z', '111z222z333z444z6s'], live: '5z' } });
+  const throw6s = legalActions(s, 3).find(a => a.type === 'discard' && !a.riichi && s.players[3].hand.find(t => t.id === a.tileId)!.kind === 23)!;
+  return applyAction(s, 3, throw6s).state;
+}
+test('gianluigi passes a cheap ron early and takes it late', () => {
+  const s = cheapRon();
+  const legal = legalActions(s, 0);
+  expect(legal.some(a => a.type === 'ron')).toBe(true);
+  const early = decide(viewFor(s, 0), legal, personalityById('gianluigi'), createRng(1));
+  expect(early.action.type).toBe('pass');
+  expect(early.reason).toMatch(/Under 3 han/);
+  const late = decide({ ...viewFor(s, 0), liveCount: 8 }, legal, personalityById('gianluigi'), createRng(1));
+  expect(late.action.type).toBe('ron');
+  expect(decide(viewFor(s, 0), legal, personalityById('salvatore'), createRng(1)).action.type).toBe('ron');
+});
+test('gianluigi never stalls a hand', () => {
+  expect(() => runTournament({ tables: [['gianluigi', 'enzo', 'martina', 'paolo']], gamesPerTable: 8, seed: 5 })).not.toThrow();
+}, 120000);
+
+// Open hands need a yaku
+test('an open hand with no value set keeps all-simples rather than sit ready with no yaku', () => {
+  // Called 345m. Throwing 5s would be ready on 6s/9p, but neither win has a yaku; throwing 9p keeps tanyao alive.
+  const base = viewFor(deal(1), 0);
+  const v0 = { ...base, players: base.players.map((p, i) => (i === 0 ? { ...p, melds: [{ type: 'chi' as const, kinds: [2, 3, 4], open: true, from: 3 as Seat }] } : p)) };
+  const { v, legal } = withHand(v0, '678p234s66s99p5s');
+  for (const id of ['lorenzo', 'salvatore', 'bianca']) expect(thrown(v, decide(v, legal, personalityById(id), createRng(1)).action)).toBe(17);
+});
+test('no chi of a run with a terminal when all-simples is the only yaku', () => {
+  let s: RoundState = startRound({ seed: 4, dealer: 3 as Seat, roundWind: EAST, roundNumber: 1, honba: 0, riichiSticks: 0, scores: [30000, 30000, 30000, 30000], tileSet: 'A', rules: WRC,
+    preset: { hands: ['12m456p678s34s77p9s', '19p19s1234567z1m9p', '2468m2468p2468s6z', '111z222z333z444z3m'], live: '5z' } });
+  const throw3m = legalActions(s, 3).find(a => a.type === 'discard' && !a.riichi && s.players[3].hand.find(t => t.id === a.tileId)!.kind === 2)!;
+  s = applyAction(s, 3, throw3m).state;
+  const legal = legalActions(s, 0);
+  expect(legal.some(a => a.type === 'chi')).toBe(true);
+  for (let seed = 1; seed <= 10; seed++) expect(decide(viewFor(s, 0), legal, personalityById('bianca'), createRng(seed)).action.type).toBe('pass');
+});
+test('eleonora usually stays quiet with a yaku; salvatore declares riichi', () => {
+  const { v, legal } = withHand(viewFor(deal(1), 0), '234m567m23p678s55s9p', [30]);
+  const nine = v.hand.find(t => t.kind === 17)!;
+  const all: Action[] = [...legal, { type: 'discard', tileId: nine.id, riichi: true }];
+  const riichis = (id: string) => [...Array(20).keys()].filter(i => (decide(v, all, personalityById(id), createRng(i + 1)).action as { riichi?: boolean }).riichi).length;
+  expect(riichis('salvatore')).toBe(20);
+  expect(riichis('eleonora')).toBeLessThan(8);
+  const quiet = decide(v, all, personalityById('eleonora'), createRng(1));
+  if (!(quiet.action as { riichi?: boolean }).riichi) expect(quiet.reason).toMatch(/stay quiet/);
+});

@@ -2,10 +2,32 @@ import type { Action } from '../engine/round';
 import type { PlayerView } from '../engine/view';
 import type { Rng } from '../engine/rng';
 import { acceptance, shanten } from '../engine/shanten';
-import { isHonor, isTerminalOrHonor, kindLabel, termForTile, type Tile, type TileKind } from '../engine/tiles';
+import { isHonor, isRedId, isTerminalOrHonor, kindLabel, termForTile, type Tile, type TileKind } from '../engine/tiles';
 import { tileDanger, visibleCounts } from './danger';
 import type { Personality } from './personality';
 import { estimateHandValue } from './value';
+import { scoreHand } from '../engine/score';
+
+/** Han a would-be win scores, judged from the player's own view (ippatsu, haitei and the like count as unknown). */
+export function winHan(view: PlayerView, win: Action): number {
+  const me = view.players[view.seat];
+  const byTsumo = win.type === 'tsumo';
+  const tiles = byTsumo ? view.hand : view.claimTile ? [...view.hand, view.claimTile] : view.hand;
+  const winTile = byTsumo ? (view.justDrew ?? view.hand[view.hand.length - 1]).kind : view.claimTile!.kind;
+  const meldReds = me.melds.reduce((n, m) => n + (m.tileIds ?? []).filter(id => isRedId(id, view.rules)).length, 0);
+  const sc = scoreHand({
+    concealed: tiles.map(t => t.kind), melds: me.melds, winTile, byTsumo,
+    seatWind: 27 + ((view.seat - view.dealer + 4) % 4), roundWind: view.roundWind, isDealer: view.seat === view.dealer,
+    riichi: me.riichi, ippatsu: false, haitei: false, houtei: false, rinshan: false, chankan: false,
+    tenhou: false, chiihou: false, renhou: false,
+    doraIndicators: view.doraIndicators.map(t => t.kind), uraIndicators: [], redCount: tiles.filter(t => t.red).length + meldReds, rules: view.rules,
+  });
+  return sc ? sc.han : 0;
+}
+
+function lastHandOfGame(view: PlayerView): boolean {
+  return view.roundWind === (view.rules.rounds === 1 ? 27 : 28) && view.roundNumber === 4;
+}
 
 export { tileDanger } from './danger';
 
@@ -20,7 +42,18 @@ function valueBias(view: PlayerView, k: TileKind, p: Personality): number {
   const seatWind = 27 + ((view.seat - view.dealer + 4) % 4);
   const valuable = k >= 31 || k === seatWind || k === view.roundWind;
   const dora = view.doraIndicators.some(t => (t.kind < 27 ? t.kind - (t.kind % 9) + ((t.kind % 9) + 1) % 9 : t.kind <= 30 ? 27 + ((t.kind - 26) % 4) : 31 + ((t.kind - 30) % 3)) === k);
-  return (valuable ? 0.5 + p.habits.bigHandBias : 0) + (dora ? 1 : 0) + (isTerminalOrHonor(k) && !valuable ? -0.3 : 0);
+  const lean = p.habits.tanyaoLean ?? 0;
+  return (valuable ? 0.5 + p.habits.bigHandBias - lean : 0) + (dora ? 1 : 0) + (isTerminalOrHonor(k) && !valuable ? -0.3 - lean : 0);
+}
+
+function isValueHonor(view: PlayerView, k: TileKind): boolean {
+  return k >= 31 || k === 27 + ((view.seat - view.dealer + 4) % 4) || k === view.roundWind;
+}
+
+/** An open hand with no value-tile set: its only yaku can be all-simples (tanyao). */
+function needsSimples(view: PlayerView): boolean {
+  const melds = view.players[view.seat].melds;
+  return melds.some(m => m.open) && !melds.some(m => m.type !== 'chi' && isValueHonor(view, m.kinds[0]));
 }
 
 function evaluateDiscards(view: PlayerView, legal: Action[], p: Personality): Candidate[] {
@@ -36,7 +69,9 @@ function evaluateDiscards(view: PlayerView, legal: Action[], p: Personality): Ca
     if (seen.has(key)) continue;
     seen.add(key);
     const rest = view.hand.filter(t => t.id !== tile.id).map(t => t.kind);
-    const sh = shanten(rest, meldCount);
+    let sh = shanten(rest, meldCount);
+    // Ready but with no yaku: an open hand without a value set needs all simples, so an outside tile still to throw is a step away.
+    if (sh <= 0 && needsSimples(view) && rest.some(k => isTerminalOrHonor(k) && !(isValueHonor(view, k) && rest.filter(x => x === k).length >= 3))) sh = 1;
     out.push({ tile, action: a, shanten: sh, accept: -1, danger: tileDanger(view, tile.kind, p.skill.safety), value: valueBias(view, tile.kind, p) });
   }
   const best = Math.min(...out.map(c => c.shanten));
@@ -56,8 +91,14 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   const threatened = view.players.some((pl, i) => i !== view.seat && pl.riichi !== 'none')
     || (p.skill.safety === 'reading' && cands.some(c => c.danger > 0));
   const bestSh = Math.min(...cands.map(c => c.shanten));
+  // An open hand with no value-tile set has only all-simples (tanyao) for a yaku, so outside tiles go first.
+  const simplesOnly = p.skill.countsVisible && needsSimples(view);
+  // A tanyao lover gives up a little speed (up to 2 fewer winning tiles) to throw outside tiles early, so she can call later.
+  const lean = p.habits.tanyaoLean ?? 0;
+  const topAccept = Math.max(...cands.filter(c => c.shanten === bestSh).map(c => c.accept));
+  const outside = (c: Candidate) => (simplesOnly || (lean > 0 && c.accept >= topAccept - Math.round(lean * 2.5))) && isTerminalOrHonor(c.tile.kind) && !isValueHonor(view, c.tile.kind) ? 0 : 1;
   const push = cands.filter(c => c.shanten === bestSh && !(c.action as { riichi?: boolean }).riichi)
-    .sort((a, b) => b.accept - a.accept || a.value - b.value || (isHonor(b.tile.kind) ? 1 : 0) - (isHonor(a.tile.kind) ? 1 : 0))[0] ?? cands[0];
+    .sort((a, b) => outside(a) - outside(b) || b.accept - a.accept || a.value - b.value || (isHonor(b.tile.kind) ? 1 : 0) - (isHonor(a.tile.kind) ? 1 : 0))[0] ?? cands[0];
 
   if (threatened && view.players[view.seat].riichi === 'none' && !p.habits.neverFolds && p.skill.pushFold === 'value') {
     // Weigh it: chance to win × what the hand is worth, against chance to deal in × what that usually costs.
@@ -71,7 +112,8 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
     if (push.danger > 0.3) return { action: push.action, reason: `It's worth the risk: my hand is ${bestSh <= 0 ? 'ready' : 'close'} and worth about ${value.toLocaleString('en-US')}, so I push ${name(push.tile.kind)}.` };
   }
   if (threatened && view.players[view.seat].riichi === 'none' && !p.habits.neverFolds && p.skill.pushFold === 'threshold') {
-    const limit = bestSh >= 1 ? p.habits.foldThreshold : Math.min(1, p.habits.foldThreshold + 0.3);
+    // Ready hands push a little further; a cautious player stays cautious even then.
+    const limit = bestSh >= 1 ? p.habits.foldThreshold : Math.min(0.8, p.habits.foldThreshold * 2);
     if (push.danger > limit) {
       const safest = cands.filter(c => !(c.action as { riichi?: boolean }).riichi)
         .map(c => ({ c, tie: rng.next() }))
@@ -86,19 +128,41 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
 
   const riichiOpts = cands.filter(c => (c.action as { riichi?: boolean }).riichi);
   if (riichiOpts.length && p.skill.riichiChoice === 'value') {
-    // Stay quiet (dama) when the hand already has a yaku and is big enough, or the wait is too thin to advertise.
-    const r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
+    // Stay quiet (dama) only when the hand already has a yaku and is big without riichi.
+    let r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
+    if (p.habits.trickyWaits) {
+      // Among near-equal waits, pick the one that looks safe to others: suji of my own discards, or honors.
+      const mine = view.players[view.seat].discards.map(d => d.tile.kind);
+      const looksSafe = (c: Candidate) => {
+        const rest = view.hand.filter(t => t.id !== c.tile.id).map(t => t.kind);
+        return acceptance(rest, view.players[view.seat].melds.length, visibleCounts(view))
+          .filter(x => isHonor(x.kind) || mine.some(d => !isHonor(d) && Math.floor(d / 9) === Math.floor(x.kind / 9) && Math.abs((d % 9) - (x.kind % 9)) === 3)).length;
+      };
+      r = riichiOpts.filter(c => c.accept >= r.accept - 1).sort((a, b) => looksSafe(b) - looksSafe(a) || b.accept - a.accept)[0];
+    }
     const rest = view.hand.filter(t => t.id !== r.tile.id);
     const est = estimateHandValue(view, rest.map(t => t.kind), rest.filter(t => t.red).length);
-    const damaWorth = est.yakuHan >= 1 && (est.han - 1 >= 3 || r.accept <= 3);
-    if (!damaWorth && rng.next() < Math.max(p.habits.riichiEagerness, 0.85)) return { action: r.action, reason: `My hand is ready (tenpai), so I declare riichi, discarding ${name(r.tile.kind)}.` };
+    // Riichi nearly always pays; a strong player stays quiet only when the hand is already big without it.
+    const big = est.han - 1 >= 4;
+    const damaWorth = est.yakuHan >= 1 && (big || rng.next() < (p.habits.damaLean ?? 0));
+    if (!damaWorth) return { action: r.action, reason: `My hand is ready (tenpai), so I declare riichi, discarding ${name(r.tile.kind)}.` };
     if (damaWorth) {
       const quiet = cands.find(c => c.tile.id === r.tile.id && !(c.action as { riichi?: boolean }).riichi);
-      if (quiet) return { action: quiet.action, reason: `I'm ready, but I stay quiet: the hand already has a yaku${r.accept <= 3 ? ' and my wait is thin' : ' and is worth plenty'}.` };
+      if (quiet) return { action: quiet.action, reason: `I'm ready, but I stay quiet: the hand already has a yaku${big ? ' and is worth plenty' : ', and nobody will see it coming'}.` };
     }
   }
   if (riichiOpts.length && p.skill.riichiChoice === 'eager' && rng.next() < p.habits.riichiEagerness) {
-    const r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
+    let r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
+    if (p.habits.trickyWaits) {
+      // Among near-equal waits, pick the one that looks safe to others: suji of my own discards, or honors.
+      const mine = view.players[view.seat].discards.map(d => d.tile.kind);
+      const looksSafe = (c: Candidate) => {
+        const rest = view.hand.filter(t => t.id !== c.tile.id).map(t => t.kind);
+        return acceptance(rest, view.players[view.seat].melds.length, visibleCounts(view))
+          .filter(x => isHonor(x.kind) || mine.some(d => !isHonor(d) && Math.floor(d / 9) === Math.floor(x.kind / 9) && Math.abs((d % 9) - (x.kind % 9)) === 3)).length;
+      };
+      r = riichiOpts.filter(c => c.accept >= r.accept - 1).sort((a, b) => looksSafe(b) - looksSafe(a) || b.accept - a.accept)[0];
+    }
     return { action: r.action, reason: `My hand is ready (tenpai), so I declare riichi, discarding ${name(r.tile.kind)}.` };
   }
   return {
@@ -135,7 +199,9 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
   const before = shanten(kinds, meldCount);
   const seatWind = 27 + ((view.seat - view.dealer + 4) % 4);
   const yakuhai = tile.kind >= 31 || tile.kind === seatWind || tile.kind === view.roundWind;
-  const allSimple = view.rules.kuitan && [...kinds, tile.kind].filter(k => !isTerminalOrHonor(k)).length >= kinds.length - 1;
+  // A tanyao lover calls toward all-simples even with a couple of outside tiles left to throw.
+  const slack = 1 + Math.round((p.habits.tanyaoLean ?? 0) * 1.5);
+  const allSimple = view.rules.kuitan && [...kinds, tile.kind].filter(k => !isTerminalOrHonor(k)).length >= kinds.length - slack;
   for (const a of legal) {
     if (a.type !== 'pon' && a.type !== 'chi') continue;
     const used = a.type === 'pon' ? [tile.kind, tile.kind] : a.tileIds.map(id => view.hand.find(t => t.id === id)!.kind);
@@ -144,8 +210,10 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
     // after a call you discard one; best case shanten of remaining 3n+1 tiles minus one discard
     let after = 99;
     for (let i = 0; i < rest.length; i++) after = Math.min(after, shanten(rest.filter((_, j) => j !== i), meldCount + 1));
-    const hasYakuPath = (a.type === 'pon' && yakuhai) || allSimple;
-    if (after < before && hasYakuPath && (yakuhai || rng.next() < p.habits.callEagerness)) {
+    const meldSimple = used.every(k => !isTerminalOrHonor(k)) && !isTerminalOrHonor(tile.kind);
+    const hasYakuPath = (a.type === 'pon' && yakuhai) || (allSimple && meldSimple && (needsSimples(view) || view.players[view.seat].melds.length === 0));
+    const eager = a.type === 'chi' || !yakuhai ? Math.min(1, p.habits.callEagerness + (allSimple ? (p.habits.tanyaoLean ?? 0) * 0.3 : 0)) : p.habits.callEagerness;
+    if (after < before && hasYakuPath && (yakuhai || rng.next() < eager)) {
       return { action: a, reason: a.type === 'pon'
         ? `I call pon on ${name(tile.kind)}${yakuhai ? ' — a value tile, so the hand has a yaku' : ''}.`
         : `I call chi with ${name(tile.kind)} to speed up an all-simples hand.` };
@@ -156,6 +224,12 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
 
 export function decide(view: PlayerView, legal: Action[], p: Personality, rng: Rng): BotDecision {
   const win = legal.find(a => a.type === 'tsumo' || a.type === 'ron');
+  if (win && p.habits.minHan && view.liveCount > 10 && !lastHandOfGame(view) && winHan(view, win) < p.habits.minHan) {
+    const reason = `Under ${p.habits.minHan} han? Not worth it — I'm playing for more.`;
+    if (win.type === 'ron') return { action: { type: 'pass' }, reason };
+    const turn = decideTurn(view, legal.filter(a => a.type !== 'tsumo'), p, rng);
+    return { action: turn.action, reason };
+  }
   if (win) return { action: win, reason: win.type === 'tsumo' ? 'I drew my winning tile — tsumo!' : 'That tile completes my hand — ron!' };
   if (view.awaiting.kind === 'claims') return decideClaim(view, legal, p, rng);
   return decideTurn(view, legal, p, rng);

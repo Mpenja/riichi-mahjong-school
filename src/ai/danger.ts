@@ -61,7 +61,7 @@ function kabeDanger(k: TileKind, visible: number[], plain: number): number {
   return plain;
 }
 
-/** Danger from players who haven't declared riichi but whose calls show a big hand coming: two dragon triplets, one suit, or three calls. */
+/** Danger from players who haven't declared riichi but whose calls show a hand coming: two dragon triplets, one suit, three calls, or two calls late in the hand. */
 function openThreat(view: PlayerView, k: TileKind): number {
   let worst = 0;
   view.players.forEach((p, seat) => {
@@ -72,6 +72,11 @@ function openThreat(view: PlayerView, k: TileKind): number {
     if (dragons >= 2 && k >= 31 && !p.melds.some(m => m.kinds[0] === k)) d = 0.8;
     else if (suits.size === 1 && !suits.has('z') && k < 27 && ['m', 'p', 's'][Math.floor(k / 9)] === [...suits][0]) d = 0.6;
     else if (p.melds.length >= 3 && !isHonor(k)) d = 0.35;
+    else if (view.liveCount < 40 && !genbutsu(view, seat).has(k)) {
+      // Two calls past the middle of the hand: probably ready. Middle tiles are likeliest to hit; seen-out honors are safe.
+      const visible = visibleCounts(view);
+      d = isHonor(k) ? (visible[k] >= 3 ? 0 : 0.15) : isTerminal(k) ? 0.2 : 0.35;
+    }
     worst = Math.max(worst, d);
   });
   return worst;

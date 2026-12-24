@@ -25,10 +25,11 @@ export const CAST: Personality[] = [
   c('giulia', 'Giulia', 1, 'Plays it safe and folds at the first riichi.', { callEagerness: 0.2, foldThreshold: 0.1, bigHandBias: 0.2, riichiEagerness: 0.7 }),
   c('lorenzo', 'Lorenzo', 2, 'Balanced and steady.', { callEagerness: 0.4, foldThreshold: 0.4, bigHandBias: 0.3, riichiEagerness: 0.7 }),
   c('bianca', 'Bianca', 2, 'Fast and open; loves all-simples.', { callEagerness: 0.8, foldThreshold: 0.5, bigHandBias: 0.1, riichiEagerness: 0.5, tanyaoLean: 0.8 }),
-  c('parigi', 'Parigi', 2, 'Defensive; folds early and well.', { callEagerness: 0.3, foldThreshold: 0.15, bigHandBias: 0.2, riichiEagerness: 0.6 }),
+  c('parigi', 'Parigi', 2, 'Defensive; folds early and well.', { callEagerness: 0.3, foldThreshold: 0.15, bigHandBias: 0.2, riichiEagerness: 0.6 },
+    { ...SKILL[2], safety: 'reading' }),   // reads open hands and kabe, but still folds by a simple threshold
   c('francesca', 'Francesca', 2, 'Patient; closed hands and riichi.', { callEagerness: 0.05, foldThreshold: 0.4, bigHandBias: 0.3, riichiEagerness: 0.9 }),
   c('gianluigi', 'Gianluigi', 3, 'Big hands or nothing.', { callEagerness: 0.3, foldThreshold: 0.45, bigHandBias: 0.9, riichiEagerness: 0.7, minHan: 3 }),
-  c('eleonora', 'Eleonora', 3, 'Quiet and hard to read.', { callEagerness: 0.3, foldThreshold: 0.4, bigHandBias: 0.4, riichiEagerness: 0.5, damaLean: 0.7, trickyWaits: true }),
+  c('eleonora', 'Eleonora', 3, 'Quiet and hard to read.', { callEagerness: 0.3, foldThreshold: 0.4, bigHandBias: 0.4, riichiEagerness: 0.5, damaLean: 0.8, trickyWaits: true }),
   c('salvatore', 'Salvatore', 3, 'Calm all-rounder.', { callEagerness: 0.45, foldThreshold: 0.4, bigHandBias: 0.4, riichiEagerness: 0.7 }),
   c('rita', 'Nonna Rita', 3, 'The final boss.', { callEagerness: 0.45, foldThreshold: 0.4, bigHandBias: 0.45, riichiEagerness: 0.7 }, SKILL.boss),
 ];

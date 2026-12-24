@@ -20,3 +20,4 @@ test('★★★ out-place ★★', () => {
   console.log('T4', JSON.stringify(Object.fromEntries([...S2, ...S3].map(id => [id, { p: +s[id].avgPlacement.toFixed(2), w: +s[id].winRate.toFixed(3), d: +s[id].dealInRate.toFixed(3) }]))));
   expect(mean(s, S3, 'avgPlacement')).toBeLessThan(mean(s, S2, 'avgPlacement') - 0.12);
 }, 300000);
+

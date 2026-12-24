@@ -9,7 +9,11 @@ test('twelve characters in star order with unique ids', () => {
   expect(STAR1.map(c => c.id)).toEqual(IDS.slice(0, 4));
 });
 test('stars set the skill', () => {
-  for (const c of CAST) expect(c.skill).toBe(c.id === 'rita' ? SKILL.boss : SKILL[c.stars]);
+  for (const c of CAST) {
+    if (c.id === 'rita') expect(c.skill).toBe(SKILL.boss);
+    else if (c.id === 'parigi') expect(c.skill).toEqual({ ...SKILL[2], safety: 'reading' });   // ★★ who reads the table
+    else expect(c.skill).toBe(SKILL[c.stars]);
+  }
   expect(SKILL.boss.lookahead).not.toBeNull();
   for (const t of [1, 2, 3] as const) expect(SKILL[t].lookahead).toBeNull();
 });
