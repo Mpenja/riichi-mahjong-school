@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { startGame } from './helpers';
+import { startGame, graduate } from './helpers';
 
 test('your name and custom rules are saved and used by the next new game', async ({ page }) => {
   await page.goto('/');
@@ -23,6 +23,7 @@ test('your name and custom rules are saved and used by the next new game', async
 });
 
 test('Options has the teaching switches, reset coach and a play-log line', async ({ page }) => {
+  await graduate(page);   // the switches unlock on the road
   await page.goto('/');
   await page.click('[data-choice="options"]');
   await expect(page.locator('#opt-coach')).toBeChecked();
