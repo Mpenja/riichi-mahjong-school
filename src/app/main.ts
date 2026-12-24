@@ -9,7 +9,7 @@ import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
 import { showStats } from './statsScreen';
 import { loadRoad, saveRoad } from '../persist/road';
-import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, newlyReached, emptyRoad, type Award, type RoadState } from '../road/road';
+import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, newlyReached, emptyRoad, safetyOn, type Award, type RoadState } from '../road/road';
 import { CAST } from '../ai/personality';
 import { handAwards, gameAwards } from '../road/earn';
 import { showFanfare, showBigHand } from '../render/fanfare';
@@ -103,7 +103,7 @@ async function boot() {
   let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
   const applyTermLevel = () => {
     renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain);
-    ctl.showHints = teaching().hints; ctl.showSafety = teaching().hints || riichiExplained;
+    ctl.showHints = teaching().hints; ctl.showSafety = safetyOn(options, road, riichiExplained);
   };
   let inLesson = false; // lessons and their practice hands never overwrite your saved game
   const persist = async (g: GameState) => {

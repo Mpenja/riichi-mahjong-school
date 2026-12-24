@@ -111,3 +111,9 @@ test('migrateStored keeps the teaching fields', () => {
   const o = normalizeOptions(migrateStored({ coach: false, termCards: 'off' }));
   expect([o.coach, o.termCards]).toEqual([false, 'off']);
 });
+test('old options get the safe-tile helper "With hints"', async () => {
+  const { normalizeOptions } = await import('../../src/app/settings');
+  expect(normalizeOptions({}).safetyHelper).toBe('hints');
+  expect(normalizeOptions({ safetyHelper: 'always' }).safetyHelper).toBe('always');
+  expect(normalizeOptions({ safetyHelper: 'nonsense' }).safetyHelper).toBe('hints');
+});

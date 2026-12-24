@@ -101,3 +101,13 @@ export function newlyReached(before: RoadState, after: RoadState): { at: number;
   const a = total(before), b = total(after);
   return STOPS.filter(st => (st.at > a && st.at <= b) || (st.unlock === 'graduation' && after.graduated && a < st.at));
 }
+
+export type SafetyHelper = 'always' | 'hints' | 'off';
+
+/** Whether the safe-tile markers show: always on before the 'teaching' stop, then as the player's Safe-tile helper says. */
+export function safetyOn(o: { hints: boolean; coach: boolean; safetyHelper: SafetyHelper }, s: RoadState, riichiExplained: boolean): boolean {
+  if (!isOpen(s, 'teaching')) return true;
+  if (o.safetyHelper === 'always') return true;
+  if (o.safetyHelper === 'off') return false;
+  return effectiveTeaching(o, s).hints || riichiExplained;
+}

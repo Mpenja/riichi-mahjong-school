@@ -169,6 +169,7 @@ export const LESSONS: Lesson[] = [
         expect: { kind: 'tapTile', tileKinds: K('28m') }, wrongHint: 'Suji of a 5 are the 2 and the 8 of the same suit.' },
       { title: '壁 Kabe', text: 'When you can see all four of a tile, nobody can hold a two-sided wait that needs it. With all four 8s visible, nobody can wait on a 9 with 7-8, so a 9 can only lose to a pair, triplet or single wait.' },
       { title: 'ベタオリ Folding', text: 'When your hand is far from ready and someone has riichi, throw only safe tiles. Folding keeps you from paying for their ron, though you may still pay a little on their self-draw or at a draw.' },
+      { title: 'Keep the markers', text: 'The 🛡 and ◐ marks you just used can stay on in every game. Turn them on any time in Options › Safe-tile helper, even with the other hints off.' },
     ],
   },
   {

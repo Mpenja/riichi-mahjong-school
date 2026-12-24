@@ -221,7 +221,10 @@ Generated from the app. Suggest wording changes in chat.
 5. **ベタオリ Folding**  
    When your hand is far from ready and someone has riichi, throw only safe tiles. Folding keeps you from paying for their ron, though you may still pay a little on their self-draw or at a draw.
 
-6. **Practice hand** — one hand against ★ players with the coach on.
+6. **Keep the markers**  
+   The 🛡 and ◐ marks you just used can stay on in every game. Turn them on any time in Options › Safe-tile helper, even with the other hints off.
+
+7. **Practice hand** — one hand against ★ players with the coach on.
 
 ## 11. Dora and scoring (点数)
 

@@ -38,3 +38,19 @@ test('Options has the teaching switches, reset coach and a play-log line', async
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('riichi-options')!));
   expect([stored.coach, stored.termCards]).toEqual([false, 'everything']);
 });
+
+test('the safe-tile helper can stay on with hints off', async ({ page }) => {
+  await graduate(page);
+  await page.goto('/');
+  await page.click('[data-choice="options"]');
+  await page.locator('#opt-hints').uncheck();
+  await page.locator('#opt-safety').selectOption('always');
+  await page.locator('#opt-done').click();
+  await page.goto('/?preset=opponentRiichi&fast=1');
+  for (let i = 0; i < 60 && !(await page.locator('#a11y-hand button[data-safety]').count()); i++) {
+    const got = page.locator('.coach-card').getByRole('button', { name: 'Got it' });
+    if (await got.count()) await got.first().click().catch(() => {});
+    await page.waitForTimeout(200);
+  }
+  await expect(page.locator('#a11y-hand button[data-safety]').first()).toBeAttached();
+});

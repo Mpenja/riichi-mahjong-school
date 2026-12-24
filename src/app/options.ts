@@ -40,7 +40,12 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
     <h3>Teaching</h3>
     <label class="opt"><input type="checkbox" id="opt-coach" ${o.coach || teachLock !== null ? 'checked' : ''}${teachLock !== null ? ' disabled' : ''}> Coach: stops to explain new moments</label>
     <label class="opt"><input type="checkbox" id="opt-hints" ${o.hints || teachLock !== null ? 'checked' : ''}${teachLock !== null ? ' disabled' : ''}> Hints: how close you are, what's in reach, safe tiles</label>
-    ${teachLock !== null ? `<p class="note">🔒 Turning these off unlocks at ${teachLock.toLocaleString('en-US')} road points.</p>` : ''}
+    <label class="opt">Safe-tile helper <select id="opt-safety">
+      <option value="always"${o.safetyHelper === 'always' ? ' selected' : ''}>Always on</option>
+      <option value="hints"${o.safetyHelper === 'hints' ? ' selected' : ''}>With hints</option>
+      <option value="off"${o.safetyHelper === 'off' ? ' selected' : ''}>Off</option></select></label>
+    <p class="note">Marks how risky each of your tiles is while someone is in riichi.</p>
+    ${teachLock !== null ? `<p class="note">🔒 Turning these off unlocks at ${teachLock.toLocaleString('en-US')} road points (the safe-tile helper stays on until then).</p>` : ''}
     <label class="opt" for="opt-cards">Term cards <select id="opt-cards">
         <option value="off"${o.termCards === 'off' ? ' selected' : ''}>Off</option>
         <option value="standard"${o.termCards === 'standard' ? ' selected' : ''}>Standard</option>
@@ -69,6 +74,7 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
         rulesetId: $<HTMLSelectElement>('opt-rules').value as RulesetId, custom, playerName: $<HTMLInputElement>('opt-name').value,
         coach: teachLock !== null ? o.coach : $<HTMLInputElement>('opt-coach').checked, hints: teachLock !== null ? o.hints : $<HTMLInputElement>('opt-hints').checked, termCards: $<HTMLSelectElement>('opt-cards').value,
         speechBubbles: $<HTMLInputElement>('opt-bubbles').checked,
+        safetyHelper: $<HTMLSelectElement>('opt-safety').value as AppOptions['safetyHelper'],
       });
       saveOptions(out);
       wrap.remove();

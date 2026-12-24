@@ -19,6 +19,8 @@ export interface AppOptions {
   coach: boolean; hints: boolean; termCards: TermCardLevel;
   /** Opponents' speech bubbles (riichi, wins). */
   speechBubbles: boolean;
+  /** Safe-tile markers while someone is in riichi: always, with Hints (the default), or never. */
+  safetyHelper: 'always' | 'hints' | 'off';
 }
 
 export const NAME_MAX = 16;
@@ -53,6 +55,7 @@ export function normalizeOptions(raw: unknown): AppOptions {
     backs, rulesetId, custom: cleanCustom(o.custom), playerName: cleanName(o.playerName),
     coach: typeof o.coach === 'boolean' ? o.coach : true, hints: typeof o.hints === 'boolean' ? o.hints : true, termCards,
     speechBubbles: typeof o.speechBubbles === 'boolean' ? o.speechBubbles : true,
+    safetyHelper: o.safetyHelper === 'always' || o.safetyHelper === 'off' ? o.safetyHelper : 'hints',
   };
 }
 

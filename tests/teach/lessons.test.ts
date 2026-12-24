@@ -181,3 +181,8 @@ test('lesson 7 explains that riichi sticks stay on the table when nobody wins, f
   expect(step.text).toMatch(/next player to win/);
   expect(l7.steps.indexOf(step)).toBeLessThan(l7.steps.length - 1); // before the closing "When to riichi"
 });
+test('lesson 10 ends by pointing to the Safe-tile helper', async () => {
+  const { LESSONS } = await import('../../src/teach/lessons/content');
+  const ten = LESSONS.find(l => l.id === 10)!;
+  expect(ten.steps[ten.steps.length - 1].text).toMatch(/Options.*Safe-tile helper/);
+});

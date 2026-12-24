@@ -74,3 +74,13 @@ test('stops reached between two totals are named, for the "unlocked" message', a
   expect(newlyReached(at(140), at(360)).map(s => s.label)).toEqual(['Lessons 7–12', '★★ players']);
   expect(newlyReached(at(360), at(370))).toEqual([]);
 });
+test('safe-tile helper: forced on before 550, then follows the setting', async () => {
+  const { safetyOn } = await import('../../src/road/road');
+  const o = (hints: boolean, safetyHelper: 'always' | 'hints' | 'off') => ({ hints, coach: true, safetyHelper });
+  expect(safetyOn(o(false, 'off'), at(0), false)).toBe(true);
+  expect(safetyOn(o(false, 'always'), at(550), false)).toBe(true);
+  expect(safetyOn(o(true, 'off'), at(550), true)).toBe(false);
+  expect(safetyOn(o(true, 'hints'), at(550), false)).toBe(true);
+  expect(safetyOn(o(false, 'hints'), at(550), false)).toBe(false);
+  expect(safetyOn(o(false, 'hints'), at(550), true)).toBe(true);
+});
