@@ -211,3 +211,59 @@ test('lesson 13 hides the markers and its one-chance puzzle takes a hint, then t
   await page.locator('#a11y-hand button[data-kind="17"]').first().evaluate((x: HTMLButtonElement) => x.click()); // 9 of circles
   await expect(card).toContainText('No chance');
 });
+
+test('lesson 13 runs to its practice hand, seated with Eleonora, Salvatore and Lorenzo', async ({ page }) => {
+  test.setTimeout(120000);
+  await graduate(page);
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="13"]').click();
+  const answers: Record<string, number> = { 'One chance': 17, 'The riichi tile': 11 }; // 9 and 3 of circles
+  for (let i = 0; i < 20; i++) {
+    const card = page.locator('.lesson-card');
+    await expect(card).toBeVisible();
+    if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+    else if (await card.locator('[data-practice]').count()) { await card.locator('[data-practice]').click(); break; }
+    else {
+      const text = (await card.textContent()) ?? '';
+      const kind = Object.entries(answers).find(([t]) => text.includes(t))?.[1];
+      expect(kind, `a puzzle card: ${text}`).toBeDefined();
+      await page.locator(`#a11y-hand button[data-kind="${kind}"]`).first().evaluate((x: HTMLButtonElement) => x.click());
+    }
+    await page.waitForTimeout(100);
+  }
+  await expect(page.locator('.lesson-card')).toHaveCount(0);
+  const names = await page.locator('.who .name').allTextContents();
+  for (const n of ['Eleonora', 'Salvatore', 'Lorenzo']) expect(names).toContain(n);
+});
+
+for (const [lesson, steps] of [
+  [16, { 'Ready, but no yaku': ['riichi', 30], 'Ready with a yaku': [8] }],
+  [17, { 'A call that pays': ['pon'], 'A call that kills': ['pass'] }],
+  [18, { 'Protect the lead': [19], 'A cheap win is enough': [8] }],
+] as const) {
+  test(`lesson ${lesson}'s puzzles can be answered on the real table and it reaches its practice`, async ({ page }) => {
+    test.setTimeout(120000);
+    await graduate(page);
+    await page.goto('/?fast=1');
+    await page.click('[data-choice="lessons"]');
+    await page.locator(`.lessons-panel [data-lesson="${lesson}"]`).click();
+    for (let i = 0; i < 20; i++) {
+      const card = page.locator('.lesson-card');
+      await expect(card).toBeVisible();
+      const text = (await card.textContent()) ?? '';
+      const answer = Object.entries(steps).find(([t]) => text.includes(t))?.[1];
+      if (answer) {
+        for (const a of answer) {
+          if (typeof a === 'string') await page.locator(`.action-bar [data-action="${a}"]`).click();
+          else await page.locator(`#a11y-hand button[data-kind="${a}"]`).first().evaluate((x: HTMLButtonElement) => x.click());
+        }
+        await expect(card).not.toContainText(text.slice(0, 30));
+      } else if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+      else if (await card.locator('[data-practice]').count()) { await card.locator('[data-practice]').click(); break; }
+      await page.waitForTimeout(100);
+    }
+    await expect(page.locator('.lesson-card')).toHaveCount(0);
+    if (lesson === 18) await expect(page.locator('.who .name').first()).toBeAttached();
+  });
+}

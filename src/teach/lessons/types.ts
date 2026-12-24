@@ -6,7 +6,8 @@ import type { Seat, TileKind } from '../../engine/tiles';
 export interface ScriptedDiscard { seat: Seat; discard: string | 'drawn'; riichi?: boolean }
 
 /** A deal for a lesson step: who deals, the tiles, and discards that happen before the step's question. */
-export interface LessonDeal { dealer: Seat; spec: RoundPresetSpec; before?: ScriptedDiscard[] }
+/** `lastHand`: the table is the last hand of an East-only game (East 4) with these scores (lesson 18). */
+export interface LessonDeal { dealer: Seat; spec: RoundPresetSpec; before?: ScriptedDiscard[]; lastHand?: { scores: [number, number, number, number] } }
 
 export type StepExpect = { kind: 'tapTile'; tileKinds: TileKind[] } | { kind: 'action'; type: Action['type']; riichi?: boolean } | { kind: 'next' };
 

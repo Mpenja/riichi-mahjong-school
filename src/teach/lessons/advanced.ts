@@ -12,7 +12,6 @@ const rightRiichi = (first: string, riichiTile: string): ScriptedDiscard[] => [
   { seat: 1, discard: first }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }, { seat: 0, discard: 'drawn' },
   { seat: 1, discard: riichiTile, riichi: true }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' },
 ];
-
 export const ADVANCED_LESSONS: Lesson[] = [
   {
     id: 13, title: 'Reading the discards', kanji: '読み', practice: 'hand', advanced: true, hideSafety: true,
@@ -70,4 +69,76 @@ export const ADVANCED_LESSONS: Lesson[] = [
       { title: 'Your turn', text: 'Next, a hand against Bianca, Lorenzo and Francesca. Before each discard, count which shape leaves you the most live tiles.' },
     ],
   },
+  {
+    id: 16, title: 'Riichi or stay quiet', kanji: 'リーチ・ダマ', practice: 'hand', advanced: true, hideSafety: true,
+    opponents: ['eleonora', 'francesca', 'salvatore'],
+    steps: [
+      { title: 'Ready, but no yaku', text: 'Your hand is ready on 3 or 6 of characters, but it has no yaku: the 7-8-9 rules out all simples and the three 2s rule out pinfu. Without riichi it can only win by drawing the tile yourself. What do you do with the North you drew?',
+        deal: deal(0, '789m222p345s66s45m', { live: '7z5z5z5z4z', before: [{ seat: 0, discard: 'drawn' }, { seat: 1, discard: 'drawn' }, { seat: 2, discard: 'drawn' }, { seat: 3, discard: 'drawn' }] }),
+        expect: { kind: 'action', type: 'discard', riichi: true }, wrongHint: 'This hand needs a yaku to win on a discard. Tap リーチ Riichi, then throw the North.' },
+      { title: 'Riichi when it helps', text: 'Riichi gives a hand with no yaku a way to win. With a good wait it also adds a han, and ippatsu and ura dora can add more.' },
+      { title: 'Ready with a yaku', text: 'A new hand. One discard makes you ready, and two dora are already in it. Tap the tile you\'d throw.',
+        // 345m 567s 678p 55s + 67m: all simples, pinfu, two dora (5s; indicator 4s) = 4 han 30 fu, 7,700 on a discard
+        deal: deal(3, '345m567s678p55s67m', { live: '1z9m', dead: '2z2z2z2z4s', before: [{ seat: 3, discard: 'drawn' }] }),
+        expect: tap('9m'), wrongHint: 'Keep 6-7: it waits on 5 or 8, all simples and pinfu. Throw the 9 of characters.' },
+      { title: 'ダマ Stay quiet', text: 'All simples, pinfu and two dora: 4 han, 7,700 points on a discard, with no riichi. Riichi would only make it 8,000, and it tells everyone to fold. Staying quiet (dama) keeps the wait hidden and lets you fold later if you must.' },
+      { title: 'Which one?', text: 'Riichi when the hand needs a yaku, or when it\'s cheap and the wait is good. Stay quiet when the hand already has a yaku and is big.' },
+      { title: 'Your turn', text: 'Next, a hand against Eleonora, Francesca and Salvatore. When you\'re ready, ask: does this hand need riichi?' },
+    ],
+  },
+  {
+    id: 17, title: 'Calling well', kanji: '鳴き', practice: 'hand', advanced: true, hideSafety: true,
+    opponents: ['bianca', 'martina', 'lorenzo'],
+    steps: [
+      { title: 'A call that pays', text: 'The player across threw a red dragon, and you have two. A set of dragons is a yaku by itself, so the hand can win even open. Pon or skip?',
+        deal: deal(2, '23m56m46p78s99s3z77z', { give: { 2: '7z' }, before: [{ seat: 2, discard: '7z' }] }),
+        expect: { kind: 'action', type: 'pon' }, wrongHint: 'Pon it: the dragon set gives you a yaku and a slow hand gets faster.' },
+      { title: 'Calls that keep a yaku', text: 'Good calls keep a yaku: dragons, your seat or round wind, or all simples with no 1s, 9s or honors. And call when it really speeds you up, not just to finish a set.' },
+      { title: 'A call that kills', text: 'A new hand: the player on your left threw a 4 of characters, which finishes your 2-3. Look at the rest of your hand first. Chi or skip?',
+        deal: deal(3, '23m678p345s99s58m4z', { give: { 3: '4m' }, before: [{ seat: 3, discard: '4m' }] }),
+        expect: { kind: 'action', type: 'pass' }, wrongHint: 'Open, this hand has no yaku: the 9s and the North rule out all simples. Skip it and stay closed.' },
+      { title: 'Stay closed for riichi', text: 'A closed hand can always get a yaku by declaring riichi. Open, a hand with no sure yaku may never be able to win.' },
+      { title: 'Each call costs', text: 'Every call shows part of your hand and leaves you fewer tiles to fold with. Late in a hand, a fast cheap win can still be worth a call.' },
+      { title: 'Your turn', text: 'Next, a hand against Bianca, Martina and Lorenzo. Before each call, find the yaku it keeps.' },
+    ],
+  },
+  {
+    id: 18, title: 'The last hand', kanji: 'オーラス', practice: 'lastHand', advanced: true, hideSafety: true,
+    opponents: ['salvatore', 'gianluigi', 'lorenzo'],
+    steps: [
+      { title: 'オーラス The last hand', text: 'The last hand decides final places, so play for your place, not for points. You lead, and the dealer on your right, 3,000 behind you, just declared riichi.',
+        // right player: 234m 456p 678s 55s 23p, waiting on 1 or 4 of circles; genbutsu 9s and 2s
+        deal: deal(1, '234m567p88m234s6s6z', { give: { 1: '234m456p678s5s2p9s2s' }, live: '5s1z2z3z3p1z2z9p', before: rightRiichi('9s', '2s'),
+          lastHand: { scores: [31000, 28000, 22000, 19000] } }) },
+      { title: 'Protect the lead', text: 'Your hand is one from ready and worth a little. Tap the tile you\'d throw.',
+        expect: tap('2s'), wrongHint: 'Leading in the last hand, dealing in is how you lose first place. Throw the 2 of bamboo: it\'s the riichi tile, so it can\'t win.' },
+      { title: 'Let them fight', text: 'When you lead, a hand where you don\'t pay usually keeps you on top. Fold early and let the others take risks.' },
+      { title: 'A cheap win is enough', text: 'A new last hand: you\'re 2nd, just 600 behind the player on your left. Any win puts you on top and ends the game. Tap the tile you\'d throw.',
+        deal: deal(3, '345m567s678p44s67m', { live: '1z9m', lastHand: { scores: [26700, 24000, 22000, 27300] }, before: [{ seat: 3, discard: 'drawn' }] }),
+        expect: tap('9m'), wrongHint: 'Keep all simples: 6-7 waits on 5 or 8, and you can win on any discard. Throw the 9 of characters.' },
+      { title: 'What you need', text: 'Before the last hand, work out the gap to the place above. A win off that player closes it twice as fast, because they pay what you get.' },
+      { title: 'Big when you must', text: 'If only a big hand moves you up, go for it, even if it\'s slower. If nothing realistic changes your place, play safe and keep it.' },
+      { title: 'Your turn', text: 'Next, the last hand of a game: you\'re 2nd, 2,000 behind 1st, against Salvatore, Gianluigi and Lorenzo. What do you need?' },
+    ],
+  },
 ];
+
+const NOTATION = (k: TileKind) => `${k < 27 ? (k % 9) + 1 : k - 26}${'mpsz'[Math.floor(k / 9)]}`;
+
+/** The review copy for the owner: every card, what the player does, the accepted answer and the hint. */
+export function advancedLessonsMarkdown(): string {
+  const out = ['# Advanced lessons (review copy)', '', 'Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. Suggest wording changes in chat.', ''];
+  for (const l of ADVANCED_LESSONS) {
+    out.push(`## ${l.id}. ${l.title}${l.kanji ? ` (${l.kanji})` : ''}`, '');
+    l.steps.forEach((s, i) => {
+      const e = s.expect;
+      const what = e?.kind === 'tapTile' ? ` — *player taps: ${e.tileKinds.map(NOTATION).join(' or ')}*` : e?.kind === 'action' ? ` — *player does: ${e.riichi ? 'riichi' : e.type === 'pass' ? 'skip' : e.type}*` : '';
+      out.push(`${i + 1}. **${s.title ?? ''}**${what}  `, `   ${s.text}${s.wrongHint ? `  \n   *If wrong:* ${s.wrongHint}` : ''}`, '');
+    });
+    const who = (l.opponents ?? []).map(id => id[0].toUpperCase() + id.slice(1)).join(', ');
+    const practice = l.practice === 'lastHand' ? 'the last hand of an East-only game, you 2nd and 2,000 behind 1st' : 'one hand';
+    out.push(`${l.steps.length + 1}. **Practice** — ${practice}, against ${who}, with your own Coach, Hints and Safe-tile helper settings.`, '');
+  }
+  return out.join('\n');
+}
+

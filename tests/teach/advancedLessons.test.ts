@@ -1,9 +1,10 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { HOUSE_DEFAULT } from '../../src/app/settings';
 import { dealFor, playScript } from '../../src/app/lessonRunner';
 import { applyAction, legalActions, type Action, type RoundState } from '../../src/engine/round';
 import { acceptance, shanten } from '../../src/engine/shanten';
 import { parseKinds, type TileKind } from '../../src/engine/tiles';
-import { ADVANCED_LESSONS } from '../../src/teach/lessons/advanced';
+import { ADVANCED_LESSONS, advancedLessonsMarkdown } from '../../src/teach/lessons/advanced';
 import type { GameState, PlayerSlot } from '../../src/engine/game';
 
 const players: PlayerSlot[] = [{ seat: 0, kind: 'human' }, ...[1, 2, 3].map(s => ({ seat: s as 1 | 2 | 3, kind: 'bot' as const, botId: 'enzo' }))];
@@ -26,6 +27,7 @@ function walk(id: number) {
   });
 }
 const puzzles = (id: number) => walk(id).filter(({ step }) => step.expect?.kind === 'tapTile');
+const isPuzzle = (s: { expect?: { kind: string } }) => !!s.expect && s.expect.kind !== 'next';
 const accepted = (id: number) => puzzles(id).map(({ step }) => (step.expect as { tileKinds: TileKind[] }).tileKinds);
 
 /** Every tile you can see: your hand, every discard, every called set and the dora indicators. */
@@ -48,6 +50,14 @@ function bestShapeDiscards(r: RoundState): TileKind[] {
   const top = Math.max(...options.filter(o => o.sh === best).map(o => o.live));
   return options.filter(o => o.sh === best && o.live === top).map(o => o.k).sort((a, b) => a - b);
 }
+
+test('lessons 13–18 exist in order with the spec titles', () => {
+  expect(ADVANCED_LESSONS.map(l => [l.id, l.title])).toEqual([[13, 'Reading the discards'], [14, 'Push or fold'], [15, 'Better shapes'],
+    [16, 'Riichi or stay quiet'], [17, 'Calling well'], [18, 'The last hand']]);
+  expect(ADVANCED_LESSONS.slice(3).map(l => l.opponents)).toEqual([
+    ['eleonora', 'francesca', 'salvatore'], ['bianca', 'martina', 'lorenzo'], ['salvatore', 'gianluigi', 'lorenzo']]);
+  expect(ADVANCED_LESSONS.map(l => l.practice)).toEqual(['hand', 'hand', 'hand', 'hand', 'hand', 'lastHand']);
+});
 
 test('lessons 13–15 exist with the spec titles, the ★★★ settings and their practice tables', () => {
   expect(ADVANCED_LESSONS.slice(0, 3).map(l => [l.id, l.title])).toEqual([[13, 'Reading the discards'], [14, 'Push or fold'], [15, 'Better shapes']]);
@@ -74,7 +84,7 @@ test('cards are short: 6–8 cards, 2–3 puzzles, at most three sentences each'
   for (const l of ADVANCED_LESSONS) {
     expect(l.steps.length, `lesson ${l.id}`).toBeGreaterThanOrEqual(6);
     expect(l.steps.length, `lesson ${l.id}`).toBeLessThanOrEqual(8);
-    const n = l.steps.filter(s => s.expect?.kind === 'tapTile').length;
+    const n = l.steps.filter(isPuzzle).length;
     expect(n, `lesson ${l.id} puzzles`).toBeGreaterThanOrEqual(2);
     expect(n, `lesson ${l.id} puzzles`).toBeLessThanOrEqual(3);
     for (const s of l.steps) expect(sentences(s.text), `lesson ${l.id}: ${s.text}`).toBeLessThanOrEqual(3);
@@ -85,6 +95,7 @@ test('every puzzle is your turn, its answer is in your hand, it has a hint, and 
   for (const l of ADVANCED_LESSONS) for (const { step, g } of walk(l.id)) {
     if (step.expect?.kind !== 'tapTile') continue;
     expect(legalActions(g.round, 0).some(a => a.type === 'discard'), `lesson ${l.id}: ${step.text}`).toBe(true);
+    for (const [seat, p] of g.round.players.entries()) expect(p.hand.length + p.melds.length * 3, `lesson ${l.id} seat ${seat}: ${step.text}`).toBe(seat === 0 ? 14 : 13);
     const kinds = new Set(g.round.players[0].hand.map(t => t.kind));
     expect(step.expect.tileKinds.every(k => kinds.has(k)), `lesson ${l.id}: ${step.text}`).toBe(true);
     expect(step.wrongHint, `lesson ${l.id}: ${step.text}`).toBeTruthy();
@@ -123,4 +134,57 @@ test('lesson 15: each puzzle accepts exactly the discards with the most live til
     expect([...(step.expect as { tileKinds: TileKind[] }).tileKinds].sort((a, b) => a - b), step.text).toEqual(bestShapeDiscards(g.round));
   }
   expect(accepted(15)).toEqual([K('6p'), K('6p')]);
+});
+
+test('every action puzzle is legal at its step and has a hint', () => {
+  for (const l of ADVANCED_LESSONS) for (const { step, g } of walk(l.id)) {
+    const e = step.expect;
+    if (e?.kind !== 'action') continue;
+    expect(legalActions(g.round, 0).some(a => a.type === e.type && (!e.riichi || (a.type === 'discard' && a.riichi))), `lesson ${l.id}: ${step.text}`).toBe(true);
+    expect(step.wrongHint, `lesson ${l.id}: ${step.text}`).toBeTruthy();
+  }
+});
+
+const handAfter = (r: RoundState, k: TileKind) => { const h = r.players[0].hand.map(t => t.kind); h.splice(h.indexOf(k), 1); return h; };
+
+test('lesson 16: a ready hand with no yaku declares riichi; a ready 4-han hand keeps all simples and stays quiet', () => {
+  const steps = walk(16);
+  const riichi = steps.find(({ step }) => step.expect?.kind === 'action')!;
+  expect(riichi.step.expect).toEqual({ kind: 'action', type: 'discard', riichi: true });
+  const h = riichi.g.round.players[0].hand.map(t => t.kind);
+  expect(h.some(k => [0, 8, 9, 17, 18, 26].includes(k) || k >= 27)).toBe(true);              // a 1 or 9 somewhere: no all simples
+  // the quiet hand: throw the 9 of characters to keep 6-7 for all simples and pinfu (with two dora); throwing the 6 leaves 7-9 and no yaku
+  expect(accepted(16)).toEqual([K('9m')]);
+  const quiet = puzzles(16)[0].g.round;
+  expect(shanten(handAfter(quiet, K('9m')[0]), 0)).toBe(0);
+  expect(shanten(handAfter(quiet, K('6m')[0]), 0)).toBe(0);
+  expect(quiet.wall.doraIndicators.map(t => t.kind)).toEqual(K('4s'));
+});
+
+test('lesson 17: pon a dragon pair; skip a chi that leaves an open hand with no yaku', () => {
+  expect(walk(17).filter(({ step }) => isPuzzle(step)).map(({ step }) => step.expect)).toEqual([
+    { kind: 'action', type: 'pon' }, { kind: 'action', type: 'pass' }]);
+  const skip = walk(17).find(({ step }) => step.expect?.kind === 'action' && step.expect.type === 'pass')!;
+  expect(legalActions(skip.g.round, 0).some(a => a.type === 'chi')).toBe(true);
+});
+
+test('lesson 18: both tables are the last hand with set scores; fold with the riichi tile while leading, keep the yaku when any win is enough', () => {
+  // leading in the last hand: the 2 of bamboo is the riichi tile (genbutsu) even though it breaks a set
+  // 2nd by 600: throwing the 9 keeps all simples, so any discard on 5 or 8 wins and ends the game on top
+  expect(accepted(18)).toEqual([K('2s'), K('9m')]);
+  const [lead, chase] = puzzles(18).map(p => p.g);
+  for (const g of [lead, chase]) { expect(g.round.roundNumber).toBe(4); expect(g.scores.reduce((a, b) => a + b, 0)).toBe(100000); }
+  expect(lead.round.scores[0]).toBe(Math.max(...lead.round.scores));
+  const leadHand = lead.round.players[0].hand.map(t => t.kind);
+  expect(Math.min(...[...new Set(leadHand)].map(k => shanten(handAfter(lead.round, k), 0)))).toBe(1); // "one from ready"
+  expect(shanten(handAfter(chase.round, K('9m')[0]), 0)).toBe(0);
+  const sorted = [...chase.round.scores].sort((a, b) => b - a);
+  expect(chase.round.scores[0]).toBe(sorted[1]);
+  expect(sorted[0] - sorted[1]).toBe(600);
+});
+
+test('docs/teaching/advanced-lessons.md is up to date', () => {
+  const path = 'docs/teaching/advanced-lessons.md';
+  if (process.env.UPDATE_DOCS) writeFileSync(path, advancedLessonsMarkdown());
+  expect(readFileSync(path, 'utf8')).toBe(advancedLessonsMarkdown());
 });

@@ -39,7 +39,12 @@ export function playScript(r: RoundState, script: ScriptedDiscard[]): RoundState
 
 /** Deal the step's tiles, then play its scripted discards. */
 export function dealFor(d: LessonDeal, rules: Ruleset, players: PlayerSlot[]): GameState {
-  const g = newGameWithPreset(rules, 1, players, d.spec, d.dealer);
+  let g = newGameWithPreset(rules, 1, players, d.spec, d.dealer);
+  if (d.lastHand) {
+    const scores = d.lastHand.scores.slice();
+    const base = { ...g, rules: { ...g.rules, rounds: 1 as const }, scores, firstDealer: ((d.dealer + 1) % 4) as Seat, roundWind: EAST, roundNumber: 4, handIndex: 3 };
+    g = { ...base, round: startRound({ rules: base.rules, seed: 1, dealer: d.dealer, roundWind: EAST, roundNumber: 4, honba: 0, riichiSticks: 0, scores, tileSet: 'A', preset: d.spec }) };
+  }
   return { ...g, round: playScript(g.round, d.before ?? []) };
 }
 
