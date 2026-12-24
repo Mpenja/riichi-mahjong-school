@@ -1,7 +1,7 @@
 import type { Action } from '../engine/round';
 import type { PlayerView } from '../engine/view';
 import type { Rng } from '../engine/rng';
-import { acceptance, shanten } from '../engine/shanten';
+import { acceptance, shanten, waits } from '../engine/shanten';
 import { isHonor, isRedId, isTerminalOrHonor, kindLabel, termForTile, type Tile, type TileKind } from '../engine/tiles';
 import { tileDanger, visibleCounts } from './danger';
 import type { Personality } from './personality';
@@ -103,10 +103,10 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   // Nonna Rita plays her best few choices forward in her head and keeps the one that wins most often.
   let lookedAhead = false, simulatedShare = -1;
   const la = p.skill.lookahead;
-  if (la && bestSh <= 2) {
+  if (la && bestSh <= 2 && view.players[view.seat].riichi === 'none') {
     const top = cands.filter(c => c.shanten === bestSh && !(c.action as { riichi?: boolean }).riichi && outside(c) === outside(push))
       .sort((a, b) => b.accept - a.accept).slice(0, la.candidates);
-    if (top.length >= 1) {
+    if (top.length >= 2 || threatened) {
       const out = lookaheadPick(view, top, rng, la);
       lookedAhead = out.pick !== push;
       simulatedShare = out.winShare;
@@ -160,7 +160,10 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
     const est = estimateHandValue(view, rest.map(t => t.kind), rest.filter(t => t.red).length);
     // Riichi nearly always pays; a strong player stays quiet only when the hand is already big without it.
     const big = est.han - 1 >= 4;
-    const damaWorth = est.yakuHan >= 1 && (big || rng.next() < (p.habits.damaLean ?? 0));
+    const ws = waits(rest.map(t => t.kind), view.players[view.seat].melds.length);
+    const quietView = { ...view, hand: rest };
+    const yakuOnEveryWait = ws.length > 0 && ws.every(k => winHan({ ...quietView, claimTile: { id: -1, kind: k, red: false } }, { type: 'ron' } as Action) > 0);
+    const damaWorth = yakuOnEveryWait && (big || rng.next() < (p.habits.damaLean ?? 0));
     if (!damaWorth) return { action: r.action, reason: `My hand is ready (tenpai), so I declare riichi, discarding ${name(r.tile.kind)}.` };
     if (damaWorth) {
       const quiet = cands.find(c => c.tile.id === r.tile.id && !(c.action as { riichi?: boolean }).riichi);
@@ -242,7 +245,8 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
 
 export function decide(view: PlayerView, legal: Action[], p: Personality, rng: Rng): BotDecision {
   const win = legal.find(a => a.type === 'tsumo' || a.type === 'ron');
-  if (win && p.habits.minHan && view.liveCount > 10 && !lastHandOfGame(view) && winHan(view, win) < p.habits.minHan) {
+  // In riichi the hand can't grow any more, so even a big-hand player takes what he gets.
+  if (win && p.habits.minHan && view.players[view.seat].riichi === 'none' && view.liveCount > 10 && !lastHandOfGame(view) && winHan(view, win) < p.habits.minHan) {
     const reason = `Under ${p.habits.minHan} han? Not worth it — I'm playing for more.`;
     if (win.type === 'ron') return { action: { type: 'pass' }, reason };
     const turn = decideTurn(view, legal.filter(a => a.type !== 'tsumo'), p, rng);

@@ -7,7 +7,7 @@ import type { Seat } from '../engine/tiles';
 import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
 import { pickLine, type LineEvent } from '../ai/lines';
-import { showBubble, clearBubbles } from '../render/bubbles';
+import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
 import { SoundManager, sfxForEvent } from '../audio/sound';
 import { contextFromView, showExplainer, type CardSubject } from '../explain/card';
 import type { TermId } from '../explain/terms';
@@ -140,7 +140,14 @@ async function boot() {
           showBubble(l.seat, pickLine(p.botId, l.e, seed), { hand: ctl.layout.hand });
         }
       };
-      if (!coachOn() || state.result) { say(); return; }
+      if (state.result) {
+        // Hold the result screen back a moment so the winner's line can be read.
+        say();
+        const pause = fast ? 0 : winPauseMs(lines, options.speechBubbles);
+        if (pause) await new Promise(r => setTimeout(r, pause));
+        return;
+      }
+      if (!coachOn()) { say(); return; }
       const view = viewFor(state, 0);
       if (momentFromEvents(events, view) !== 'opponent_riichi') { say(); return; }
       const stage = stageOf('opponent_riichi', coach);

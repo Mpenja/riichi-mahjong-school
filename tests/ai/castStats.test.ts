@@ -29,3 +29,8 @@ test('the charts show each style', () => {
   expect(avg(S1, 'speed')).toBeLessThan(avg(S2, 'speed'));
   expect(avg(S1, 'defense')).toBeLessThan(avg(S2, 'defense'));
 });
+test('in the measured run Eleonora declares riichi least of the ★★★ (she prefers to stay quiet)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const raw = JSON.parse(readFileSync('scripts/cast-stats.raw.json', 'utf8')) as Record<string, { riichiRate: number }>;
+  for (const id of ['gianluigi', 'salvatore', 'rita']) expect(raw.eleonora.riichiRate).toBeLessThan(raw[id].riichiRate);
+});

@@ -1,4 +1,4 @@
-import { decide } from '../../src/ai/basicBot';
+import { decide, winHan } from '../../src/ai/basicBot';
 import { personalityById, type Personality } from '../../src/ai/personality';
 import { startRound, legalActions, viewFor } from '../../src/engine/round';
 import { createRng } from '../../src/engine/rng';
@@ -128,4 +128,25 @@ test('eleonora usually stays quiet with a yaku; salvatore declares riichi', () =
   expect(riichis('eleonora')).toBeLessThan(8);
   const quiet = decide(v, all, personalityById('eleonora'), createRng(1));
   if (!(quiet.action as { riichi?: boolean }).riichi) expect(quiet.reason).toMatch(/stay quiet/);
+});
+
+// Final review fixes
+test('gianluigi in riichi takes a cheap win (his hand can no longer grow)', () => {
+  // Kanchan 6-8s waiting on 7s: riichi + all simples = 2 han. Out of riichi he passes it early; in riichi he takes it.
+  const base = viewFor(deal(1), 0);
+  const v: PlayerView = { ...base, hand: tiles('234m567m234p55s68s'), justDrew: null, claimTile: { id: 3999, kind: 24, red: false },
+    doraIndicators: [{ id: 2000, kind: 30, red: false }], liveCount: 50 };
+  const legal: Action[] = [{ type: 'ron' } as Action, { type: 'pass' }];
+  const inRiichi = { ...v, players: v.players.map((p, i) => (i === 0 ? { ...p, riichi: 'riichi' as const } : p)) };
+  expect(winHan(inRiichi, legal[0])).toBe(2);
+  expect(decide(v, legal, personalityById('gianluigi'), createRng(1)).action.type).toBe('pass');
+  expect(decide(inRiichi, legal, personalityById('gianluigi'), createRng(1)).action.type).toBe('ron');
+});
+test('eleonora stays quiet with a pinfu-only ready hand', () => {
+  // 234m 567m 234p 67s 99s + 1z: throwing East leaves a two-sided 5s-8s wait with pinfu and no other yaku.
+  const { v, legal } = withHand(viewFor(deal(1), 0), '234m567m234p67s99s1z', [30]);
+  const east = v.hand.find(t => t.kind === 27)!;
+  const all: Action[] = [...legal, { type: 'discard', tileId: east.id, riichi: true }];
+  const quiet = [...Array(20).keys()].filter(i => !(decide(v, all, personalityById('eleonora'), createRng(i + 1)).action as { riichi?: boolean }).riichi).length;
+  expect(quiet).toBeGreaterThan(10);
 });

@@ -10,7 +10,7 @@ const rectOf = (el: Element): Box => { const r = el.getBoundingClientRect(); ret
 /** Places on screen a bubble must not cover: call buttons, coach cards and nudges, and the given hand area. */
 function keepClear(hand: Box | null): Box[] {
   const out: Box[] = [];
-  document.querySelectorAll('.action-bar, .coach-card, .nudge, .overlay .panel').forEach(el => {
+  document.querySelectorAll('.action-bar, .coach-card, .coach-nudge, .overlay .panel').forEach(el => {
     const b = rectOf(el);
     if (b.w > 0 && b.h > 0) out.push(b);
   });
@@ -67,4 +67,9 @@ export function showBubble(seat: 1 | 2 | 3, text: string, opts: { hand?: Box | n
 export function clearBubbles() {
   live.forEach(b => b.remove());
   live = [];
+}
+
+/** How long to hold the result screen back so a win (or "you dealt in") line can be read. */
+export function winPauseMs(lines: { e: string }[], enabled: boolean): number {
+  return enabled && lines.some(l => l.e === 'win' || l.e === 'dealtIn') ? 1600 : 0;
 }
