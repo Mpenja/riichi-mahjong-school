@@ -411,13 +411,47 @@ canvas { display: block; }
 /* Road points on the result screen, and the fanfare card. */
 .road-earned { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .road-earned span { background: #EEF6F1; color: #1F7A4D; border: 1px solid #9FCDB8; border-radius: 999px; padding: 3px 9px; font-size: 13px; font-weight: 700; }
-.fanfare-wrap { z-index: 40; }
-.panel.fanfare { text-align: center; min-width: 260px; border: 3px solid #EFC75E; }
-.fanfare .burst { font-size: 44px; line-height: 1; animation: fanfare-pop .6s ease-out; }
-.fanfare h2 { font-size: 22px; color: #C8242B; }
-.fanfare .row { justify-content: center; }
-@keyframes fanfare-pop { from { transform: scale(.3) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .fanfare .burst { animation: none; } }
+/* Fanfares: stamped cards for mangan to sanbaiman, a full-screen moment for every yakuman. Kanji use the phone's own serif. */
+.fanfare-wrap { z-index: 40; overflow: hidden; }
+.ff-frame { position: relative; z-index: 2; padding: 3px; border-radius: 22px; background: #EFC75E; animation: ff-card .5s cubic-bezier(.2,1.4,.4,1) both; }
+.ff-frame.foil { background: linear-gradient(90deg,#B8860B,#FFE08A,#C9962A,#FFF3C4,#B8860B); background-size: 200% 100%; animation: ff-card .5s cubic-bezier(.2,1.4,.4,1) both, ff-shimmer 2.4s linear infinite; }
+.ff-frame.ff-shake { animation: ff-card .5s cubic-bezier(.2,1.4,.4,1) both, ff-shake .45s ease-in-out .5s both; }
+.ff-frame.foil.ff-shake { animation: ff-card .5s both, ff-shake .45s ease-in-out .5s both, ff-shimmer 2.4s linear infinite; }
+.panel.fanfare { text-align: center; width: min(460px, 86vw); box-sizing: border-box; border-radius: 19px; background: #FBF7EC; padding: 18px 24px 14px; margin: 0; }
+.fanfare h2 { margin: 4px 0 2px; font-size: 26px; font-weight: 900; color: #C8242B; white-space: nowrap; }
+.fanfare .ff-l1 { margin: 2px 0; font-size: 15px; font-weight: 700; color: #1F5A47; } .fanfare .ff-l2 { margin: 2px 0 6px; font-size: 13px; color: #5E5E5E; }
+.fanfare .row { justify-content: center; margin-top: 8px; }
+.ff-seals { display: flex; gap: 8px; justify-content: center; height: 74px; align-items: center; }
+.ff-seal { display: inline-flex; align-items: center; justify-content: center; width: 66px; height: 66px; border: 4px solid #C8242B; border-radius: 10px; color: #C8242B; background: rgba(200,36,43,.06);
+  font-family: 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif; font-weight: 900; font-size: 40px; line-height: 1; transform: rotate(-6deg); animation: ff-stamp .55s cubic-bezier(.3,1.3,.5,1) both; }
+.ff-hop { display: inline-block; white-space: pre; animation: ff-hop .6s ease-in-out both; }
+.ff-pill { display: inline-block; margin-top: 4px; padding: 4px 13px; border-radius: 999px; background: #EEF6F1; color: #1F7A4D; font-weight: 700; font-size: 13px; border: 1px solid #9FCDB8; }
+.ff-rays { position: absolute; left: 50%; top: 50%; width: 900px; height: 900px; margin: -450px 0 0 -450px; border-radius: 50%; background: repeating-conic-gradient(rgba(255,224,138,.16) 0deg 9deg, transparent 9deg 22deg); animation: ff-spin 14s linear infinite; }
+.ff-sparks { position: absolute; inset: 0; pointer-events: none; z-index: 3; } .ff-spark { position: absolute; border-radius: 50%; animation: ff-spark 1.1s ease-out both; }
+.ff-flash { position: absolute; inset: 0; background: #FFE9A8; pointer-events: none; z-index: 4; animation: ff-flash .7s ease-out both; opacity: 0; }
+.fanfare-yakuman { background: #070707; }
+.ff-rain { position: absolute; inset: 0; pointer-events: none; } .ff-fall { position: absolute; top: 0; border-radius: 2px; opacity: .85; background: linear-gradient(135deg,#FFF3C4,#C9962A); animation: ff-fall 3.2s linear infinite; }
+.ff-y { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 8px; max-height: 100%; overflow-y: auto; }
+.ff-brush { font-family: 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif; font-weight: 900; font-size: min(92px, 22vh); line-height: 1; color: #F4E2B0; text-shadow: 0 0 30px rgba(255,214,120,.45); animation: ff-brush 1.1s cubic-bezier(.5,0,.3,1) both; }
+.ff-y-label { font-size: 13px; letter-spacing: .5em; color: #C9962A; font-weight: 700; animation: ff-card-in .5s 1s both; }
+.ff-y-name { display: flex; gap: 12px; align-items: baseline; animation: ff-card-in .5s 1.3s both; }
+.ff-y-name .jp { font-family: 'Hiragino Mincho ProN','Yu Mincho',serif; font-weight: 900; font-size: 28px; color: #FFF3C4; } .ff-y-name .en { font-size: 18px; font-weight: 700; color: #fff; }
+.ff-tiles { display: flex; gap: 3px; margin-top: 8px; perspective: 600px; flex-wrap: wrap; justify-content: center; }
+.ff-tile { width: 34px; height: 46px; box-sizing: border-box; border-radius: 6px; background: #FBF7EC; border: 2px solid #E6DFCC; box-shadow: 0 3px 0 #C9BFA5; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: 'Hiragino Mincho ProN','Yu Mincho',serif; font-weight: 900; font-size: 17px; line-height: 1; animation: ff-flip .45s ease-out both; }
+.ff-tile small { font-size: 10px; }
+.ff-y-line { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: #fff; animation: ff-card-in .5s 3.4s both; } .ff-y-sub { margin: 0; font-size: 12px; color: #C9962A; animation: ff-card-in .5s 3.6s both; }
+.fanfare-yakuman .btn { margin-top: 8px; animation: ff-card-in .5s 3.8s both; }
+@keyframes ff-card { from { transform: scale(.6) translateY(30px); opacity: 0; } } @keyframes ff-card-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes ff-stamp { 0% { transform: scale(2.6) rotate(-14deg); opacity: 0; } 55% { transform: scale(.92) rotate(-6deg); opacity: 1; } 100% { transform: rotate(-6deg); } }
+@keyframes ff-shake { 0%,100% { transform: none; } 20% { transform: translate(-5px,3px); } 40% { transform: translate(4px,-3px); } 60% { transform: translate(-3px,2px); } 80% { transform: translate(2px,-1px); } }
+@keyframes ff-spark { from { transform: translate(0,0) scale(1.2); opacity: 1; } to { transform: translate(var(--dx),var(--dy)) scale(0); opacity: 0; } }
+@keyframes ff-hop { 0%,100% { transform: none; } 40% { transform: translateY(-14px) scale(1.15); } }
+@keyframes ff-spin { to { transform: rotate(360deg); } } @keyframes ff-shimmer { to { background-position: 200% 0; } }
+@keyframes ff-flash { 0% { opacity: .95; } 100% { opacity: 0; } } @keyframes ff-fall { from { transform: translateY(-60px) rotate(0); } to { transform: translateY(110vh) rotate(540deg); } }
+@keyframes ff-brush { from { clip-path: inset(-40px 100% -40px -40px); } to { clip-path: inset(-40px -40px -40px -40px); } }
+@keyframes ff-flip { from { transform: rotateY(90deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fanfare-wrap *, .ff-frame { animation: none !important; } .ff-spark, .ff-fall, .ff-flash, .ff-rays { display: none; } }
 
 /* Road locks */
 .lesson-row.locked { opacity: .6; cursor: default; } .lesson-row .lock-note { display: block; font-size: 11px; color: #5E5E5E; font-weight: 500; }

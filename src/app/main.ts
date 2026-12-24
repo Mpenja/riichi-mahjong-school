@@ -11,7 +11,8 @@ import { loadRoad, saveRoad } from '../persist/road';
 import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, newlyReached, emptyRoad, type Award, type RoadState } from '../road/road';
 import { CAST } from '../ai/personality';
 import { handAwards, gameAwards } from '../road/earn';
-import { showFanfare } from '../render/fanfare';
+import { showFanfare, showBigHand } from '../render/fanfare';
+import { fanfareFor } from '../road/fanfare';
 import { pickLine, type LineEvent } from '../ai/lines';
 import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
 import { SoundManager, sfxForEvent } from '../audio/sound';
@@ -214,7 +215,15 @@ async function boot() {
       if (!inLesson && !lessonGame) {
         const gained = earn(handAwards(g.round));
         earned = gained.map(a => ({ label: a.label, pts: a.pts }));
-        for (const a of gained.filter(x => x.fanfare)) await showFanfare(a.label, `+${a.pts} road points`);
+        // A big hand of yours: the first of each tier gets its card, and every yakuman gets the full moment.
+        const res = g.round.result;
+        const mine = res?.type === 'win' ? res.wins.find(w => w.seat === 0) : undefined;
+        if (mine) {
+          const tierKey = mine.score.limit === 'yonbaiman' ? 'sanbaiman' : mine.score.limit;
+          const tierAward = gained.find(a => a.key === `first:${tierKey}`);
+          const spec = fanfareFor(mine.score, !!tierAward);
+          if (spec) await showBigHand(spec, { points: tierAward?.pts, tiles: [...mine.hand.map(t => t.kind), ...g.round.players[0].melds.flatMap(m => m.kinds)] });
+        }
       }
       await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost }, earned);
     },

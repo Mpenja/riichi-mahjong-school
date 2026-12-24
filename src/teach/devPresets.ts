@@ -22,6 +22,12 @@ export const DEV_PRESETS: Record<string, DevPreset> = {
     preset: { hands: ['234m567p23s99s99m2z', '123s456s789s44p67p', '666m777m888m24p9s1z', '111m555m11p99p58s3z'], live: '2z' }, // only the dealer is ready; his riichi tile (South) is one you hold
     players: P('enzo', 'martina', 'giulia'),
   },
+  /** You wait on the red dragon for Thirteen Orphans (a yakuman); the dealer on your left throws it. */
+  quickYakuman: {
+    dealer: 3,
+    preset: { hands: ['119m19p19s123456z', '159m258m369m147p1z', '111s222s333s777s8s', '444s666s888s99p11p'], live: '7z' },
+    players: P('martina', 'giulia', 'enzo'),
+  },
   /** You are ready for a closed one-suit straight (mangan); the dealer on your left throws your winning 4 of dots. */
   quickMangan: {
     dealer: 3,

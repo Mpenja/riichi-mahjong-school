@@ -39,8 +39,8 @@ test('finished lessons are credited on the road once', async ({ page }) => {
 });
 
 /** Plays the quickMangan preset to the result screen: ron on the dealer's first discard. */
-async function ronAndResult(page: import('@playwright/test').Page) {
-  await page.goto('/?preset=quickMangan&fast=1');
+async function ronAndResult(page: import('@playwright/test').Page, preset = 'quickMangan') {
+  await page.goto(`/?preset=${preset}&fast=1`);
   const ron = page.locator('.action-bar [data-action="ron"]');
   for (let i = 0; i < 100 && !(await ron.count()); i++) {
     const got = page.locator('.coach-card').getByRole('button', { name: 'Got it' });
@@ -54,7 +54,8 @@ test('a big first win gets a fanfare once, and the result screen says what it ea
   await ronAndResult(page);
   const fanfare = page.locator('.fanfare');
   await expect(fanfare).toBeVisible({ timeout: 20000 });
-  await expect(fanfare).toContainText('Mangan');
+  await expect(fanfare).toContainText('MANGAN!');
+  await expect(fanfare).toContainText('Look at you, scoring like a grown-up.');
   await fanfare.getByRole('button').click();
   await expect(page.locator('.road-earned')).toContainText('+20 · First win');
   await expect(page.locator('.road-earned')).toContainText('+30');
@@ -163,4 +164,19 @@ test('with storage off, a finished lesson still earns its points', async ({ page
   }
   await page.locator('.result .next').click();
   await expect(page.locator('[data-choice="road"]')).toContainText('30 pts');
+});
+
+test('a yakuman fanfare shows every time', async ({ page }) => {
+  for (let run = 0; run < 2; run++) {
+    await ronAndResult(page, 'quickYakuman');
+    const y = page.locator('.fanfare-yakuman');
+    await expect(y).toBeVisible({ timeout: 20000 });
+    await expect(y).toContainText('Thirteen Orphans');
+    await expect(y).toContainText('YOU DID THE THING');
+    await expect(y.locator('.ff-tile')).toHaveCount(14);
+    if (run === 0) await expect(y).toContainText('+100 road points');
+    else await expect(y).not.toContainText('road points');
+    await y.getByRole('button').click();
+    await expect(page.locator('.result')).toBeVisible();
+  }
 });
