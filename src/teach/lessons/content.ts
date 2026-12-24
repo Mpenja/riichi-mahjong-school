@@ -27,7 +27,7 @@ function table(mine: string, opts: { live?: string; dead?: string; give?: Partia
   });
   return { hands: [mine, hands[0], hands[1], hands[2]], ...(opts.live ? { live: opts.live } : {}), ...(opts.dead ? { dead: opts.dead } : {}), ...(opts.melds ? { melds: [opts.melds, [], [], []] } : {}) };
 }
-const deal = (dealer: Seat, mine: string, opts: NonNullable<Parameters<typeof table>[1]> & { before?: LessonDeal['before'] } = {}): LessonDeal =>
+export const deal = (dealer: Seat, mine: string, opts: NonNullable<Parameters<typeof table>[1]> & { before?: LessonDeal['before'] } = {}): LessonDeal =>
   ({ dealer, spec: table(mine, opts), ...(opts.before ? { before: opts.before } : {}) });
 
 const ALL = range(0, 33);

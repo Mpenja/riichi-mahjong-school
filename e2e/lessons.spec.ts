@@ -176,3 +176,38 @@ for (const [w, h] of [[844, 390], [667, 375], [932, 430]]) {
     await expect(page.locator('.result h2').first()).toHaveText('You win!');
   });
 }
+
+test('the lessons list shows an Advanced section and the Scoring school pointer, and fits a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await graduate(page);
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await expect(page.locator('.lessons-sub')).toContainText('Advanced');
+  await expect(page.locator('.lessons-panel [data-lesson="13"]')).toContainText('Reading the discards');
+  await page.locator('[data-fu]').scrollIntoViewIfNeeded();
+  await page.locator('[data-fu]').click();
+  await expect(page.locator('.panel.school')).toBeVisible();
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  const back = page.locator('.lessons-panel [data-back]');
+  await back.scrollIntoViewIfNeeded();
+  await expect(back).toBeInViewport();
+  await back.click();
+  await expect(page.locator('.lessons-panel')).toHaveCount(0);
+});
+
+test('lesson 13 hides the markers and its one-chance puzzle takes a hint, then the right tile', async ({ page }) => {
+  await graduate(page);
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="13"]').click();
+  const card = page.locator('.lesson-card');
+  await expect(card).toContainText('Read it yourself');
+  await card.locator('.btn').first().click();
+  await expect(card).toContainText('One chance');
+  await expect(page.locator('#a11y-hand button[data-safety]')).toHaveCount(0);
+  await page.locator('#a11y-hand button[data-kind="4"]').first().evaluate((x: HTMLButtonElement) => x.click()); // 5 of characters
+  await expect(card).toContainText('just one 8 is left');
+  await page.locator('#a11y-hand button[data-kind="17"]').first().evaluate((x: HTMLButtonElement) => x.click()); // 9 of circles
+  await expect(card).toContainText('No chance');
+});
