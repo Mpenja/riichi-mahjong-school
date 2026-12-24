@@ -9,7 +9,7 @@ import type { Seat } from '../engine/tiles';
 
 export interface CharStats {
   id: string; games: number; avgPlacement: number; hands: number; winRate: number; dealInRate: number;
-  avgWin: number; avgFirstTenpai: number; tenpaiHands: number; riichiRate: number; damaWinShare: number; hardWaitWinShare: number;
+  avgWin: number; avgFirstTenpai: number; tenpaiHands: number; earlyTenpaiRate: number; riichiRate: number; damaWinShare: number; hardWaitWinShare: number;
   seatsPlayed: number[];
 }
 export interface TournamentOptions { tables: string[][]; gamesPerTable: number; seed: number; rules?: Ruleset }
@@ -17,7 +17,7 @@ export interface TournamentOptions { tables: string[][]; gamesPerTable: number; 
 /** WRC with the East round only: faster games for tournaments. */
 export const EAST_ONLY: Ruleset = { ...WRC, rounds: 1 };
 
-interface Acc { games: number; placeSum: number; hands: number; wins: number; dealIns: number; winPoints: number; tenpaiSum: number; tenpaiHands: number; riichis: number; damaWins: number; hardWins: number; seats: Set<number> }
+interface Acc { games: number; placeSum: number; hands: number; wins: number; dealIns: number; winPoints: number; tenpaiSum: number; tenpaiHands: number; early: number; riichis: number; damaWins: number; hardWins: number; seats: Set<number> }
 
 /** Plays one hand to its end, recording each seat's first-tenpai discard and riichi. */
 function playHand(r: RoundState, ids: string[], rng: ReturnType<typeof createRng>, accs: Acc[]): RoundState {
@@ -37,7 +37,7 @@ function playHand(r: RoundState, ids: string[], rng: ReturnType<typeof createRng
   for (let s = 0; s < 4; s++) {
     const a = accs[s];
     a.hands++;
-    if (firstTenpai[s] >= 0) { a.tenpaiSum += firstTenpai[s]; a.tenpaiHands++; }
+    if (firstTenpai[s] >= 0) { a.tenpaiSum += firstTenpai[s]; a.tenpaiHands++; if (firstTenpai[s] <= 6) a.early++; }
     if (r.players[s].riichi !== 'none') a.riichis++;
   }
   if (res.type === 'win') for (const w of res.wins) {
@@ -55,7 +55,7 @@ function playHand(r: RoundState, ids: string[], rng: ReturnType<typeof createRng
 export function runTournament(o: TournamentOptions): Record<string, CharStats> {
   const rules = o.rules ?? EAST_ONLY;
   const acc: Record<string, Acc> = {};
-  const get = (id: string) => (acc[id] ??= { games: 0, placeSum: 0, hands: 0, wins: 0, dealIns: 0, winPoints: 0, tenpaiSum: 0, tenpaiHands: 0, riichis: 0, damaWins: 0, hardWins: 0, seats: new Set() });
+  const get = (id: string) => (acc[id] ??= { games: 0, placeSum: 0, hands: 0, wins: 0, dealIns: 0, winPoints: 0, tenpaiSum: 0, tenpaiHands: 0, early: 0, riichis: 0, damaWins: 0, hardWins: 0, seats: new Set() });
   o.tables.forEach((table, ti) => {
     for (let g = 0; g < o.gamesPerTable; g++) {
       const seed = o.seed * 100003 + ti * 1009 + g;
@@ -75,7 +75,7 @@ export function runTournament(o: TournamentOptions): Record<string, CharStats> {
   for (const [id, a] of Object.entries(acc)) out[id] = {
     id, games: a.games, avgPlacement: a.placeSum / a.games, hands: a.hands,
     winRate: a.wins / a.hands, dealInRate: a.dealIns / a.hands, avgWin: a.wins ? a.winPoints / a.wins : 0,
-    avgFirstTenpai: a.tenpaiHands ? a.tenpaiSum / a.tenpaiHands : 0, tenpaiHands: a.tenpaiHands,
+    avgFirstTenpai: a.tenpaiHands ? a.tenpaiSum / a.tenpaiHands : 0, tenpaiHands: a.tenpaiHands, earlyTenpaiRate: a.early / a.hands,
     riichiRate: a.riichis / a.hands, damaWinShare: a.wins ? a.damaWins / a.wins : 0, hardWaitWinShare: a.wins ? a.hardWins / a.wins : 0,
     seatsPlayed: [...a.seats].sort(),
   };

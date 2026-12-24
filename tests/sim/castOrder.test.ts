@@ -1,0 +1,15 @@
+import { runTournament, type CharStats } from '../../src/sim/tournament';
+
+const mean = (s: Record<string, CharStats>, ids: string[], k: keyof CharStats) => ids.reduce((t, id) => t + (s[id][k] as number), 0) / ids.length;
+const S1 = ['enzo', 'martina', 'paolo', 'giulia'], S2 = ['lorenzo', 'bianca', 'parigi', 'francesca'];
+const S3 = ['gianluigi', 'eleonora', 'salvatore'];
+
+test('★ are ready early far less often than ★★, defend worse, and place worse', () => {
+  const tables = [[S1[0], S2[0], S1[1], S2[1]], [S1[2], S2[2], S1[3], S2[3]], [S1[0], S2[3], S1[2], S2[1]], [S1[1], S2[0], S1[3], S2[2]]];
+  const s = runTournament({ tables, gamesPerTable: 12, seed: 11 });
+  console.log('T3', JSON.stringify(Object.fromEntries([...S1, ...S2].map(id => [id, { p: +s[id].avgPlacement.toFixed(2), t: +s[id].avgFirstTenpai.toFixed(1), d: +s[id].dealInRate.toFixed(3), e: +s[id].earlyTenpaiRate.toFixed(3) }]))));
+  expect(mean(s, S1, 'earlyTenpaiRate')).toBeLessThanOrEqual(0.6 * mean(s, S2, 'earlyTenpaiRate'));
+  expect(mean(s, S1, 'avgFirstTenpai')).toBeGreaterThan(mean(s, S2, 'avgFirstTenpai'));
+  expect(mean(s, S1, 'dealInRate')).toBeGreaterThan(mean(s, S2, 'dealInRate'));
+  expect(mean(s, S2, 'avgPlacement')).toBeLessThan(mean(s, S1, 'avgPlacement') - 0.2);
+}, 300000);

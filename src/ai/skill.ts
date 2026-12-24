@@ -16,7 +16,7 @@ export interface SkillLevel {
 }
 
 export const SKILL: Record<1 | 2 | 3 | 'boss', SkillLevel> = {
-  1: { tier: 1, habitNoise: 0.35, countsVisible: false, safety: 'little', pushFold: 'threshold', riichiChoice: 'eager', lookahead: null },
+  1: { tier: 1, habitNoise: 0.6, countsVisible: false, safety: 'little', pushFold: 'threshold', riichiChoice: 'eager', lookahead: null },
   2: { tier: 2, habitNoise: 0, countsVisible: true, safety: 'basic', pushFold: 'threshold', riichiChoice: 'eager', lookahead: null },
   3: { tier: 3, habitNoise: 0, countsVisible: true, safety: 'reading', pushFold: 'value', riichiChoice: 'value', lookahead: null },
   boss: { tier: 'boss', habitNoise: 0, countsVisible: true, safety: 'reading', pushFold: 'value', riichiChoice: 'value', lookahead: { samples: 40, depth: 8, candidates: 3 } },

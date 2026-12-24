@@ -29,8 +29,9 @@ function sujiSafe(discards: Set<TileKind>, k: TileKind): boolean {
   return lowOk && highOk;
 }
 
-/** 0 = safe against every riichi player … 1 = very dangerous. 0 when no one is in riichi. */
-export function tileDanger(view: PlayerView, k: TileKind): number {
+/** 0 = safe against every riichi player … 1 = very dangerous. 0 when no one is in riichi.
+ *  little: knows only the riichi player's own discards are safe; basic: also suji and visible honors. */
+export function tileDanger(view: PlayerView, k: TileKind, safety: 'little' | 'basic' | 'reading' = 'basic'): number {
   const visible = visibleCounts(view);
   let worst = 0;
   view.players.forEach((p, seat) => {
@@ -38,6 +39,7 @@ export function tileDanger(view: PlayerView, k: TileKind): number {
     const safe = genbutsu(view, seat);
     let d: number;
     if (safe.has(k)) d = 0;
+    else if (safety === 'little') d = 0.7;
     else if (isHonor(k)) d = visible[k] >= 3 ? 0.1 : visible[k] === 2 ? 0.25 : 0.45;
     else if (sujiSafe(new Set(p.discards.map(x => x.tile.kind)), k)) d = 0.3;
     else d = isTerminal(k) ? 0.6 : 0.85;
