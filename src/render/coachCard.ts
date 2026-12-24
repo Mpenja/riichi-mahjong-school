@@ -11,7 +11,11 @@ export function showCoachCard(area: Rect, text: CoachText, choices: CoachChoice[
   const el = document.createElement('div');
   el.className = 'coach-card';
   el.setAttribute('role', 'dialog');
-  Object.assign(el.style, { left: `${area.x}px`, top: `${area.y}px`, width: `${Math.max(area.w, 260)}px`, maxHeight: `${area.h + 60}px` });
+  // Never narrower than 260 px so it stays readable; on a small phone that is wider than the space beside
+  // the table, so slide it left just enough to stay on screen. Where it already fits, nothing moves.
+  const width = Math.max(area.w, 260);
+  const left = Math.max(4, Math.min(area.x, window.innerWidth - width - 4));
+  Object.assign(el.style, { left: `${left}px`, top: `${area.y}px`, width: `${width}px`, maxHeight: `${area.h + 60}px` });
   el.innerHTML = `<h3>${esc(text.title)}</h3><p>${esc(text.body)}</p>
     <div class="row">${choices.map((c, i) => `<button class="btn${c.primary ? '' : ' ghost'}" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>
     <button class="more">Tell me more →</button>`;

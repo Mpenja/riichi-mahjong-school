@@ -4,7 +4,7 @@ export type MenuChoice = 'continue' | 'new' | 'lessons' | 'school' | 'yaku' | 'c
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-/** The home screen: Play, Learn and Look up side by side, Options as a gear. Fits a landscape phone without scrolling. */
+/** The home screen: Play, Learn and Lookup side by side, Options as a gear. Fits a landscape phone without scrolling. */
 export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0): Promise<MenuChoice> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay menu';
@@ -19,7 +19,7 @@ export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0): Pr
         ${saved ? btn('continue', 'Continue', `${saved.summary.roundLabel}, ${saved.summary.honba} honba`, cont) : ''}
         ${btn('new', 'New game', rulesName ? `Rules: ${rulesName}` : '')}</section>
       <section class="menu-group"><h3>Learn</h3>${btn('lessons', 'Lessons')}${btn('school', 'Scoring school', stars ? `★ ${stars} of 10` : '')}</section>
-      <section class="menu-group"><h3>Look up</h3>${btn('yaku', 'Yaku / Fu')}${btn('calculator', 'Calculator')}</section>
+      <section class="menu-group"><h3>Lookup</h3>${btn('yaku', 'Yaku / Fu')}${btn('calculator', 'Calculator')}</section>
     </div></div>`;
   document.body.append(wrap);
   return new Promise(res => {

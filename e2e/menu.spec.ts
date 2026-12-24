@@ -13,10 +13,10 @@ async function withSavedGame(page: Page) {
   await page.waitForSelector('body[data-ready="1"]');
 }
 
-test('the home screen groups Play, Learn and Look up', async ({ page }) => {
+test('the home screen groups Play, Learn and Lookup', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('[data-choice="lessons"]')).toBeVisible();
-  await expect(page.locator('.menu-group h3')).toHaveText(['Play', 'Learn', 'Look up']);
+  await expect(page.locator('.menu-group h3')).toHaveText(['Play', 'Learn', 'Lookup']);
   const learn = page.locator('.menu-group').nth(1), look = page.locator('.menu-group').nth(2);
   await expect(learn.locator('[data-choice="lessons"]')).toBeVisible();
   await expect(learn.locator('[data-choice="school"]')).toHaveText(/Scoring school/);
@@ -39,3 +39,15 @@ for (const [w, h] of [[667, 375], [932, 430]]) {
     expect(scroll).toBeLessThanOrEqual(0);
   });
 }
+
+test('home group titles are centered over their buttons, and Lookup is one word', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.menu-group h3').nth(2)).toHaveText('Lookup');
+  for (let i = 0; i < 3; i++) {
+    const group = page.locator('.menu-group').nth(i);
+    const h = (await group.locator('h3').boundingBox())!, btn = (await group.locator('.btn').first().boundingBox())!;
+    const text = await group.locator('h3').evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(); return b.left + b.width / 2; });
+    expect(Math.abs(text - (btn.x + btn.width / 2))).toBeLessThan(3);
+    void h;
+  }
+});

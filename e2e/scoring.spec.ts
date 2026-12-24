@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { untilMyTurn } from './helpers';
 
-test('Yaku / Fu and Calculator sit in the Look up group', async ({ page }) => {
+test('Yaku / Fu and Calculator sit in the Lookup group', async ({ page }) => {
   await page.goto('/');
   const look = page.locator('.menu-group').nth(2);
   await expect(look.locator('button')).toHaveText(['Yaku / Fu', 'Calculator']);

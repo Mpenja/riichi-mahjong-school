@@ -293,7 +293,7 @@ canvas { display: block; }
 .menu-panel.home .gear { position: absolute; top: 8px; right: 10px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #D1CABA; background: #fff; color: #1F5A47; font-size: 19px; cursor: pointer; line-height: 1; }
 .menu-groups { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 12px; }
 .menu-group { display: flex; flex-direction: column; gap: 8px; }
-.menu-group h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #5E5E5E; text-align: left; }
+.menu-group h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #5E5E5E; text-align: center; }
 .menu-group .btn { flex: 1; min-height: 54px; margin: 0; width: 100%; }
 @media (max-height: 400px) { .menu-group .btn { min-height: 46px; padding-top: 6px; padding-bottom: 6px; } .menu-panel.home .title { margin-bottom: 4px; } }
 

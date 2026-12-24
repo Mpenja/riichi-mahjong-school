@@ -39,3 +39,24 @@ test('an opponent riichi stops the game once to explain it', async ({ page }) =>
   await card.getByRole('button', { name: 'Got it' }).click();
   await expect(page.locator('.coach-card h3', { hasText: 'An opponent declared riichi' })).toHaveCount(0);
 });
+
+test('on a small iPhone (667x375) the coach card stays on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto('/?preset=opponentRiichi&fast=1');
+  const card = page.locator('.coach-card');
+  await expect(card).toBeVisible({ timeout: 20000 });
+  const b = (await card.boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(667);
+  expect(b.width).toBeGreaterThanOrEqual(260);
+  await expect(card.getByRole('button', { name: 'Got it' })).toBeInViewport({ ratio: 1 });
+});
+
+test('on a larger iPhone (844x390) the coach card keeps its place beside the table', async ({ page }) => {
+  await page.goto('/?preset=opponentRiichi&fast=1');
+  const card = page.locator('.coach-card');
+  await expect(card).toBeVisible({ timeout: 20000 });
+  const { computeTableLayout } = await import('../src/render/layout');
+  const L = computeTableLayout(844, 390);
+  expect(Math.round((await card.boundingBox())!.x)).toBe(L.callout.x);
+});
