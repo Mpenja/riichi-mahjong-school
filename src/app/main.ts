@@ -8,7 +8,8 @@ import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
 import { loadRoad, saveRoad } from '../persist/road';
-import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, type RoadState } from '../road/road';
+import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, type RoadState } from '../road/road';
+import { CAST } from '../ai/personality';
 import { handAwards, gameAwards } from '../road/earn';
 import { showFanfare } from '../render/fanfare';
 import { pickLine, type LineEvent } from '../ai/lines';
@@ -245,11 +246,18 @@ async function boot() {
           earnedHtml = `<div class="road-earned">${got.gained.map(a => `<span>+${a.pts} · ${a.label}</span>`).join('')}</div>`;
         }
       }
+      const wasPlacement = road.placementSeed !== null && road.placementSeed === g.seed;
+      const before = road.graduated;
+      road = placementResult(road, g);
+      if (wasPlacement) void saveRoad(road);
+      const placementLine = !wasPlacement ? '' : road.graduated && !before ? '<p class="road-note">Placement game: you finished in the top two. Everything is open!</p>'
+        : '<p class="road-note">Placement game over: finish 1st or 2nd to skip ahead. Your points still count, and you can try again anytime.</p>';
       const wrap = document.createElement('div');
       wrap.className = 'overlay';
-      wrap.innerHTML = `<div class="panel"><h2>Final standings</h2><table class="scores">${st.map(r => `<tr><td>${r.place}.</td><td>${names[r.seat]}</td><td>${r.points.toLocaleString()}</td><td>${r.result > 0 ? '+' : ''}${r.result}</td></tr>`).join('')}</table>${earnedHtml}<div class="row"><button class="btn">Back to menu</button></div></div>`;
+      wrap.innerHTML = `<div class="panel"><h2>Final standings</h2><table class="scores">${st.map(r => `<tr><td>${r.place}.</td><td>${names[r.seat]}</td><td>${r.points.toLocaleString()}</td><td>${r.result > 0 ? '+' : ''}${r.result}</td></tr>`).join('')}</table>${earnedHtml}${placementLine}<div class="row"><button class="btn">Back to menu</button></div></div>`;
       document.body.append(wrap);
       await new Promise<void>(res => wrap.querySelector('button')!.addEventListener('click', () => { wrap.remove(); res(); }));
+      if (wasPlacement && road.graduated && !before) await showFanfare('Graduated!', 'Every player, lesson and switch is open. Points are bragging rights now.');
     },
   });
   hud.yakuButton.addEventListener('click', () => {
@@ -263,6 +271,16 @@ async function boot() {
   window.addEventListener('resize', () => ctl.resize(window.innerWidth, window.innerHeight));
   document.body.dataset.ready = '1';
   document.body.dataset.storage = canSave ? 'ok' : 'off';
+
+  const confirmPlacement = () => new Promise<boolean>(res => {
+    const wrap = document.createElement('div');
+    wrap.className = 'overlay';
+    wrap.innerHTML = `<div class="panel"><h2>Skip ahead</h2><p>One full game against three ★★ players. Finish 1st or 2nd to unlock everything.</p>
+      <div class="row"><button class="btn" data-confirm>Play it</button><button class="btn ghost" data-cancel>Not now</button></div></div>`;
+    document.body.append(wrap);
+    wrap.querySelector('[data-confirm]')!.addEventListener('click', () => { wrap.remove(); res(true); });
+    wrap.querySelector('[data-cancel]')!.addEventListener('click', () => { wrap.remove(); res(false); });
+  });
 
   const newPlayers = () => {
     const bots = STAR1.slice().sort(() => Math.random() - 0.5);
@@ -292,7 +310,15 @@ async function boot() {
     const roadLine = road.graduated ? 'Graduated' : `${total(road).toLocaleString('en-US')} pts`;
     const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length, roadLine);
     if (choice === 'road') {
-      await showRoad(road);
+      if ((await showRoad(road)) !== 'skip' || !(await confirmPlacement())) continue;
+      // The placement game: one full game (East and South) against three ★★ players.
+      const seed = (Date.now() % 1e9) >>> 0;
+      road = { ...road, placementSeed: seed };
+      await saveRoad(road);
+      const twos = CAST.filter(c => c.stars === 2).map(c => c.id).sort(() => Math.random() - 0.5).slice(0, 3);
+      hud.root.hidden = false;
+      await ctl.run(newGame({ ...rulesFor(options), rounds: 2 }, seed, [{ seat: 0 as Seat, kind: 'human' as const }, ...twos.map((id, i) => ({ seat: (i + 1) as Seat, kind: 'bot' as const, botId: id }))]));
+      clearBubbles();
       continue;
     }
     if (choice === 'yaku') {

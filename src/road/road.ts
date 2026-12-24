@@ -1,4 +1,5 @@
 import { personalityById } from '../ai/personality';
+import { finalStandings, type GameState } from '../engine/game';
 
 /**
  * The road: points from playing, learning and firsts move the player along one path of unlocks, ending at
@@ -85,4 +86,11 @@ export function creditAwards(lessonsDone: number[], school: { passed: string[]; 
     ...school.passed.map(k => ({ key: `school:${k}`, pts: SCHOOL_PASS_PTS, label: 'Scoring school level passed' })),
     ...school.stars.map(k => ({ key: `star:${k}`, pts: SCHOOL_STAR_PTS, label: 'Scoring school gold star' })),
   ];
+}
+
+/** After a game: if it was the placement game, 1st or 2nd graduates; either way the placement is over. */
+export function placementResult(s: RoadState, g: GameState): RoadState {
+  if (s.placementSeed === null || g.seed !== s.placementSeed) return s;
+  const me = finalStandings(g).find(x => x.seat === 0);
+  return { ...s, graduated: s.graduated || (!!me && me.place <= 2), placementSeed: null };
 }

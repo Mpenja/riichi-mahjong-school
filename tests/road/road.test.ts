@@ -51,3 +51,21 @@ test('teaching is on until its stop', async () => {
   expect(effectiveTeaching({ coach: false, hints: false }, at(550))).toEqual({ coach: false, hints: false });
   expect(effectiveTeaching({ coach: false, hints: true }, at(0, true))).toEqual({ coach: false, hints: true });
 });
+
+import { placementResult } from '../../src/road/road';
+import { newGame } from '../../src/engine/game';
+import { WRC } from '../../src/engine/rules';
+import type { Seat } from '../../src/engine/tiles';
+const ended = (seed: number, scores: number[]) => ({ ...newGame(WRC, seed, [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: 'lorenzo' }))]), scores, over: true });
+test('placement 1st or 2nd graduates', () => {
+  const s = { ...emptyRoad(), placementSeed: 77 };
+  expect(placementResult(s, ended(77, [30000, 40000, 20000, 10000]))).toMatchObject({ graduated: true, placementSeed: null });
+  expect(placementResult(s, ended(77, [50000, 30000, 10000, 10000])).graduated).toBe(true);
+});
+test('placement 3rd doesn\'t, and clears', () => {
+  expect(placementResult({ ...emptyRoad(), placementSeed: 77 }, ended(77, [20000, 40000, 30000, 10000]))).toMatchObject({ graduated: false, placementSeed: null });
+});
+test('another game doesn\'t count', () => {
+  const s = { ...emptyRoad(), placementSeed: 77 };
+  expect(placementResult(s, ended(5, [50000, 30000, 10000, 10000]))).toEqual(s);
+});

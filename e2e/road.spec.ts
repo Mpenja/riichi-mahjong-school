@@ -126,3 +126,14 @@ test('graduated opens everything', async ({ page }) => {
   await page.click('[data-choice="new"]');
   await expect(page.locator('.seats .card.locked')).toHaveCount(0);
 });
+
+test('Skip ahead starts a full game against three ★★ players', async ({ page }) => {
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="road"]');
+  await page.locator('.road [data-skip]').click();
+  await page.locator('[data-confirm]').click();
+  const S2 = ['Lorenzo', 'Bianca', 'Parigi', 'Francesca'];
+  await expect(page.locator('.opp-label').first()).toBeVisible({ timeout: 20000 });
+  const names = await page.locator('.opp-label .who, .opp-label').evaluateAll(els => els.map(e => e.textContent ?? ''));
+  expect(S2.filter(n => names.some(t => t.includes(n)))).toHaveLength(3);
+});
