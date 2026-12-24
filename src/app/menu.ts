@@ -38,18 +38,22 @@ export function toast(text: string, ms = 3500) {
 }
 
 /** The lessons list: ✓ on finished ones, the next unfinished one highlighted. Resolves with a lesson id, or null for Back. */
-export function showLessonsMenu(lessons: { id: number; title: string; kanji?: string }[], done: number[], lockedAt: (id: number) => number | null = () => null): Promise<number | null> {
+/** Resolves with a lesson id, 'fu' for the Scoring school pointer, or null for Back. */
+export function showLessonsMenu(lessons: { id: number; title: string; kanji?: string; advanced?: boolean }[], done: number[], lockedAt: (id: number) => number | null = () => null): Promise<number | 'fu' | null> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay menu';
   const next = lessons.find(l => !done.includes(l.id) && lockedAt(l.id) === null)?.id;
+  const firstAdvanced = lessons.find(l => l.advanced)?.id;
   wrap.innerHTML = `<div class="panel lessons-panel"><h2>Lessons</h2><ol>${lessons.map(l => {
     const lock = lockedAt(l.id);
     const cls = [done.includes(l.id) ? 'done' : '', l.id === next ? 'next' : '', lock !== null ? 'locked' : ''].join(' ').trim();
-    return `<li><button class="lesson-row ${cls}" data-lesson="${l.id}"${lock !== null ? ' disabled' : ''}><span class="mark">${lock !== null ? '🔒' : done.includes(l.id) ? '✓' : l.id}</span> ${esc(l.title)}${lock !== null ? ` <small class="lock-note">Unlocks at ${lock.toLocaleString('en-US')} points</small>` : ''}</button></li>`;
-  }).join('')}</ol><div class="row"><button class="btn ghost" data-back>Back</button></div></div>`;
+    const head = l.id === firstAdvanced ? `</ol><h3 class="lessons-sub">Advanced <small>playing well</small></h3><ol start="${l.id}">` : '';
+    return `${head}<li><button class="lesson-row ${cls}" data-lesson="${l.id}"${lock !== null ? ' disabled' : ''}><span class="mark">${lock !== null ? '🔒' : done.includes(l.id) ? '✓' : l.id}</span> ${esc(l.title)}${lock !== null ? ` <small class="lock-note">Unlocks at ${lock.toLocaleString('en-US')} points</small>` : ''}</button></li>`;
+  }).join('')}</ol>${firstAdvanced ? '<button class="fu-pointer" data-fu>Counting fu yourself? <b>Scoring school</b> teaches it.</button>' : ''}<div class="row"><button class="btn ghost" data-back>Back</button></div></div>`;
   document.body.append(wrap);
   return new Promise(res => {
     wrap.querySelectorAll<HTMLButtonElement>('[data-lesson]').forEach(b => b.addEventListener('click', () => { wrap.remove(); res(Number(b.dataset.lesson)); }));
     wrap.querySelector('[data-back]')!.addEventListener('click', () => { wrap.remove(); res(null); });
+    wrap.querySelector('[data-fu]')?.addEventListener('click', () => { wrap.remove(); res('fu'); });
   });
 }

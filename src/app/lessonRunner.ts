@@ -1,7 +1,7 @@
-import { newGameWithPreset, type GameState, type PlayerSlot } from '../engine/game';
-import { applyAction, legalActions, type Action, type RoundState } from '../engine/round';
+import { newGame, newGameWithPreset, type GameState, type PlayerSlot } from '../engine/game';
+import { applyAction, legalActions, startRound, type Action, type RoundState } from '../engine/round';
 import type { Ruleset } from '../engine/rules';
-import { parseKinds, type Seat } from '../engine/tiles';
+import { EAST, parseKinds, type Seat } from '../engine/tiles';
 import type { InputGate } from '../render/input';
 import type { Rect } from '../render/layout';
 import { showLessonCard } from '../render/lessonCard';
@@ -43,6 +43,19 @@ export function dealFor(d: LessonDeal, rules: Ruleset, players: PlayerSlot[]): G
   return { ...g, round: playScript(g.round, d.before ?? []) };
 }
 
+/** The safe-tile markers show in every lesson's cards except those that hide them (the advanced puzzles). */
+export const lessonSafety = (lesson: Lesson): boolean => !lesson.hideSafety;
+
+/** The last hand of an East-only game (East 4): you are 2nd, 2,000 behind 1st, with something to play for. */
+export function lastHandGame(rules: Ruleset, seed: number, players: PlayerSlot[]): GameState {
+  const g = newGame({ ...rules, rounds: 1 }, seed, players);
+  const s = g.rules.startingPoints, leader = ((seed % 3) + 1) as Seat;
+  const scores = [0, 1, 2, 3].map(i => (i === 0 ? s + 3000 : i === leader ? s + 5000 : s - 4000));
+  const dealer = ((g.firstDealer + 3) % 4) as Seat;
+  const base = { ...g, scores, dealer, roundWind: EAST, roundNumber: 4, handIndex: 3 };
+  return { ...base, round: startRound({ rules: base.rules, seed: (seed * 2654435761 + 3 * 40503 + 1) >>> 0, dealer, roundWind: EAST, roundNumber: 4, honba: 0, riichiSticks: 0, scores, tileSet: 'B' }) };
+}
+
 /** Runs one lesson on the real table. 'done' after the practice hand, 'quit' if the player leaves. */
 export async function runLesson(lesson: Lesson, deps: LessonDeps): Promise<'done' | 'quit'> {
   const { ctl, gate } = deps;
@@ -54,7 +67,7 @@ export async function runLesson(lesson: Lesson, deps: LessonDeps): Promise<'done
       if (step.deal) ctl.game = dealFor(step.deal, deps.rules, deps.players);
       if (step.play) ctl.game = { ...ctl.game!, round: playScript(ctl.game!.round, step.play) };
     }
-    ctl.showSafety = true;
+    ctl.showSafety = lessonSafety(lesson);
     const round = ctl.game!.round;
     ctl.coachTiles = step.highlight ? round.players[0].hand.filter(t => step.highlight!.includes(t.kind)).map(t => t.id) : [];
     ctl.redraw();

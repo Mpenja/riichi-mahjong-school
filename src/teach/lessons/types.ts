@@ -18,8 +18,16 @@ export interface LessonStep {
   highlight?: TileKind[]; expect?: StepExpect; wrongHint?: string;
 }
 
-/** `hand`: one practice hand; `eastGame`: a whole East-only game (lesson 12). */
-export interface Lesson { id: number; title: string; kanji?: string; steps: LessonStep[]; practice: 'hand' | 'eastGame' }
+/** `hand`: one practice hand; `eastGame`: a whole East-only game (lesson 12); `lastHand`: the last hand of an East-only game, you 2nd (lesson 18). */
+export interface Lesson {
+  id: number; title: string; kanji?: string; steps: LessonStep[]; practice: 'hand' | 'eastGame' | 'lastHand';
+  /** Lessons 13+: practice follows the player's own teaching settings. */
+  advanced?: boolean;
+  /** Who sits at the practice table (right, across, left). Default: three ★ players. */
+  opponents?: [string, string, string];
+  /** Hide the safe-tile markers during the cards and puzzles (they would give the answers away). */
+  hideSafety?: boolean;
+}
 
 export interface StepInput { tileKind?: TileKind; action?: Action; next?: boolean }
 

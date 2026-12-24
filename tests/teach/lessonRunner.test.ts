@@ -46,3 +46,37 @@ test('playScript throws on a tile the seat doesn\'t hold', () => {
   const g = dealFor({ dealer: 0, spec: { hands: ['123m456p789s1z2z3z4z', '111m555m111p999p5m', '666m777m888m22p34p', '222s333s444s678s8p'], live: '5z6z7z9s' } }, HOUSE_DEFAULT, P4);
   expect(() => playScript(g.round, [{ seat: 0, discard: '9m' }])).toThrow();
 });
+
+describe('advanced lessons', () => {
+  test('lessons 13+ unlock at the ★★★ stop (800)', async () => {
+    const { lessonOpen, emptyRoad } = await import('../../src/road/road');
+    const at = (n: number) => ({ ...emptyRoad(), awarded: { x: n } });
+    expect(lessonOpen(at(799), 13)).toBe(false);
+    expect(lessonOpen(at(800), 13)).toBe(true);
+    expect(lessonOpen(at(800), 18)).toBe(true);
+    expect(lessonOpen({ ...emptyRoad(), graduated: true }, 16)).toBe(true);
+  });
+  test('hideSafety turns the markers off; lesson 10 still shows them', async () => {
+    const { lessonSafety } = await import('../../src/app/lessonRunner');
+    const { LESSONS } = await import('../../src/teach/lessons/content');
+    expect(lessonSafety(LESSONS.find(l => l.id === 10)!)).toBe(true);
+    expect(lessonSafety({ id: 13, title: 'x', steps: [], practice: 'hand', hideSafety: true })).toBe(false);
+  });
+  test('a lastHand practice starts on East 4 with you 2nd, 2,000 behind', async () => {
+    const { lastHandGame } = await import('../../src/app/lessonRunner');
+    const { finalStandings } = await import('../../src/engine/game');
+    const { WRC } = await import('../../src/engine/rules');
+    const players = [{ seat: 0 as const, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as 1 | 2 | 3, kind: 'bot' as const, botId: 'lorenzo' }))];
+    const g = lastHandGame(WRC, 9, players);
+    expect(g.rules.rounds).toBe(1);
+    expect(g.roundNumber).toBe(4);
+    expect(g.round.roundNumber).toBe(4);
+    expect(g.dealer).toBe(((g.firstDealer + 3) % 4));
+    const first = Math.max(...g.scores);
+    expect(first - g.scores[0]).toBe(2000);
+    expect(g.scores.filter(s => s > g.scores[0])).toHaveLength(1);
+    expect(g.scores.reduce((a, b) => a + b, 0)).toBe(4 * WRC.startingPoints);
+    expect(g.round.scores).toEqual(g.scores);
+    expect(finalStandings({ ...g, over: true }).find(s => s.seat === 0)!.place).toBe(2);
+  });
+});

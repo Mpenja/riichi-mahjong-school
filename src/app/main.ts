@@ -31,12 +31,14 @@ import { TableRenderer } from '../render/table';
 import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
 import { showLessonsMenu, showMenu, toast } from './menu';
-import { runLesson } from './lessonRunner';
+import { lastHandGame, runLesson } from './lessonRunner';
 import { showScoring } from './scoringScreen';
 import { showCalculator } from './calculator';
 import { loadSchoolProgress } from '../persist/schoolProgress';
 import { showScoringSchool } from './scoringSchool';
 import { LESSONS } from '../teach/lessons/content';
+import { ADVANCED_LESSONS } from '../teach/lessons/advanced';
+const ALL_LESSONS = [...LESSONS, ...ADVANCED_LESSONS];
 import { loadLessonProgress, markLessonDone } from '../persist/lessonProgress';
 import { loadOptions, showOptions } from './options';
 import { handRecordFor, loadCoach, loadLog, recordHandInBackground, resetCoach, saveCoach } from '../persist/playLog';
@@ -364,12 +366,14 @@ async function boot() {
       continue;
     }
     if (choice === 'lessons') {
-      const id = await showLessonsMenu(LESSONS, await loadLessonProgress(), lid => { const u = lessonUnlock(lid); return u ? lockedAt(road, u) : null; });
-      const lesson = LESSONS.find(l => l.id === id);
+      const id = await showLessonsMenu(ALL_LESSONS, await loadLessonProgress(), lid => { const u = lessonUnlock(lid); return u ? lockedAt(road, u) : null; });
+      if (id === 'fu') { earn(creditAwards([], await showScoringSchool(rulesFor(options), t => showExplainer(t))), { toastPoints: true }); continue; }
+      const lesson = ALL_LESSONS.find(l => l.id === id);
       if (!lesson) continue;
       hud.root.hidden = false;
       inLesson = true;
-      const lessonPlayers = newPlayers();
+      // Advanced lessons seat their chosen players (even ones still locked on the road).
+      const lessonPlayers = lesson.opponents ? [{ seat: 0 as Seat, kind: 'human' as const }, ...lesson.opponents.map((botId, i) => ({ seat: (i + 1) as Seat, kind: 'bot' as const, botId }))] : newPlayers();
       names = lessonPlayers.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
       hud.setNames(names, lessonPlayers.map(p => (p.kind === 'human' ? 0 : personalityById(p.botId).stars)));
       let result: 'done' | 'quit' = 'quit';
@@ -377,10 +381,12 @@ async function boot() {
       result = await runLesson(lesson, {
         ctl, gate, rules: HOUSE_DEFAULT, players: lessonPlayers, area: () => ctl.layout.callout,
         practice: async kind => {
-          coachForced = true; lessonGame = kind === 'eastGame'; prevRoundGame = null; narrationSeen = new Set();
+          // Advanced lessons practise with the player's own Coach, Hints and Safe-tile helper settings.
+          coachForced = !lesson.advanced; lessonGame = kind === 'eastGame'; prevRoundGame = null; narrationSeen = new Set();
           try {
             if (kind === 'eastGame') await ctl.run(newGame({ ...HOUSE_DEFAULT, rounds: 1 }, (Date.now() % 1e9) >>> 0, newPlayers()));
-            else await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers()), { oneHand: true });
+            else if (kind === 'lastHand') await ctl.run(lastHandGame(rulesFor(options), (Date.now() % 1e9) >>> 0, lessonPlayers), { oneHand: true });
+            else await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, lesson.opponents ? lessonPlayers : newPlayers()), { oneHand: true });
           } finally { coachForced = false; lessonGame = false; }
         },
         abandonPractice: () => { ctl.abandon(); coachForced = false; lessonGame = false; },

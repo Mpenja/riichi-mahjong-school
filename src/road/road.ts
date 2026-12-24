@@ -64,7 +64,7 @@ export function nextStop(s: RoadState): { at: number; unlock: Unlock; label: str
   return STOPS.find(x => x.at > t) ?? null;
 }
 
-export const lessonUnlock = (id: number): Unlock | null => (id <= 6 ? null : 'lessons2');
+export const lessonUnlock = (id: number): Unlock | null => (id <= 6 ? null : id <= 12 ? 'lessons2' : 'star3');
 export const lessonOpen = (s: RoadState, id: number) => { const u = lessonUnlock(id); return !u || isOpen(s, u); };
 
 export function playerUnlock(id: string): Unlock | null {
