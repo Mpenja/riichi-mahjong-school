@@ -232,12 +232,17 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
     let after = 99;
     for (let i = 0; i < rest.length; i++) after = Math.min(after, shanten(rest.filter((_, j) => j !== i), meldCount + 1));
     const meldSimple = used.every(k => !isTerminalOrHonor(k)) && !isTerminalOrHonor(tile.kind);
-    const hasYakuPath = (a.type === 'pon' && yakuhai) || (allSimple && meldSimple && (needsSimples(view) || view.players[view.seat].melds.length === 0));
-    const eager = a.type === 'chi' || !yakuhai ? Math.min(1, p.habits.callEagerness + (allSimple ? (p.habits.tanyaoLean ?? 0) * 0.3 : 0)) : p.habits.callEagerness;
+    const melds = view.players[view.seat].melds;
+    // A value-tile set already down is the yaku: any call that speeds the hand up is fine.
+    const valueSetDown = melds.some(m => m.type !== 'chi' && isValueHonor(view, m.kinds[0]));
+    // Otherwise only all-simples can work, and only if every set so far is simple too.
+    const simplesPath = allSimple && meldSimple && melds.every(m => m.kinds.every(k => !isTerminalOrHonor(k)));
+    const hasYakuPath = (a.type === 'pon' && yakuhai) || valueSetDown || simplesPath;
+    const eager = a.type === 'chi' || !yakuhai ? Math.min(1, p.habits.callEagerness + (simplesPath ? (p.habits.tanyaoLean ?? 0) * 0.3 : 0)) : p.habits.callEagerness;
     if (after < before && hasYakuPath && (yakuhai || rng.next() < eager)) {
       return { action: a, reason: a.type === 'pon'
         ? `I call pon on ${name(tile.kind)}${yakuhai ? ' — a value tile, so the hand has a yaku' : ''}.`
-        : `I call chi with ${name(tile.kind)} to speed up an all-simples hand.` };
+        : `I call chi with ${name(tile.kind)} to speed up ${valueSetDown ? 'the hand; my value-tile set is already the yaku' : 'an all-simples hand'}.` };
     }
   }
   return { action: pass, reason: `I let ${kindLabel(tile.kind)} go; calling wouldn't help enough.` };

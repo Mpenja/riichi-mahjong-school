@@ -3,18 +3,18 @@
 export interface CastChart { handSize: number; defense: number; winRate: number; speed: number; stealth: number }
 
 export const CAST_STATS: Record<string, CastChart> = {
-  enzo: { handSize: 5, defense: 1.3, winRate: 1.5, speed: 1.5, stealth: 1 },   // avg win 6851, deal-in 20.3%, win 8.1%, ready by 9th discard 7.9%, place 3.08
-  martina: { handSize: 2.4, defense: 2.5, winRate: 1, speed: 1.2, stealth: 2.9 },   // avg win 4841, deal-in 12.5%, win 6.8%, ready by 9th discard 7.3%, place 2.97
-  paolo: { handSize: 4.2, defense: 1, winRate: 1.7, speed: 1.7, stealth: 1.6 },   // avg win 6201, deal-in 21.5%, win 8.1%, ready by 9th discard 8.5%, place 3.08
-  giulia: { handSize: 4.5, defense: 2.7, winRate: 1.2, speed: 1, stealth: 2 },   // avg win 6376, deal-in 12.5%, win 6.9%, ready by 9th discard 7.2%, place 3.03
-  lorenzo: { handSize: 1.7, defense: 4.1, winRate: 3.6, speed: 3.7, stealth: 3.7 },   // avg win 4378, deal-in 7.2%, win 20.3%, ready by 9th discard 19.4%, place 2.26
-  bianca: { handSize: 1, defense: 3.4, winRate: 5, speed: 5, stealth: 3.5 },   // avg win 3838, deal-in 8.8%, win 24.5%, ready by 9th discard 22.2%, place 2.23
-  parigi: { handSize: 2.1, defense: 5, winRate: 3, speed: 3.5, stealth: 4.7 },   // avg win 4621, deal-in 6.0%, win 18.4%, ready by 9th discard 18.8%, place 2.26
-  francesca: { handSize: 3.3, defense: 3.6, winRate: 3.8, speed: 3.1, stealth: 1.3 },   // avg win 5351, deal-in 8.1%, win 20.4%, ready by 9th discard 17.3%, place 2.28
-  gianluigi: { handSize: 3.6, defense: 4.6, winRate: 3.3, speed: 4.8, stealth: 2.7 },   // avg win 5607, deal-in 6.4%, win 19.1%, ready by 9th discard 21.8%, place 2.16
-  eleonora: { handSize: 1.4, defense: 4.4, winRate: 4.5, speed: 4.4, stealth: 5 },   // avg win 4195, deal-in 6.8%, win 23.0%, ready by 9th discard 21.7%, place 2.20
-  salvatore: { handSize: 2.7, defense: 4.8, winRate: 4.2, speed: 4.1, stealth: 2.5 },   // avg win 5026, deal-in 6.3%, win 22.1%, ready by 9th discard 20.6%, place 2.15
-  rita: { handSize: 3.1, defense: 3.8, winRate: 4.7, speed: 4.6, stealth: 2.3 },   // avg win 5331, deal-in 7.9%, win 23.2%, ready by 9th discard 21.7%, place 2.10
+  enzo: { handSize: 4.7, defense: 1.5, winRate: 1.8, speed: 1.8, stealth: 1.3 },   // avg win 6290, deal-in 20.3%, win 9.0%, ready by 9th discard 8.6%, place 3.00
+  martina: { handSize: 1.7, defense: 2.5, winRate: 1.5, speed: 1.6, stealth: 2.9 },   // avg win 4395, deal-in 13.3%, win 7.9%, ready by 9th discard 8.5%, place 2.96
+  paolo: { handSize: 5, defense: 1, winRate: 1.3, speed: 1.3, stealth: 1 },   // avg win 6473, deal-in 22.6%, win 7.5%, ready by 9th discard 7.9%, place 3.13
+  giulia: { handSize: 4.5, defense: 2.9, winRate: 1, speed: 1, stealth: 1.7 },   // avg win 6251, deal-in 11.6%, win 6.9%, ready by 9th discard 6.5%, place 3.02
+  lorenzo: { handSize: 2.1, defense: 4.3, winRate: 3.5, speed: 3.6, stealth: 3.5 },   // avg win 4440, deal-in 7.4%, win 20.1%, ready by 9th discard 19.5%, place 2.25
+  bianca: { handSize: 1, defense: 3.9, winRate: 5, speed: 4.8, stealth: 3.9 },   // avg win 3735, deal-in 7.9%, win 26.1%, ready by 9th discard 23.3%, place 2.18
+  parigi: { handSize: 2.3, defense: 5, winRate: 2.8, speed: 3.4, stealth: 4.4 },   // avg win 4569, deal-in 6.3%, win 17.4%, ready by 9th discard 19.3%, place 2.40
+  francesca: { handSize: 3.5, defense: 3.5, winRate: 3.7, speed: 3.2, stealth: 2 },   // avg win 5396, deal-in 8.0%, win 20.2%, ready by 9th discard 18.6%, place 2.28
+  gianluigi: { handSize: 3.7, defense: 4.8, winRate: 3.2, speed: 4.5, stealth: 2.3 },   // avg win 5494, deal-in 6.4%, win 18.8%, ready by 9th discard 22.2%, place 2.15
+  eleonora: { handSize: 1.9, defense: 4.6, winRate: 4, speed: 4, stealth: 5 },   // avg win 4409, deal-in 6.9%, win 21.9%, ready by 9th discard 20.7%, place 2.30
+  salvatore: { handSize: 3, defense: 4.1, winRate: 4.3, speed: 4.3, stealth: 3.1 },   // avg win 5162, deal-in 7.8%, win 22.9%, ready by 9th discard 21.9%, place 2.12
+  rita: { handSize: 3.3, defense: 3.7, winRate: 4.6, speed: 5, stealth: 2.7 },   // avg win 5365, deal-in 8.0%, win 23.5%, ready by 9th discard 23.4%, place 2.10
 };
 
 export const CAST_STATS_NOTE = "Measured over 990 East-only games (495 tables of four, every combination of the twelve, 2 games each, seats rotating), seed 2026. Each axis is scaled across the twelve from 1 to 5: half by size (lowest 1, highest 5) and half by order (1st to 12th). Hand Size: average points per win. Defense: deal-in rate, inverted. Win Rate: share of hands won. Speed: share of hands ready (tenpai) by the 9th discard. Stealth: half the share of wins with a closed hand and no riichi plus half the share of wins on hard-to-read waits (edge, middle, single or pair).";

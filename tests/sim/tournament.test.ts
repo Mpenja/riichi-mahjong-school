@@ -15,7 +15,10 @@ test('placements and counts add up', () => {
     expect(s[id].readyBy9Rate).toBeGreaterThanOrEqual(s[id].earlyTenpaiRate); expect(s[id].readyBy9Rate).toBeLessThanOrEqual(1);
     expect(s[id].avgWinTurn).toBeGreaterThanOrEqual(0); expect(s[id].avgWinTurn).toBeLessThan(25);
   }
-  expect(ids.reduce((t, id) => t + s[id].avgPlacement, 0)).toBeCloseTo(10, 5);
+  // 1+2+3+4 per game, less when WRC's tie rule lets equal scores share a place (e.g. 1, 2, 2, 4).
+  const sum = ids.reduce((t, id) => t + s[id].avgPlacement, 0);
+  expect(sum).toBeLessThanOrEqual(10 + 1e-9);
+  expect(sum).toBeGreaterThan(9);
 }, 60000);
 test('seats rotate', () => {
   const s = runTournament(T);

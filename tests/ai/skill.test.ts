@@ -150,3 +150,26 @@ test('eleonora stays quiet with a pinfu-only ready hand', () => {
   const quiet = [...Array(20).keys()].filter(i => !(decide(v, all, personalityById('eleonora'), createRng(i + 1)).action as { riichi?: boolean }).riichi).length;
   expect(quiet).toBeGreaterThan(10);
 });
+
+// Calling runs once a value-tile set gives the hand its yaku
+function afterPon(ponKind: number): { v: PlayerView; legal: Action[] } {
+  // Called a set of ponKind; hand 24m 456p 78s 99s + East. Left player throws 3m: chi 2-3-4m makes the hand ready.
+  const base = viewFor(deal(1), 0);
+  const hand = tiles('24m456p78s99s1z');
+  const v: PlayerView = { ...base, hand, justDrew: null, claimTile: { id: 3999, kind: 2, red: false },
+    awaiting: { kind: 'claims', seats: [0] } as PlayerView['awaiting'],
+    players: base.players.map((p, i) => (i === 0 ? { ...p, melds: [{ type: 'pon' as const, kinds: [ponKind, ponKind, ponKind], open: true, from: 2 as Seat }] } : p)) };
+  const two = hand.find(t => t.kind === 1)!, four = hand.find(t => t.kind === 3)!;
+  return { v, legal: [{ type: 'chi', tileIds: [two.id, four.id] } as Action, { type: 'pass' }] };
+}
+const chis = (id: string, v: PlayerView, legal: Action[]) => [...Array(40).keys()].filter(i => decide(v, legal, personalityById(id), createRng(i + 1)).action.type === 'chi').length;
+test('after a dragon set, a caller takes a run that makes the hand ready; a patient player mostly doesn\'t', () => {
+  const { v, legal } = afterPon(31);
+  expect(chis('salvatore', v, legal)).toBeGreaterThan(10);
+  expect(chis('bianca', v, legal)).toBeGreaterThan(25);
+  expect(chis('francesca', v, legal)).toBeLessThan(8);
+});
+test('after a set of a wind that is not theirs, nobody calls a run (it would leave no yaku)', () => {
+  const { v, legal } = afterPon(30);   // North: not the round wind or seat 0's wind here
+  for (const id of ['salvatore', 'bianca', 'lorenzo']) expect(chis(id, v, legal)).toBe(0);
+});
