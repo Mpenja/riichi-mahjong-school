@@ -25,7 +25,7 @@ discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★�
 
 ## Goals
 
-- Twelve characters: ★ Enzo, Martina, Paolo, Giulia; ★★ Lorenzo, Bianca, Matteo, Francesca; ★★★ Gianluigi, Eleonora,
+- Twelve characters: ★ Enzo, Martina, Paolo, Giulia; ★★ Lorenzo, Bianca, Parigi, Francesca; ★★★ Gianluigi, Eleonora,
   Alessandro, Nonna Rosa.
 - A shared skeleton with **skill levels** set by stars, and a **style block** per character on top.
 - ★ players reach tenpai noticeably later than today and defend little.
@@ -87,7 +87,7 @@ discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★�
 | Giulia | 1 | Folds at the first riichi. | Folds immediately, but with ★ tile knowledge she sometimes deals in while hiding. |
 | Lorenzo | 2 | Balanced and steady. | No strong lean. |
 | Bianca | 2 | Fast and open; loves all-simples. | Builds tanyao shapes, calls early; the toughest ★★. |
-| Matteo | 2 | Defensive; folds early and well. | Folds on danger sooner than other ★★s. |
+| Parigi | 2 | Defensive; folds early and well. | Folds on danger sooner than other ★★s. |
 | Francesca | 2 | Patient; closed hands and riichi. | Rarely calls; riichis good waits. |
 | Gianluigi | 3 | Big hands or nothing. | Won't win with under 3 han unless late or forced; wins less, wins big. |
 | Eleonora | 3 | Quiet and hard to read. | Prefers dama; chooses waits that are hard to read. |
@@ -104,7 +104,7 @@ wins without riichi, and so on.
 
 - A smaller fixed tournament runs in the unit tests and must show: ★★ average placement better than ★ by a clear
   margin; ★★★ better than ★★; Nonna Rosa best of all; ★ first tenpai ≥ 2 discards later than ★★; Gianluigi's average
-  winning hand largest among ★★★ and his win rate lowest; Bianca fastest ★★ to tenpai; Matteo lowest deal-in rate
+  winning hand largest among ★★★ and his win rate lowest; Bianca fastest ★★ to tenpai; Parigi lowest deal-in rate
   among ★★; Eleonora's riichi rate lowest among ★★★.
 - A full-size tournament runs as a script (not in every test run) and writes the chart numbers to a generated file
   committed with the code.
