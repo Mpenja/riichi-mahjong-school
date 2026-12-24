@@ -343,3 +343,34 @@ canvas { display: block; }
 .school-end .gold { font-size: 22px; font-weight: 700; color: #B8860B; animation: gold-pop .6s ease-out; }
 @keyframes gold-pop { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
 .school-end .row { justify-content: center; }
+
+/* Seat selection: cards on the left, the table on the right. */
+.seats .panel.seats-panel { width: min(97vw, 980px); max-width: none; height: min(94vh, 560px); max-height: none; padding: 10px 12px; box-sizing: border-box;
+  display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px; overflow: hidden; }
+.seats .card-list { overflow-y: auto; min-height: 0; padding-right: 4px; }
+.seats .tier h3 { margin: 4px 0 4px; font-size: 13px; color: #B8860B; letter-spacing: .1em; }
+.seats .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 6px; }
+.seats .card { max-width: none; display: flex; flex-direction: column; align-items: center; gap: 1px; background: #fff; border: 2px solid #E6DFCC; border-radius: 10px;
+  padding: 5px 4px 2px; font: inherit; color: #1E2A44; cursor: pointer; text-align: center; }
+.seats .card.seated { border-color: #1F5A47; background: #EEF6F1; }
+.seats .card-head { display: flex; gap: 6px; align-items: baseline; font-size: 15px; }
+.seats .card .style { font-size: 11px; color: #5E5E5E; line-height: 1.2; min-height: 2.4em; }
+.seats .stars { color: #D4A017; font-size: 13px; letter-spacing: -1px; } .seats .stars .off { color: #D1CABA; }
+.radar { width: 100%; max-width: 150px; height: auto; display: block; }
+.radar .ring { fill: #7DB5B0; stroke: #fff; stroke-width: .8; } .radar .ring.inner { fill: #93C4BF; }
+.radar .spokes line { stroke: #fff; stroke-width: .6; }
+.radar .stat { fill: #4A55C8; fill-opacity: .85; stroke: #2F3A9E; stroke-width: .8; }
+.radar .labels text { font-size: 8.5px; fill: #1E2A44; }
+.seats .table-side { display: flex; flex-direction: column; min-height: 0; }
+.seats .table { position: relative; flex: 1; min-height: 0; background: #1F5A47; border-radius: 12px; border: 3px solid #143D30; }
+.seats .seat-slots { position: absolute; inset: 0; }
+.seats .seat { position: absolute; width: 38%; min-height: 50px; background: #F7F3E8; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; padding: 4px; font-size: 15px; }
+.seats .seat.empty { background: transparent; border: 2px dashed #B9D6CB; color: #DCEBE5; font-size: 12px; }
+.seats .seat.across { top: 8px; left: 31%; } .seats .seat.left { top: 50%; left: 4px; transform: translateY(-50%); } .seats .seat.right { top: 50%; right: 4px; transform: translateY(-50%); }
+.seats .seat.you { bottom: 8px; left: 31%; background: #DCEBE5; color: #1F5A47; }
+.seats .seat .remove { position: absolute; top: -9px; right: -9px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; background: #E05A5A; color: #fff; font-size: 18px; font-weight: 700; line-height: 1; cursor: pointer; padding: 0; }
+.seats .dice { position: absolute; left: 8px; bottom: 8px; width: 44px; height: 44px; border-radius: 10px; border: 0; background: #F7F3E8; font-size: 24px; cursor: pointer; }
+.seats .status { margin: 6px 0 4px; font-size: 14px; font-weight: 600; text-align: center; min-height: 1.3em; }
+.seats .seats-foot { display: flex; gap: 8px; justify-content: flex-end; }
+.seats .seats-foot .btn { margin: 0; min-width: 90px; min-height: 40px; }
+.seats .seats-foot [data-play]:disabled { opacity: .45; cursor: default; }

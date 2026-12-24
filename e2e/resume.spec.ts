@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { untilMyTurn } from './helpers';
 
 const handIds = (page: import('@playwright/test').Page) =>
   page.locator('#a11y-hand button').evaluateAll(bs => bs.map(b => (b as HTMLElement).dataset.tileId).join(','));
@@ -9,7 +10,7 @@ test('closing mid-hand and reopening offers Continue and restores the hand', asy
   const hand = page.locator('#a11y-hand');
   let ids = '';
   for (let turn = 0; turn < 2; turn++) {
-    await expect(hand.locator('button:not([disabled])').first()).toBeAttached({ timeout: 30_000 });
+    await untilMyTurn(page);
     if (turn === 1) { ids = await handIds(page); break; }
     const pond = Number(await hand.getAttribute('data-pond'));
     await hand.locator('button:not([disabled])').last().evaluate((b: HTMLButtonElement) => b.click());

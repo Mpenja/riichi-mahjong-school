@@ -5,10 +5,11 @@ import { WRC } from '../engine/rules';
 import { viewFor } from '../engine/round';
 import type { Seat } from '../engine/tiles';
 import { STAR1, personalityById } from '../ai/personality';
+import { showSeatSelect } from './seatSelect';
 import { SoundManager, sfxForEvent } from '../audio/sound';
 import { contextFromView, showExplainer, type CardSubject } from '../explain/card';
 import type { TermId } from '../explain/terms';
-import { clearGame, loadGame, saveGame, storageAvailable } from '../persist/save';
+import { clearGame, kvGet, kvSet, loadGame, saveGame, storageAvailable } from '../persist/save';
 import { wallsRise3d } from '../render/deal3d';
 import { playDeal } from '../render/dealSequence';
 import { Hud } from '../render/hud';
@@ -217,7 +218,9 @@ async function boot() {
     const d = DEV_PRESETS[devPreset];
     await ctl.run(newGameWithPreset(rulesFor(options), Number(params.get('seed') ?? 1), d.players, d.preset, d.dealer));
   } else if (params.has('seed')) {
-    await ctl.run(newGame(WRC, Number(params.get('seed')), newPlayers()));
+    // A seeded game (browser tests) seats the ★ players in a fixed order so the whole game repeats exactly.
+    const fixed = [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: STAR1[s - 1].id }))];
+    await ctl.run(newGame(WRC, Number(params.get('seed')), fixed));
   }
   for (;;) {
     hud.root.hidden = true;
@@ -273,8 +276,16 @@ async function boot() {
       ctl.setBacks(options.backs);
       continue;
     }
+    let table: string[] | null = null;
+    if (choice !== 'continue' || !saved) {
+      const lastTable = await kvGet('riichi-table').catch(() => null);
+      table = await showSeatSelect(Array.isArray(lastTable) ? lastTable as string[] : null, options.playerName);
+      if (!table) continue;
+      try { await kvSet('riichi-table', table); } catch { /* never blocks play */ }
+    }
     hud.root.hidden = false;
-    const g = choice === 'continue' && saved ? saved.game : newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, newPlayers());
+    const g = choice === 'continue' && saved ? saved.game
+      : newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, [{ seat: 0 as Seat, kind: 'human' as const }, ...table!.map((id, i) => ({ seat: (i + 1) as Seat, kind: 'bot' as const, botId: id }))]);
     await ctl.run(g);
   }
 }

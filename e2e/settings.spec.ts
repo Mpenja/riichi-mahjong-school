@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { startGame } from './helpers';
 
 test('your name and custom rules are saved and used by the next new game', async ({ page }) => {
   await page.goto('/');
@@ -16,7 +17,7 @@ test('your name and custom rules are saved and used by the next new game', async
   expect(stored.custom.tableFlip).toBe(true);
   expect(stored.custom.startingPoints).toBe(25000);
   await expect(page.locator('[data-choice="new"]')).toContainText('Rules: Custom');
-  await page.click('[data-choice="new"]');
+  await startGame(page);
   await expect(page.locator('.player-label')).toContainText('Gina', { timeout: 20000 });
   await expect(page.locator('.player-label')).toContainText('25,000');
 });

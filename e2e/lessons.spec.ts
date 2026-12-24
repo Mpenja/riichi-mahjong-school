@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { startGame } from './helpers';
 
 async function playOutHand(page: Page) {
   for (let i = 0; i < 600; i++) {
@@ -68,7 +69,7 @@ test('leaving during the practice hand returns to the menu', async ({ page }) =>
   }
   await page.locator('.lesson-leave').click();
   await expect(page.locator('[data-choice="lessons"]')).toBeVisible();
-  await page.click('[data-choice="new"]');
+  await startGame(page);
   await expect(page.locator('#a11y-hand button').first()).toBeAttached({ timeout: 20000 });
 });
 
@@ -128,7 +129,7 @@ test('leaving right away and starting a new game at once: no errors, a clean gam
   await page.goto('/');
   await toPractice(page, 1);
   await page.locator('.lesson-leave').click();
-  await page.click('[data-choice="new"]');
+  await startGame(page);
   await expect(page.locator('#a11y-hand button').first()).toBeAttached({ timeout: 20000 });
   await page.waitForTimeout(3000);
   expect(errors).toEqual([]);

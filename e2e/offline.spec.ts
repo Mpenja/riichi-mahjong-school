@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { startGame } from './helpers';
 
 test('works offline after the first visit', async ({ page, context }) => {
   await page.goto('/');
@@ -7,7 +8,7 @@ test('works offline after the first visit', async ({ page, context }) => {
   await context.setOffline(true);
   await page.reload();
   await page.waitForSelector('body[data-ready="1"]');
-  await page.getByRole('button', { name: 'New game' }).click();
+  await startGame(page);
   await expect(page.locator('#a11y-hand button').first()).toBeAttached({ timeout: 30_000 });
   expect(Number(await page.locator('#a11y-hand').getAttribute('data-count'))).toBeGreaterThanOrEqual(13);
 });
