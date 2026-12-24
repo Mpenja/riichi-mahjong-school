@@ -26,7 +26,7 @@ discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★�
 ## Goals
 
 - Twelve characters: ★ Enzo, Martina, Paolo, Giulia; ★★ Lorenzo, Bianca, Parigi, Francesca; ★★★ Gianluigi, Eleonora,
-  Alessandro, Nonna Rosa.
+  Luca, Nonna Rosa.
 - A shared skeleton with **skill levels** set by stars, and a **style block** per character on top.
 - ★ players reach tenpai noticeably later than today and defend little.
 - Proven ordering: in mixed tables, ★★ clearly out-place ★, ★★★ clearly out-place ★★, and Nonna Rosa out-places
@@ -91,7 +91,7 @@ discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★�
 | Francesca | 2 | Patient; closed hands and riichi. | Rarely calls; riichis good waits. |
 | Gianluigi | 3 | Big hands or nothing. | Won't win with under 3 han unless late or forced; wins less, wins big. |
 | Eleonora | 3 | Quiet and hard to read. | Prefers dama; chooses waits that are hard to read. |
-| Alessandro | 3 | Calm all-rounder. | Sound everywhere. |
+| Luca | 3 | Calm all-rounder. | Sound everywhere. |
 | Nonna Rosa | 3 | The final boss. | Look-ahead on top of ★★★. |
 
 The existing four keep their ids and personality one-liners; their play changes to the ★ skill level.
