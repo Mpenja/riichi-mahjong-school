@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { untilMyTurn } from './helpers';
 
 test('menu Yaku list opens on Common; All adds the yakuman; rows open cards', async ({ page }) => {
   await page.goto('/');
@@ -17,7 +18,7 @@ test('menu Yaku list opens on Common; All adds the yakuman; rows open cards', as
 
 test('in game, 役 opens the list over the table and closing returns to the same turn', async ({ page }) => {
   await page.goto('/?seed=8&fast=1');
-  await expect(page.locator('#a11y-hand button:not([disabled])').first()).toBeAttached({ timeout: 20000 });
+  await untilMyTurn(page);
   const pond = await page.locator('#a11y-hand').getAttribute('data-pond');
   await page.locator('.yaku-button').click();
   await expect(page.locator('.yaku-list')).toBeVisible();

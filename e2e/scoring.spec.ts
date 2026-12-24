@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { untilMyTurn } from './helpers';
 
 test('Yaku / Fu and Calculator sit in the Look up group', async ({ page }) => {
   await page.goto('/');
@@ -35,7 +36,7 @@ test('points toggles switch charts and a cell shows its working', async ({ page 
 
 test('the in-game 役 button opens Yaku / Fu on the Yaku tab', async ({ page }) => {
   await page.goto('/?seed=8&fast=1');
-  await expect(page.locator('#a11y-hand button:not([disabled])').first()).toBeAttached({ timeout: 20000 });
+  await untilMyTurn(page);
   await page.locator('.yaku-button').click();
   await expect(page.locator('.scoring [data-tab="yaku"].on')).toBeVisible();
 });

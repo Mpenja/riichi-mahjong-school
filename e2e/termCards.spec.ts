@@ -1,11 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { computeTableLayout } from '../src/render/layout';
+import { untilMyTurn } from './helpers';
 
 const L = computeTableLayout(844, 390);
 async function start(page: Page, level: string) {
   await page.addInitScript(l => localStorage.setItem('riichi-options', JSON.stringify({ v: 2, termCards: l, coach: false, hints: false })), level);
   await page.goto('/?seed=8&fast=1');
-  await expect(page.locator('#a11y-hand button:not([disabled])').first()).toBeAttached({ timeout: 20000 });
+  await untilMyTurn(page);
 }
 const tileCenter = (i: number) => ({ x: L.hand.x + i * L.handTile.w + L.handTile.w / 2, y: L.hand.y + L.handTile.h / 2 });
 

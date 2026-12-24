@@ -6,6 +6,8 @@ import { viewFor } from '../engine/round';
 import type { Seat } from '../engine/tiles';
 import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
+import { pickLine, type LineEvent } from '../ai/lines';
+import { showBubble, clearBubbles } from '../render/bubbles';
 import { SoundManager, sfxForEvent } from '../audio/sound';
 import { contextFromView, showExplainer, type CardSubject } from '../explain/card';
 import type { TermId } from '../explain/terms';
@@ -123,17 +125,36 @@ async function boot() {
     },
     async onEvents(events, state) {
       for (const e of events) { const id = sfxForEvent(e); if (id) sound.play(id); }
-      if (!coachOn() || state.result) return;
+      // Opponents talk: a riichi, a win, or a win off your tile. Said after any coach card is up, so they never cover it.
+      const lines: { seat: 1 | 2 | 3; e: LineEvent }[] = [];
+      for (const e of events) {
+        if (e.type === 'riichi' && e.seat !== 0) lines.push({ seat: e.seat as 1 | 2 | 3, e: 'riichi' });
+        if (e.type === 'win' && e.result.type === 'win') for (const w of e.result.wins) if (w.seat !== 0) lines.push({ seat: w.seat as 1 | 2 | 3, e: w.from === 0 ? 'dealtIn' : 'win' });
+      }
+      const say = () => {
+        if (!options.speechBubbles || !ctl.game) return;
+        for (const l of lines) {
+          const p = ctl.game.players[l.seat];
+          if (p.kind !== 'bot') continue;
+          const seed = state.players[l.seat].discards.length + state.roundNumber * 7 + state.honba * 3;
+          showBubble(l.seat, pickLine(p.botId, l.e, seed), { hand: ctl.layout.hand });
+        }
+      };
+      if (!coachOn() || state.result) { say(); return; }
       const view = viewFor(state, 0);
-      if (momentFromEvents(events, view) !== 'opponent_riichi') return;
+      if (momentFromEvents(events, view) !== 'opponent_riichi') { say(); return; }
       const stage = stageOf('opponent_riichi', coach);
-      if (stage === 'silent') return;
+      if (stage === 'silent') { say(); return; }
       opponentRiichiPending = true;
       riichiExplained = true; applyTermLevel(); ctl.redraw();
       shown('opponent_riichi');
       const text = coachText({ id: 'opponent_riichi', stage, tiles: [] }, view);
-      if (stage === 'nudge') showNudge(ctl.layout.callout, text.nudge);
-      else await showCoachCard(ctl.layout.callout, text, [{ label: 'Got it', action: null, primary: true }], () => explain(text.more));
+      if (stage === 'nudge') { showNudge(ctl.layout.callout, text.nudge); say(); }
+      else {
+        const card = showCoachCard(ctl.layout.callout, text, [{ label: 'Got it', action: null, primary: true }], () => explain(text.more));
+        say();
+        await card;
+      }
     },
     async onHumanDecision(g) { await persist(g); },
     async beforeHumanDecision(view, legal) {
@@ -287,6 +308,7 @@ async function boot() {
     const g = choice === 'continue' && saved ? saved.game
       : newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, [{ seat: 0 as Seat, kind: 'human' as const }, ...table!.map((id, i) => ({ seat: (i + 1) as Seat, kind: 'bot' as const, botId: id }))]);
     await ctl.run(g);
+    clearBubbles();
   }
 }
 boot();

@@ -17,6 +17,8 @@ export interface AppOptions {
   backs: { A: string; B: string }; rulesetId: RulesetId; custom: Ruleset; playerName: string;
   /** Teaching switches: until the road (stage 4) controls them. */
   coach: boolean; hints: boolean; termCards: TermCardLevel;
+  /** Opponents' speech bubbles (riichi, wins). */
+  speechBubbles: boolean;
 }
 
 export const NAME_MAX = 16;
@@ -50,6 +52,7 @@ export function normalizeOptions(raw: unknown): AppOptions {
   return {
     backs, rulesetId, custom: cleanCustom(o.custom), playerName: cleanName(o.playerName),
     coach: typeof o.coach === 'boolean' ? o.coach : true, hints: typeof o.hints === 'boolean' ? o.hints : true, termCards,
+    speechBubbles: typeof o.speechBubbles === 'boolean' ? o.speechBubbles : true,
   };
 }
 

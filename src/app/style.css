@@ -374,3 +374,14 @@ canvas { display: block; }
 .seats .seats-foot { display: flex; gap: 8px; justify-content: flex-end; }
 .seats .seats-foot .btn { margin: 0; min-width: 90px; min-height: 40px; }
 .seats .seats-foot [data-play]:disabled { opacity: .45; cursor: default; }
+
+/* Speech bubbles by an opponent's name. */
+.bubble { position: fixed; z-index: 9; max-width: 210px; background: #FFFDF6; color: #1E2A44; border: 2px solid #1F5A47; border-radius: 12px; padding: 5px 9px;
+  font-size: 13px; font-weight: 600; line-height: 1.25; box-shadow: 0 3px 10px #0005; pointer-events: none; transition: opacity .3s; }
+.bubble.fade { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .bubble { transition: none; } }
+.bubble::after { content: ''; position: absolute; width: 9px; height: 9px; background: #FFFDF6; border: 2px solid #1F5A47; transform: rotate(45deg); }
+.bubble[data-tail="right"]::after { right: -7px; top: 9px; border-left: 0; border-bottom: 0; }
+.bubble[data-tail="left"]::after { left: -7px; top: 9px; border-right: 0; border-top: 0; }
+.bubble[data-tail="top"]::after { top: -7px; left: 14px; border-right: 0; border-bottom: 0; }
+.bubble[data-tail="bottom"]::after { bottom: -7px; left: 14px; border-left: 0; border-top: 0; }
