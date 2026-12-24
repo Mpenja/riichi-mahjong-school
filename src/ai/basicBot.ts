@@ -19,7 +19,7 @@ function valueBias(view: PlayerView, k: TileKind, p: Personality): number {
   const seatWind = 27 + ((view.seat - view.dealer + 4) % 4);
   const valuable = k >= 31 || k === seatWind || k === view.roundWind;
   const dora = view.doraIndicators.some(t => (t.kind < 27 ? t.kind - (t.kind % 9) + ((t.kind % 9) + 1) % 9 : t.kind <= 30 ? 27 + ((t.kind - 26) % 4) : 31 + ((t.kind - 30) % 3)) === k);
-  return (valuable ? 0.5 + p.bigHandBias : 0) + (dora ? 1 : 0) + (isTerminalOrHonor(k) && !valuable ? -0.3 : 0);
+  return (valuable ? 0.5 + p.habits.bigHandBias : 0) + (dora ? 1 : 0) + (isTerminalOrHonor(k) && !valuable ? -0.3 : 0);
 }
 
 function evaluateDiscards(view: PlayerView, legal: Action[], p: Personality): Candidate[] {
@@ -57,7 +57,7 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
     .sort((a, b) => b.accept - a.accept || a.value - b.value || (isHonor(b.tile.kind) ? 1 : 0) - (isHonor(a.tile.kind) ? 1 : 0))[0] ?? cands[0];
 
   if (threatened && view.players[view.seat].riichi === 'none') {
-    const limit = bestSh >= 1 ? p.foldThreshold : Math.min(1, p.foldThreshold + 0.3);
+    const limit = bestSh >= 1 ? p.habits.foldThreshold : Math.min(1, p.habits.foldThreshold + 0.3);
     if (push.danger > limit) {
       const safest = cands.filter(c => !(c.action as { riichi?: boolean }).riichi).sort((a, b) => a.danger - b.danger || b.shanten - a.shanten)[0];
       const why = safest.danger === 0 ? `the riichi player can't win on it (genbutsu)` : `it's the least dangerous tile I hold`;
@@ -66,7 +66,7 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   }
 
   const riichiOpts = cands.filter(c => (c.action as { riichi?: boolean }).riichi);
-  if (riichiOpts.length && rng.next() < p.riichiEagerness) {
+  if (riichiOpts.length && rng.next() < p.habits.riichiEagerness) {
     const r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
     return { action: r.action, reason: `My hand is ready (tenpai), so I declare riichi, discarding ${name(r.tile.kind)}.` };
   }
@@ -97,7 +97,7 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
     let after = 99;
     for (let i = 0; i < rest.length; i++) after = Math.min(after, shanten(rest.filter((_, j) => j !== i), meldCount + 1));
     const hasYakuPath = (a.type === 'pon' && yakuhai) || allSimple;
-    if (after < before && hasYakuPath && (yakuhai || rng.next() < p.callEagerness)) {
+    if (after < before && hasYakuPath && (yakuhai || rng.next() < p.habits.callEagerness)) {
       return { action: a, reason: a.type === 'pon'
         ? `I call pon on ${name(tile.kind)}${yakuhai ? ' — a value tile, so the hand has a yaku' : ''}.`
         : `I call chi with ${name(tile.kind)} to speed up an all-simples hand.` };
