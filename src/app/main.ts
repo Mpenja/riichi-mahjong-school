@@ -13,6 +13,9 @@ import { CAST } from '../ai/personality';
 import { handAwards, gameAwards } from '../road/earn';
 import { showFanfare, showBigHand } from '../render/fanfare';
 import { fanfareFor } from '../road/fanfare';
+import { addGame, addHand, emptyStats, statsGameFor, statsHandFor, type StatsData } from '../stats/record';
+import { loadStats, saveStats } from '../persist/stats';
+import { shanten } from '../engine/shanten';
 import { pickLine, type LineEvent } from '../ai/lines';
 import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
 import { SoundManager, sfxForEvent } from '../audio/sound';
@@ -78,7 +81,10 @@ async function boot() {
   const shown = (id: MomentId) => { coach = markShown(coach, id); saveCoachState(); };
   const judged = (id: MomentId, good: boolean) => { if (good) coach = markGood(coach, id); handMoments.push({ id, good }); saveCoachState(); };
   const canSave = await storageAvailable();
-  if (canSave) road = await loadRoad();   // with no storage the road lives in memory for this visit
+  if (canSave) road = await loadRoad();
+  // Stats for the Stats page: kept in memory, saved in the background (from this update on; lessons never count).
+  let stats: StatsData = canSave ? await loadStats() : emptyStats();
+  let handTrack: { readyTurn?: number } = {};   // with no storage the road lives in memory for this visit
   if (canSave) coach = await loadCoach();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
@@ -108,6 +114,7 @@ async function boot() {
 
   const ctl: GameController = new GameController(renderer, hud, gate, { botDelayMs: fast ? 0 : 450, backs: options.backs }, {
     async onRoundStart(g) {
+      handTrack = {};
       if (lessonGame) {
         if (!prevRoundGame) narrationSeen = new Set();
         const ids = narrationAtRoundStart(prevRoundGame, g, narrationSeen);
@@ -176,6 +183,10 @@ async function boot() {
     },
     async onHumanDecision(g) { await persist(g); },
     async beforeHumanDecision(view, legal) {
+      // The first turn you could throw into a ready hand.
+      if (handTrack.readyTurn === undefined && view.hand.length % 3 === 2 && shanten(view.hand.map(t => t.kind), view.players[0].melds.length) <= 0) {
+        handTrack.readyTurn = view.players[0].discards.length + 1;
+      }
       const plan = planDecision(momentsBeforeDecision(view, legal, coach, coachOn()));
       pending = plan.judge.map(id => ({ id, view }));
       if (opponentRiichiPending && legal.some(a => a.type === 'discard')) { pending.push({ id: 'opponent_riichi', view }); opponentRiichiPending = false; }
@@ -213,6 +224,8 @@ async function boot() {
       // Road points: lesson practice earns nothing. Saving runs in the background and never blocks the result.
       let earned: { label: string; pts: number }[] = [];
       if (!inLesson && !lessonGame) {
+        stats = addHand(stats, statsHandFor(g, String(g.seed), handTrack));
+        void saveStats(stats);
         const gained = earn(handAwards(g.round));
         earned = gained.map(a => ({ label: a.label, pts: a.pts }));
         // A big hand of yours: the first of each tier gets its card, and every yakuman gets the full moment.
@@ -249,6 +262,7 @@ async function boot() {
         const gained = earn(gameAwards(g, String(g.seed)));
         if (gained.length) earnedHtml = `<div class="road-earned">${gained.map(a => `<span>+${a.pts} · ${a.label}</span>`).join('')}</div>`;
       }
+      if (!inLesson && !lessonGame) { stats = addGame(stats, statsGameFor(g, wasPlacement)); void saveStats(stats); }
       road = placementResult(road, g);
       // Save the points before the finished game is cleared, so closing the app now can't lose them.
       await saveRoad(road);

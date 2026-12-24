@@ -1,0 +1,41 @@
+import { statsHandFor, statsGameFor, addHand, addGame, emptyStats } from '../../src/stats/record';
+import { newGame, type GameState } from '../../src/engine/game';
+import { WRC } from '../../src/engine/rules';
+import type { Seat } from '../../src/engine/tiles';
+
+const tile = (kind: number, id = 900) => ({ id, kind, red: false });
+function game(): GameState {
+  return newGame(WRC, 42, [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: 'enzo' }))]);
+}
+const disc = (kind: number, seq: number, sideways = false) => ({ tile: tile(kind, 700 + seq), sideways, called: false, afterRiichi: false, tsumogiri: false, seq });
+
+test('a riichi tsumo win is recorded fully', () => {
+  const g = game();
+  const players = g.round.players.map((p, i) => (i === 0 ? { ...p, riichi: 'riichi' as const, discards: [disc(30, 1), disc(31, 5, true), disc(32, 9)] } : i === 2 ? { ...p, riichi: 'riichi' as const, discards: [disc(29, 7, true)] } : p));
+  const score = { yaku: [{ id: 'riichi', han: 1, yakuman: 0 }, { id: 'menzen_tsumo', han: 1, yakuman: 0 }, { id: 'ippatsu', han: 1, yakuman: 0 }], dora: 2, ura: 1, red: 1, han: 7, fu: 30,
+    fuParts: [{ id: 'wait', fu: 2 }], limit: 'haneman', yakumanCount: 0 };
+  const round = { ...g.round, players, scores: [42000, 24000, 17000, 17000],
+    result: { type: 'win', wins: [{ seat: 0, from: null, score, hand: [], winTile: tile(5) }], payments: [{ from: 1, to: 0, amount: 6000 }, { from: 2, to: 0, amount: 6000 }, { from: 3, to: 0, amount: 6000 }], doraIndicators: [], uraIndicators: [] } };
+  const h = statsHandFor({ ...g, round } as unknown as GameState, '42', { readyTurn: 2 });
+  expect(h).toMatchObject({ gameId: '42', result: 'won', byTsumo: true, han: 7, points: 18000, limit: 'haneman', dora: 2, red: 1, ura: 1, ippatsu: true, hardWait: true,
+    riichi: true, riichiFirst: true, riichiTurn: 2, readyTurn: 2, winTurn: 3, called: false, scoreChange: 17000 });
+  expect(h.yaku).toEqual(['riichi', 'menzen_tsumo', 'ippatsu']);
+});
+test('a deal-in records what you paid and to whom', () => {
+  const g = game();
+  const players = g.round.players.map((p, i) => (i === 1 ? { ...p, riichi: 'riichi' as const } : p));
+  const score = { yaku: [{ id: 'riichi', han: 1, yakuman: 0 }, { id: 'ippatsu', han: 1, yakuman: 0 }], dora: 0, ura: 0, red: 0, han: 2, fu: 40, fuParts: [], limit: null, yakumanCount: 0 };
+  const round = { ...g.round, players, dealer: 1 as Seat, scores: [22300, 37700, 20000, 20000],
+    result: { type: 'win', wins: [{ seat: 1, from: 0, score, hand: [], winTile: tile(5) }], payments: [{ from: 0, to: 1, amount: 7700 }], doraIndicators: [], uraIndicators: [] } };
+  const h = statsHandFor({ ...g, round } as unknown as GameState, '42', {});
+  expect(h).toMatchObject({ result: 'dealt_in', paid: 7700, paidToDealer: true, paidIntoRiichi: true, paidIntoIppatsu: true, scoreChange: -7700 });
+  expect(h.han).toBeUndefined();
+});
+test('a game is recorded once', () => {
+  const g = { ...game(), scores: [40000, 30000, 20000, 10000], over: true };
+  let d = addGame(emptyStats(), statsGameFor(g, false));
+  d = addGame(d, statsGameFor(g, false));
+  expect(d.games).toHaveLength(1);
+  expect(d.games[0]).toMatchObject({ id: '42', place: 1, score: 40000, placement: false });
+  expect(addHand(emptyStats(), { gameId: '1' } as never).hands).toHaveLength(1);
+});
