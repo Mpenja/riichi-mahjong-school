@@ -117,13 +117,13 @@ test('lesson 13: one-chance makes the 9 of circles the read; trust an early suji
 
 test('lesson 14: fold a cheap one-away hand with genbutsu; push a ready full flush', () => {
   // the 9 of bamboo is the only genbutsu in hand; the hand is one from ready with nothing big in it
-  // the full flush is ready; the 7 of characters is safe but breaks it, so throw the drawn 5 of circles
-  expect(accepted(14)).toEqual([K('9s'), K('5p')]);
+  // the full flush is ready; the 7 of characters is safe but breaks it, so throw the drawn 8 of circles
+  expect(accepted(14)).toEqual([K('9s'), K('8p')]);
   const [fold, push] = puzzles(14);
   const kinds = (r: RoundState) => r.players[0].hand.map(t => t.kind);
   const pushHand = kinds(push.g.round);
   const without = (k: TileKind) => { const h = [...pushHand]; h.splice(h.indexOf(k), 1); return h; };
-  expect(shanten(without(K('5p')[0]), 0)).toBe(0);
+  expect(shanten(without(K('8p')[0]), 0)).toBe(0);
   expect(shanten(without(K('7m')[0]), 0)).toBeGreaterThan(0);
   const r = fold.g.round, without9 = (() => { const h = kinds(r); h.splice(h.indexOf(K('9s')[0]), 1); return h; })();
   expect(Math.min(...[...new Set(kinds(r))].map(k => { const h = kinds(r); h.splice(h.indexOf(k), 1); return shanten(h, 0); }))).toBe(1);
@@ -208,4 +208,12 @@ test('lesson 16: the quiet hand really scores what the card says: 4 han, about 8
   const paid = (r.result as unknown as { payments: { to: number; amount: number }[] }).payments.filter(p => p.to === 0).reduce((n, p) => n + p.amount, 0);
   expect(paid).toBe(8000);                                                    // House rules round 4 han 30 fu up to mangan
   expect(ADVANCED_LESSONS.find(l => l.id === 16)!.steps.map(s => s.text).join(' ')).toContain('about 8,000');
+});
+
+test('no puzzle asks you to throw a red five (a dora the card never mentions)', () => {
+  for (const l of ADVANCED_LESSONS) for (const { step, g } of walk(l.id)) {
+    if (step.expect?.kind !== 'tapTile') continue;
+    const answers = g.round.players[0].hand.filter(t => (step.expect as { tileKinds: TileKind[] }).tileKinds.includes(t.kind));
+    expect(answers.some(t => !t.red), `lesson ${l.id}: ${step.text}`).toBe(true);
+  }
 });

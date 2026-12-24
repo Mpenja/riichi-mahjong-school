@@ -46,7 +46,7 @@ export class GameController {
 
   constructor(private renderer: TableRenderer, private hud: Hud, private gate: InputGate,
     private opts: { botDelayMs: number; backs: Backs }, private hooks: ControllerHooks = {}) {
-    this.layout = computeTableLayout(window.innerWidth, window.innerHeight);
+    this.layout = computeTableLayout(window.innerWidth, window.innerHeight, safeInsets());
     hud.layout(this.layout);
     gate.onChange(() => this.redraw());
   }
@@ -60,7 +60,7 @@ export class GameController {
   abandon() { this.runId++; this.gate.cancel(); }
 
   resize(w: number, h: number) {
-    this.layout = computeTableLayout(w, h);
+    this.layout = computeTableLayout(w, h, safeInsets());
     this.hud.layout(this.layout);
     this.redraw();
   }
@@ -151,4 +151,12 @@ export class GameController {
     if (live() && this.game?.over) await this.hooks.onGameOver?.(this.game);
     return this.game!;
   }
+}
+
+/** The screen's left and right safe-area insets (the notch and rounded corners of an iPhone in landscape), read from CSS. */
+let probe: HTMLElement | null = null;
+export function safeInsets(): { left: number; right: number } {
+  if (!probe) { probe = document.createElement('div'); probe.className = 'safe-probe'; document.body.append(probe); }
+  const cs = getComputedStyle(probe);
+  return { left: parseFloat(cs.paddingLeft) || 0, right: parseFloat(cs.paddingRight) || 0 };
 }

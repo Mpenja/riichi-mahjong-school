@@ -18,14 +18,14 @@ export const ADVANCED_LESSONS: Lesson[] = [
     opponents: ['eleonora', 'salvatore', 'lorenzo'],
     steps: [
       { title: 'Read it yourself', text: 'In lessons 13 to 18 the 🛡 and ◐ markers stay off: you read the table yourself. The player on your right has declared riichi, your hand is going nowhere, and you\'re folding.',
-        // right player waits on the 2 of bamboo; only honors are safe, and you hold none
+        // right player waits on the 2, 5 or 8 of bamboo; only honors are safe, and you hold none
         deal: deal(1, '34m67m45p88p9p34s67s', { give: { 1: '234m678m345s567s2s' }, live: '1z2z3z7z6z5z4z5m', dead: '1m1m1m1m8p', before: rightRiichi('drawn', '6z') }) },
       { title: 'ワンチャンス One chance', text: 'Two 8s of circles are in your hand and one is the dora indicator, so only one is left. Which of your tiles does that make safer? Tap it.',
         expect: tap('9p'), wrongHint: 'A 9 can only be won on two-sided with a 7-8, and just one 8 is left. Tap the 9 of circles.' },
       { title: 'ノーチャンス No chance', text: 'If all four of a tile are visible, a two-sided wait just past it is impossible: that\'s no chance. Both are reads, not guarantees: a pair or single wait can still hit.' },
       { title: 'Early outside tiles', text: 'Tiles thrown in the first turns are mostly honors, 1s and 9s that nobody wanted, so they say little. A middle tile thrown early, like a 5, says more: that player had no use for the tiles around it.' },
       { title: 'The riichi tile', text: 'A new hand: the player on your right threw a 6 of circles early, then declared riichi with a 4 of characters. Both make suji, but one is a famous trap. Tap the safer tile.',
-        // the riichi hand is 77m 99s 234p 567s 345s: a pair wait on the 7 of characters, set up by cutting 4 from 4-7-7
+        // the riichi hand is 77m 99s 234p 567s 345s: a two-pair wait on the 7 of characters or 9 of bamboo, set up by cutting 4 from 4-7-7
         deal: deal(1, '7m3p56m45p78p23s6s78s', { give: { 1: '77m9s234p567s34s6p4m' }, live: '5s2z3z7z9s2z3z2m', dead: '1m1m1m1m9m', before: rightRiichi('6p', '4m') }),
         expect: tap('3p'), wrongHint: 'Trust the 6 thrown early: tap the 3 of circles. The tile thrown with riichi is sometimes cut to leave a wait just outside it.' },
       { title: '引っ掛け Suji traps', text: 'The 4 came from 4-7-7: the player kept the pair of 7s and waits on them. Suji only protects against two-sided waits; pair, single, middle and edge waits ignore it.' },
@@ -38,14 +38,14 @@ export const ADVANCED_LESSONS: Lesson[] = [
     opponents: ['parigi', 'francesca', 'lorenzo'],
     steps: [
       { title: 'Weigh it up', text: 'Against a riichi, weigh three things before each discard: how close you are to ready, what your hand is worth, and how dangerous the tile is. The player on your right just declared riichi.',
-        // right player: 234m 456p 678s 55s 23p, waiting on 1 or 4 of circles; genbutsu 9s and 2s
+        // right player: 234m 456p 678s 55s 23p, waiting on the 1, 4 or 7 of circles; genbutsu 9s and 2s
         deal: deal(1, '567m88m34p67p789s4s', { give: { 1: '234m456p678s5s2p9s2s' }, live: '5s1z2z3z3p1z2z1m', before: rightRiichi('9s', '2s') }) },
       { title: 'Fold a cheap hand', text: 'Your hand is one tile from ready, with no dora and nothing big in it. Tap the tile you\'d throw.',
         expect: tap('9s'), wrongHint: 'A cheap hand that isn\'t ready isn\'t worth the risk. The riichi player threw a 9 of bamboo, so it can\'t win: throw it.' },
       { title: 'Fold in order', text: 'When you fold, throw genbutsu first, then suji, then honors others have thrown. Breaking your hand is fine: not paying is the point.' },
-      { title: 'Push a big hand', text: 'A new hand: you\'re ready with a closed full flush, worth at least 6 han, and you drew a 5 of circles. The 7 of characters is safe, but throwing it breaks your hand. Tap the tile you\'d throw.',
-        deal: deal(1, '234m567m888m99m45m', { give: { 1: '234m456p678s5s2p7m2s' }, live: '5s1z2z3z3p1z2z5p', before: rightRiichi('7m', '2s') }),
-        expect: tap('5p'), wrongHint: 'A ready hand worth this much is worth the risk. Throw the 5 of circles and keep waiting.' },
+      { title: 'Push a big hand', text: 'A new hand: you\'re ready with a closed full flush, worth at least 6 han, and you drew an 8 of circles. The 7 of characters is safe, but throwing it breaks your hand. Tap the tile you\'d throw.',
+        deal: deal(1, '234m567m888m99m45m', { give: { 1: '234m456p678s5s2p7m2s' }, live: '5s1z2z3z3p1z2z8p', before: rightRiichi('7m', '2s') }),
+        expect: tap('8p'), wrongHint: 'A ready hand worth this much is worth the risk. Throw the 8 of circles and keep waiting.' },
       { title: 'Ready and big: push', text: 'Folding here throws away a haneman to dodge one tile. Ready and valuable: push. Far from ready and cheap: fold.' },
       { title: 'In between', text: 'Ready but cheap, or one away with a big hand, is a judgment call. Fold more against the dealer, who wins 1.5 times as much, and when two players are dangerous.' },
       { title: 'Your turn', text: 'In the practice hand, when someone declares riichi, decide before each discard: push or fold?' },
@@ -107,7 +107,7 @@ export const ADVANCED_LESSONS: Lesson[] = [
     opponents: ['salvatore', 'gianluigi', 'lorenzo'],
     steps: [
       { title: 'オーラス The last hand', text: 'The last hand decides final places, so play for your place, not for points. You lead by 4,000, and the dealer on your right just declared riichi.',
-        // right player: 234m 456p 678s 55s 23p, waiting on 1 or 4 of circles; genbutsu 9s and 2s
+        // right player: 234m 456p 678s 55s 23p, waiting on the 1, 4 or 7 of circles; genbutsu 9s and 2s
         deal: deal(1, '234m567p88m234s6s6z', { give: { 1: '234m456p678s5s2p9s2s' }, live: '5s1z2z3z3p1z2z9p', before: rightRiichi('9s', '2s'),
           lastHand: { scores: [31000, 28000, 22000, 19000] } }) },
       { title: 'Protect the lead', text: 'Your hand is one from ready and worth a little. Tap the tile you\'d throw.',

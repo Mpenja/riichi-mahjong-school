@@ -44,9 +44,9 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
 3. **Fold in order**  
    When you fold, throw genbutsu first, then suji, then honors others have thrown. Breaking your hand is fine: not paying is the point.
 
-4. **Push a big hand** — *player taps: 5p*  
-   A new hand: you're ready with a closed full flush, worth at least 6 han, and you drew a 5 of circles. The 7 of characters is safe, but throwing it breaks your hand. Tap the tile you'd throw.  
-   *If wrong:* A ready hand worth this much is worth the risk. Throw the 5 of circles and keep waiting.
+4. **Push a big hand** — *player taps: 8p*  
+   A new hand: you're ready with a closed full flush, worth at least 6 han, and you drew an 8 of circles. The 7 of characters is safe, but throwing it breaks your hand. Tap the tile you'd throw.  
+   *If wrong:* A ready hand worth this much is worth the risk. Throw the 8 of circles and keep waiting.
 
 5. **Ready and big: push**  
    Folding here throws away a haneman to dodge one tile. Ready and valuable: push. Far from ready and cheap: fold.

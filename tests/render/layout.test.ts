@@ -21,3 +21,23 @@ for (const [w, h] of [[844, 390], [896, 414], [667, 375]]) {
     for (const r of L.oppLabels) { expect(r.h).toBeGreaterThanOrEqual(24); expect(r.w).toBeGreaterThanOrEqual(110); }
   });
 }
+
+describe('notched iPhones in landscape (safe-area insets)', () => {
+  const iphone13 = { W: 844, H: 390, l: 47, r: 47 };
+  test('nothing is placed under the notch or the rounded corners', () => {
+    const { W, H, l, r } = iphone13;
+    const L = computeTableLayout(W, H, { left: l, right: r });
+    const rects = [L.hand, L.playerLabel, L.callout, L.actionBar, ...L.opponents, ...L.oppLabels, ...L.ponds, ...L.walls, L.center];
+    for (const x of rects) { expect(x.x).toBeGreaterThanOrEqual(l); expect(x.x + x.w).toBeLessThanOrEqual(W - r + 0.5); }
+    expect(L.width).toBe(W);
+  });
+  test('with no insets the layout is unchanged', () => {
+    expect(computeTableLayout(844, 390, { left: 0, right: 0 })).toEqual(computeTableLayout(844, 390));
+  });
+  test('the player label is wide enough for a short name and 30,000 on every phone we target', () => {
+    for (const [W, H, i] of [[844, 390, 47], [874, 402, 62], [667, 375, 0], [932, 430, 59]]) {
+      const L = computeTableLayout(W, H, { left: i, right: i });
+      expect(L.playerLabel.w, `${W}x${H}`).toBeGreaterThanOrEqual(52);   // fits "東 You" and "30,000"
+    }
+  });
+});

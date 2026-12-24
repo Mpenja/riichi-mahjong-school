@@ -312,3 +312,28 @@ test('leaving an advanced lesson during its cards brings the ready panel back (f
   await expect(page.locator('.lesson-card')).toContainText('Declare riichi');
   await expect(page.locator('.riichi-panel.show')).toBeVisible();
 });
+
+test('lesson 18\'s practice last hand ends on the final standings, so you see your place', async ({ page }) => {
+  test.setTimeout(180000);
+  await graduate(page);
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="18"]').click();
+  const answers: Record<string, number> = { 'Protect the lead': 19, 'A cheap win is enough': 8 };
+  const card = page.locator('.lesson-card');
+  for (let i = 0; i < 20; i++) {
+    await expect(card).toBeVisible();
+    const text = (await card.textContent()) ?? '';
+    const kind = Object.entries(answers).find(([t]) => text.includes(t))?.[1];
+    if (kind !== undefined) await page.locator(`#a11y-hand button[data-kind="${kind}"]`).first().evaluate((x: HTMLButtonElement) => x.click());
+    else if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+    else { await card.locator('[data-practice]').click(); break; }
+    await page.waitForTimeout(100);
+  }
+  for (let hands = 0; hands < 8 && !(await page.locator('.panel h2', { hasText: 'Final standings' }).count()); hands++) {
+    await playOutHand(page);
+    await page.locator('.result .next').click();
+    await page.waitForTimeout(300);
+  }
+  await expect(page.locator('.panel h2', { hasText: 'Final standings' })).toBeVisible();
+});

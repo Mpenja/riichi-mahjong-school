@@ -389,7 +389,7 @@ async function boot() {
           coachForced = !lesson.advanced; lessonGame = kind === 'eastGame'; prevRoundGame = null; narrationSeen = new Set();
           try {
             if (kind === 'eastGame') await ctl.run(newGame({ ...HOUSE_DEFAULT, rounds: 1 }, (Date.now() % 1e9) >>> 0, newPlayers()));
-            else if (kind === 'lastHand') await ctl.run(lastHandGame(rulesFor(options), (Date.now() % 1e9) >>> 0, lessonPlayers), { oneHand: true });
+            else if (kind === 'lastHand') await ctl.run(lastHandGame(rulesFor(options), (Date.now() % 1e9) >>> 0, lessonPlayers)); // plays to the final standings
             else await ctl.run(newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, lesson.opponents ? lessonPlayers : newPlayers()), { oneHand: true });
           } finally { coachForced = false; lessonGame = false; }
         },

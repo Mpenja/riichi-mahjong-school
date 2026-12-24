@@ -143,7 +143,8 @@ export class Hud {
     this.a11yHand.dataset.count = String(view.hand.length);
     this.a11yHand.dataset.pond = String(view.players[0].discards.length);
     const seatWind = ['East', 'South', 'West', 'North'][(view.seat - view.dealer + 4) % 4];
-    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}</span><span>${escHtml(this.playerName)} · ${seatWind}${view.seat === view.dealer ? ` (${this.term('dealer', 'dealer')})` : ''}</span><span>${view.scores[0].toLocaleString()}</span>`;
+    // compact so it fits beside the hand on small phones: the English wind name is for screen readers
+    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}<span class="sr-only"> ${seatWind}</span>${view.seat === view.dealer ? `<span class="pl-dealer">${this.term('dealer', 'dealer')}</span>` : ''}</span><span class="pl-name">${escHtml(this.playerName)}</span><span class="pl-pts">${view.scores[0].toLocaleString()}</span>`;
   }
 
   /** Player's choice to tuck the tenpai helper away; it stays tucked until they open it again. */

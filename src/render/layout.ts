@@ -16,8 +16,29 @@ export interface TableLayout {
   oppLabels: Rect[];            // name tags for seats 1 (right), 2 (top), 3 (left)
 }
 
-/** Pure landscape layout (spec 6.3). Ponds pinwheel around the center screen inside the wall square. */
-export function computeTableLayout(W: number, H: number): TableLayout {
+/** Pure landscape layout (spec 6.3). Ponds pinwheel around the center screen inside the wall square.
+ *  `inset`: the screen's safe-area insets (a notched iPhone in landscape); the table is laid out between them. */
+export function computeTableLayout(W: number, H: number, inset: { left: number; right: number } = { left: 0, right: 0 }): TableLayout {
+  const l = Math.max(0, Math.round(inset.left)), r = Math.max(0, Math.round(inset.right));
+  if (l || r) return shiftX(tableLayout(W - l - r, H), l, W);
+  return tableLayout(W, H);
+}
+
+/** Moves every rect right by dx (the left inset); the layout still reports the whole screen width. */
+function shiftX(L: TableLayout, dx: number, W: number): TableLayout {
+  const move = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(move);
+    if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>;
+      const isRect = typeof o.x === 'number' && typeof o.y === 'number' && typeof o.w === 'number' && typeof o.h === 'number';
+      return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, isRect && k === 'x' ? (x as number) + dx : move(x)]));
+    }
+    return v;
+  };
+  return { ...(move(L) as TableLayout), width: W };
+}
+
+function tableLayout(W: number, H: number): TableLayout {
   const m = Math.round(0.012 * H);
   const g = Math.round(0.008 * H) + 1;
   const th = Math.round(0.13 * H), tw = Math.round(th * 0.75);
