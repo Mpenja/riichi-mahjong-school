@@ -1,6 +1,6 @@
 import type { SavedGame } from '../persist/save';
 
-export type MenuChoice = 'continue' | 'new' | 'road' | 'lessons' | 'school' | 'yaku' | 'calculator' | 'options';
+export type MenuChoice = 'continue' | 'new' | 'road' | 'lessons' | 'school' | 'yaku' | 'calculator' | 'stats' | 'options';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
@@ -19,7 +19,7 @@ export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0, roa
         ${saved ? btn('continue', 'Continue', `${saved.summary.roundLabel}, ${saved.summary.honba} honba`, cont) : ''}
         ${btn('new', 'New game', rulesName ? `Rules: ${rulesName}` : '')}${road !== null ? btn('road', 'Road', road) : ''}</section>
       <section class="menu-group"><h3>Learn</h3>${btn('lessons', 'Lessons')}${btn('school', 'Scoring school', stars ? `★ ${stars} of 10` : '')}</section>
-      <section class="menu-group"><h3>Lookup</h3>${btn('yaku', 'Yaku / Fu')}${btn('calculator', 'Calculator')}</section>
+      <section class="menu-group"><h3>Lookup</h3>${btn('yaku', 'Yaku / Fu')}${btn('calculator', 'Calculator')}${btn('stats', 'Stats')}</section>
     </div></div>`;
   document.body.append(wrap);
   return new Promise(res => {

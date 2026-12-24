@@ -7,6 +7,7 @@ import type { Seat } from '../engine/tiles';
 import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
+import { showStats } from './statsScreen';
 import { loadRoad, saveRoad } from '../persist/road';
 import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, newlyReached, emptyRoad, type Award, type RoadState } from '../road/road';
 import { CAST } from '../ai/personality';
@@ -336,6 +337,10 @@ async function boot() {
     earn(creditAwards(lessonsDone, school), { toastPoints: true });
     const roadLine = `${road.graduated ? 'Graduated · ' : ''}${total(road).toLocaleString('en-US')} pts`;
     const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length, roadLine);
+    if (choice === 'stats') {
+      await showStats(stats, id => showExplainer(id));
+      continue;
+    }
     if (choice === 'road') {
       if ((await showRoad(road)) !== 'skip' || !(await confirmPlacement())) continue;
       // The placement game: one full game (East and South) against three ★★ players.
