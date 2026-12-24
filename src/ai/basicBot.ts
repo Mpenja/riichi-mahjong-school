@@ -6,6 +6,7 @@ import { isHonor, isRedId, isTerminalOrHonor, kindLabel, termForTile, type Tile,
 import { tileDanger, visibleCounts } from './danger';
 import type { Personality } from './personality';
 import { estimateHandValue } from './value';
+import { lookaheadPick } from './lookahead';
 import { scoreHand } from '../engine/score';
 
 /** Han a would-be win scores, judged from the player's own view (ippatsu, haitei and the like count as unknown). */
@@ -97,15 +98,29 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   const lean = p.habits.tanyaoLean ?? 0;
   const topAccept = Math.max(...cands.filter(c => c.shanten === bestSh).map(c => c.accept));
   const outside = (c: Candidate) => (simplesOnly || (lean > 0 && c.accept >= topAccept - Math.round(lean * 2.5))) && isTerminalOrHonor(c.tile.kind) && !isValueHonor(view, c.tile.kind) ? 0 : 1;
-  const push = cands.filter(c => c.shanten === bestSh && !(c.action as { riichi?: boolean }).riichi)
+  let push = cands.filter(c => c.shanten === bestSh && !(c.action as { riichi?: boolean }).riichi)
     .sort((a, b) => outside(a) - outside(b) || b.accept - a.accept || a.value - b.value || (isHonor(b.tile.kind) ? 1 : 0) - (isHonor(a.tile.kind) ? 1 : 0))[0] ?? cands[0];
+  // Nonna Rita plays her best few choices forward in her head and keeps the one that wins most often.
+  let lookedAhead = false, simulatedShare = -1;
+  const la = p.skill.lookahead;
+  if (la && bestSh <= 2) {
+    const top = cands.filter(c => c.shanten === bestSh && !(c.action as { riichi?: boolean }).riichi && outside(c) === outside(push))
+      .sort((a, b) => b.accept - a.accept).slice(0, la.candidates);
+    if (top.length >= 1) {
+      const out = lookaheadPick(view, top, rng, la);
+      lookedAhead = out.pick !== push;
+      simulatedShare = out.winShare;
+      push = out.pick;
+    }
+  }
 
   if (threatened && view.players[view.seat].riichi === 'none' && !p.habits.neverFolds && p.skill.pushFold === 'value') {
     // Weigh it: chance to win × what the hand is worth, against chance to deal in × what that usually costs.
     const rest = view.hand.filter(t => t.id !== push.tile.id);
     const value = estimateHandValue(view, rest.map(t => t.kind), rest.filter(t => t.red).length).points;
-    const winChance = bestSh <= 0 ? Math.min(0.55, Math.max(0.1, push.accept * 0.05)) : bestSh === 1 ? 0.12 : 0.03;
-    if (winChance * value < push.danger * 0.15 * 5200) {
+    const winChance = simulatedShare >= 0 ? simulatedShare
+      : bestSh <= 0 ? Math.min(0.55, Math.max(0.1, push.accept * 0.05)) : bestSh === 1 ? 0.12 : 0.03;
+    if (winChance * value < push.danger * 0.15 * 7000) {
       const safest = cands.filter(c => !(c.action as { riichi?: boolean }).riichi).sort((a, b) => a.danger - b.danger || a.shanten - b.shanten)[0];
       return { action: safest.action, reason: `My hand isn't worth the risk right now, so I fold: ${name(safest.tile.kind)} is my safest tile.` };
     }
@@ -130,6 +145,7 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   if (riichiOpts.length && p.skill.riichiChoice === 'value') {
     // Stay quiet (dama) only when the hand already has a yaku and is big without riichi.
     let r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
+    if (la) r = riichiOpts.find(c => c.tile.kind === push.tile.kind) ?? r;
     if (p.habits.trickyWaits) {
       // Among near-equal waits, pick the one that looks safe to others: suji of my own discards, or honors.
       const mine = view.players[view.seat].discards.map(d => d.tile.kind);
@@ -153,6 +169,7 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   }
   if (riichiOpts.length && p.skill.riichiChoice === 'eager' && rng.next() < p.habits.riichiEagerness) {
     let r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
+    if (la) r = riichiOpts.find(c => c.tile.kind === push.tile.kind) ?? r;
     if (p.habits.trickyWaits) {
       // Among near-equal waits, pick the one that looks safe to others: suji of my own discards, or honors.
       const mine = view.players[view.seat].discards.map(d => d.tile.kind);
@@ -167,7 +184,8 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   }
   return {
     action: push.action,
-    reason: bestSh <= 0
+    reason: lookedAhead ? `I played it out in my head: keeping these tiles wins most often, so I throw ${name(push.tile.kind)}.`
+      : bestSh <= 0
       ? `I'm one tile from winning; ${name(push.tile.kind)} is the tile I need least.`
       : `${name(push.tile.kind)} helps my hand least — I'm ${bestSh} step${bestSh > 1 ? 's' : ''} from ready, and ${push.accept} tiles would improve it.`,
   };
