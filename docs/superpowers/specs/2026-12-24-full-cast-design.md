@@ -16,20 +16,20 @@ The owner wants: **stars that mean real skill**, **personality that matters at e
 less because he chases big hands, a ★★ who is harder than the other ★★s because she plays fast shapes, ★ players
 with little defense), all twelve characters from the draft cast, and a seat-selection screen like the other app's
 "Player selection" (cards with stars and a five-axis chart, the table with you at the bottom, a dice button).
-★★★ players should be beatable by the owner on a good day; **Nonna Rosa should be tough for anyone**.
+★★★ players should be beatable by the owner on a good day; **Nonna Rita should be tough for anyone**.
 
 **The owner's level:** has played riichi for a long time, but is still an amateur on defense. So ★★★ must be genuinely
 strong — sound tile efficiency, real push/fold judgment and good reading — strong enough that loose defense gets
-punished, while a good day still beats them. Nonna Rosa must be clearly stronger than the ★★★s. Today's bot (efficient
-discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★★ and Rosa are real new work, not small tweaks.
+punished, while a good day still beats them. Nonna Rita must be clearly stronger than the ★★★s. Today's bot (efficient
+discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★★ and Rita are real new work, not small tweaks.
 
 ## Goals
 
 - Twelve characters: ★ Enzo, Martina, Paolo, Giulia; ★★ Lorenzo, Bianca, Parigi, Francesca; ★★★ Gianluigi, Eleonora,
-  Luca, Nonna Rosa.
+  Luca, Nonna Rita.
 - A shared skeleton with **skill levels** set by stars, and a **style block** per character on top.
 - ★ players reach tenpai noticeably later than today and defend little.
-- Proven ordering: in mixed tables, ★★ clearly out-place ★, ★★★ clearly out-place ★★, and Nonna Rosa out-places
+- Proven ordering: in mixed tables, ★★ clearly out-place ★, ★★★ clearly out-place ★★, and Nonna Rita out-places
   everyone.
 - **Honest charts:** each character's five axes (Hand Size, Defense, Win Rate, Speed, Stealth) are measured from
   simulated games, not invented.
@@ -49,10 +49,10 @@ discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★�
 
 - Any player using information their seat couldn't see.
 - The star groups out of order on average (★★ group above ★★★ group, ★ above ★★), or any character out-placing Nonna
-  Rosa. (Individual characters may cross one neighbour when their style explains it: Gianluigi's refusal of cheap
+  Rita. (Individual characters may cross one neighbour when their style explains it: Gianluigi's refusal of cheap
   wins may let fast Bianca edge past him. Owner-agreed builder's call.)
 - ★ players so weak they feel silly: they still win hands and still punish a careless beginner now and then.
-- Slow turns: no noticeable pause from ★–★★★; Nonna Rosa under about 150 ms per decision on an iPhone XR.
+- Slow turns: no noticeable pause from ★–★★★; Nonna Rita under about 150 ms per decision on an iPhone XR.
 - Characters whose style can't be seen in play (a "big-hand" player whose average win isn't actually bigger).
 
 ## Approaches (owner picked 3, the hybrid)
@@ -74,7 +74,7 @@ discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★�
 - **★★★ (strong):** adds reading — danger from other players' discards (early outside tiles, calls, tsumogiri vs
   tedashi where visible), weighs hand value and tenpai against danger before pushing, chooses riichi or staying quiet
   (dama) by value and wait.
-- **Nonna Rosa (boss):** ★★★ plus a short look-ahead: for her top few discard choices she plays out many quick
+- **Nonna Rita (boss):** ★★★ plus a short look-ahead: for her top few discard choices she plays out many quick
   imaginary futures from what she can see and picks the one that wins or survives most. Same information limits.
 
 ## The cast (style blocks)
@@ -92,7 +92,7 @@ discards plus basic genbutsu/suji folding) is roughly the new ★★, so ★★�
 | Gianluigi | 3 | Big hands or nothing. | Won't win with under 3 han unless late or forced; wins less, wins big. |
 | Eleonora | 3 | Quiet and hard to read. | Prefers dama; chooses waits that are hard to read. |
 | Luca | 3 | Calm all-rounder. | Sound everywhere. |
-| Nonna Rosa | 3 | The final boss. | Look-ahead on top of ★★★. |
+| Nonna Rita | 3 | The final boss. | Look-ahead on top of ★★★. |
 
 The existing four keep their ids and personality one-liners; their play changes to the ★ skill level.
 
@@ -103,7 +103,7 @@ character: average placement, win rate, deal-in rate, average winning hand, aver
 wins without riichi, and so on.
 
 - A smaller fixed tournament runs in the unit tests and must show: ★★ average placement better than ★ by a clear
-  margin; ★★★ better than ★★; Nonna Rosa best of all; ★ first tenpai ≥ 2 discards later than ★★; Gianluigi's average
+  margin; ★★★ better than ★★; Nonna Rita best of all; ★ first tenpai ≥ 2 discards later than ★★; Gianluigi's average
   winning hand largest among ★★★ and his win rate lowest; Bianca fastest ★★ to tenpai; Parigi lowest deal-in rate
   among ★★; Eleonora's riichi rate lowest among ★★★.
 - A full-size tournament runs as a script (not in every test run) and writes the chart numbers to a generated file
@@ -152,15 +152,15 @@ test (like the term cards) for the owner to edit. A setting to turn bubbles off 
 
 - Fair information only (`PlayerView`).
 - Deterministic with a seed (tests and tournaments reproducible).
-- Performance as in the anti-goals; Nonna Rosa's look-ahead has a fixed time/sample budget.
+- Performance as in the anti-goals; Nonna Rita's look-ahead has a fixed time/sample budget.
 - Existing saved games keep working (bot ids unchanged; new ids added).
 - Every decision returns a reason sentence.
 
 ## Strength yardstick
 
-There is no outside strong bot to measure against offline. Strength is shown by the tournaments (Rosa clearly first,
+There is no outside strong bot to measure against offline. Strength is shown by the tournaments (Rita clearly first,
 ★★★ clearly above ★★) and then by the owner playing: the skill settings are kept as a few named numbers per level, so
-★★★ and Rosa can be tuned up or down after the owner's games without changing code structure.
+★★★ and Rita can be tuned up or down after the owner's games without changing code structure.
 
 ## Left to the builder
 

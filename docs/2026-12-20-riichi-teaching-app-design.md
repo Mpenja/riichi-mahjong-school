@@ -158,7 +158,7 @@ Every yaku and game term appears as kanji + romanized + English, e.g. 断幺九 
 - A cast of named characters with **classic Italian names**, each with a 1–3 star skill rating and a five-axis style chart (hand size, defense, win rate, speed, stealth), modeled on *Riichi Mahjong*'s roster. Draft cast:
   - ★ Enzo (reckless, never folds), Martina (calls everything, cheap fast hands), Paolo (chases big hands), Giulia (folds at first riichi)
   - ★★ Lorenzo (balanced), Bianca (fast/open, loves tanyao), Matteo (defensive), Francesca (patient, closed/riichi)
-  - ★★★ Gianluigi (big hands), Eleonora (stealthy waits), Alessandro (calm all-rounder), Nonna Rosa (final boss)
+  - ★★★ Gianluigi (big hands), Eleonora (stealthy waits), Alessandro (calm all-rounder), Nonna Rita (final boss)
 - Each gets a few lines of personality (on riichi, on win, when you deal in).
 - Seat selection: fill three seats or roll the dice for a random table.
 - Beginners start at ★ tables; stronger players are suggested as the player improves.
@@ -168,7 +168,7 @@ Every yaku and game term appears as kanji + romanized + English, e.g. 断幺九 
 ### 6.9 Progression ("the road")
 - Points from: placement (4th still earns some), lesson milestones, firsts (first riichi win, first safe fold vs riichi, first yakuman…).
 - Big wins (mangan, haneman, baiman, sanbaiman, yakuman) get a fanfare and bonus the first time.
-- Unlocks along one visible road: new opponents (Nonna Rosa last), later and advanced lessons, tile designs, and **non-teaching mode**.
+- Unlocks along one visible road: new opponents (Nonna Rita last), later and advanced lessons, tile designs, and **non-teaching mode**.
 - **Graduation:** everything open, teaching optional, hints a toggle. After graduation points are bragging rights and stats only.
 - **Placement shortcut** for experienced players: one placement game vs ★★ opponents unlocks everything.
 - East-only games count for half points.
