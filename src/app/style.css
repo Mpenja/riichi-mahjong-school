@@ -385,3 +385,25 @@ canvas { display: block; }
 .bubble[data-tail="left"]::after { left: -7px; top: 9px; border-right: 0; border-top: 0; }
 .bubble[data-tail="top"]::after { top: -7px; left: 14px; border-right: 0; border-bottom: 0; }
 .bubble[data-tail="bottom"]::after { bottom: -7px; left: 14px; border-left: 0; border-top: 0; }
+
+/* The road: a winding path of stops on the left, recent points and Skip ahead on the right. */
+.road .panel.road-panel { width: min(97vw, 900px); max-width: none; height: min(94vh, 520px); max-height: none; box-sizing: border-box; padding: 10px 14px;
+  display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; overflow: hidden; }
+.road-main { display: flex; flex-direction: column; min-height: 0; }
+.road-main h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 6px; }
+.road-main h2 .total { font-size: 15px; color: #1F5A47; }
+.road .path { list-style: none; margin: 0; padding: 0 4px 4px; overflow-y: auto; min-height: 0; position: relative; display: flex; flex-direction: column; gap: 6px; }
+.road .path > li { position: relative; display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; width: 78%; box-sizing: border-box;
+  background: #fff; border: 2px solid #E6DFCC; border-radius: 12px; padding: 6px 10px; font-size: 14px; }
+.road .path > li.right { margin-left: 22%; }
+.road .path > li + li::before { content: ''; position: absolute; top: -8px; left: 50%; width: 2px; height: 8px; background: #C9BFA5; }
+.road .path .pts { font-weight: 700; color: #5E5E5E; font-size: 13px; }
+.road .path .state { font-size: 12px; color: #5E5E5E; white-space: nowrap; }
+.road .path .reached { background: #EEF6F1; border-color: #9FCDB8; } .road .path .reached .state { color: #1F7A4D; font-weight: 700; }
+.road .path .next { border-color: #1F5A47; box-shadow: 0 0 0 2px #EFC75E; } .road .path .next .state { color: #1F5A47; font-weight: 700; }
+.road-side { display: flex; flex-direction: column; min-height: 0; }
+.road-side h3 { margin: 4px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: #5E5E5E; }
+.road .recent { list-style: none; margin: 0; padding: 0; font-size: 13px; overflow-y: auto; min-height: 0; flex: 1; }
+.road .recent li { padding: 3px 0; border-bottom: 1px dashed #E6DFCC; } .road .recent b { color: #1F7A4D; }
+.road .note { font-size: 12px; color: #5E5E5E; margin: 6px 0; }
+.road .row { margin-top: auto; justify-content: flex-end; } .road .row .btn { margin: 0; min-height: 40px; }

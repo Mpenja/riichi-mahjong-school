@@ -6,6 +6,9 @@ import { viewFor } from '../engine/round';
 import type { Seat } from '../engine/tiles';
 import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
+import { showRoad } from './roadScreen';
+import { loadRoad, saveRoad } from '../persist/road';
+import { applyAwards, creditAwards, total, type RoadState } from '../road/road';
 import { pickLine, type LineEvent } from '../ai/lines';
 import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
 import { SoundManager, sfxForEvent } from '../audio/sound';
@@ -62,6 +65,7 @@ async function boot() {
   let saveWarned = false;
   // coach: counters across games, this hand's moments, and choices waiting to be judged
   let coach = emptyCoach(); // loaded once storage is known to work, below
+  let road: RoadState = await loadRoad();
   let handMoments: { id: MomentId; good: boolean }[] = [];
   let pending: { id: MomentId; view: PlayerView }[] = [];
   let opponentRiichiPending = false;
@@ -230,7 +234,7 @@ async function boot() {
   });
   applyTermLevel();
   // Development only: lets browser tests read the round and play the human seat like a bot.
-  if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor };
+  if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor, setRoad: async (r: RoadState) => { road = r; await saveRoad(r); } };
   renderer.onTap(t => { if (t.kind === 'term') explain(t.termId); else if (t.kind === 'tile') explain({ tile: t.tileKind }); else { sound.unlock(); gate.tap(t); } });
   window.addEventListener('resize', () => ctl.resize(window.innerWidth, window.innerHeight));
   document.body.dataset.ready = '1';
@@ -254,7 +258,19 @@ async function boot() {
     hud.root.hidden = true;
     const saved = await loadGame();
     const school = await loadSchoolProgress();
-    const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length);
+    // Credit lessons finished and school levels passed; their keys pay once.
+    const credited = applyAwards(road, creditAwards(await loadLessonProgress(), school));
+    if (credited.gained.length) {
+      road = credited.state;
+      await saveRoad(road);
+      toast(`+${credited.gained.reduce((t, a) => t + a.pts, 0)} road points`);
+    }
+    const roadLine = road.graduated ? 'Graduated' : `${total(road).toLocaleString('en-US')} pts`;
+    const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length, roadLine);
+    if (choice === 'road') {
+      await showRoad(road);
+      continue;
+    }
     if (choice === 'yaku') {
       await showScoring(rulesFor(options), id => showExplainer(id));
       continue;

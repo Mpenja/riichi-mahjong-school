@@ -1,11 +1,11 @@
 import type { SavedGame } from '../persist/save';
 
-export type MenuChoice = 'continue' | 'new' | 'lessons' | 'school' | 'yaku' | 'calculator' | 'options';
+export type MenuChoice = 'continue' | 'new' | 'road' | 'lessons' | 'school' | 'yaku' | 'calculator' | 'options';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** The home screen: Play, Learn and Lookup side by side, Options as a gear. Fits a landscape phone without scrolling. */
-export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0): Promise<MenuChoice> {
+export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0, road: string | null = null): Promise<MenuChoice> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay menu';
   const cont = saved ? `Continue ${saved.summary.roundLabel}, ${saved.summary.honba} honba` : '';
@@ -17,7 +17,7 @@ export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0): Pr
     <div class="menu-groups">
       <section class="menu-group play"><h3>Play</h3>
         ${saved ? btn('continue', 'Continue', `${saved.summary.roundLabel}, ${saved.summary.honba} honba`, cont) : ''}
-        ${btn('new', 'New game', rulesName ? `Rules: ${rulesName}` : '')}</section>
+        ${btn('new', 'New game', rulesName ? `Rules: ${rulesName}` : '')}${road !== null ? btn('road', 'Road', road) : ''}</section>
       <section class="menu-group"><h3>Learn</h3>${btn('lessons', 'Lessons')}${btn('school', 'Scoring school', stars ? `★ ${stars} of 10` : '')}</section>
       <section class="menu-group"><h3>Lookup</h3>${btn('yaku', 'Yaku / Fu')}${btn('calculator', 'Calculator')}</section>
     </div></div>`;
