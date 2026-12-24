@@ -29,7 +29,7 @@ interface Round {
 }
 
 /** The Scoring school: pick a level, play rounds of ten hands, earn unlocks and gold stars. */
-export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void): Promise<void> {
+export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void): Promise<SchoolProgress> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay school-overlay';
   let progress: SchoolProgress = { passed: [], stars: [] };
@@ -124,12 +124,12 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
     progress = p;
     draw();
     document.body.append(wrap);
-    return new Promise<void>(res => {
+    return new Promise<SchoolProgress>(res => {
       wrap.addEventListener('click', e => {
         const el = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
         if (!el || el.disabled) return;
         const d = el.dataset;
-        if (d.close !== undefined) { wrap.remove(); res(); return; }
+        if (d.close !== undefined) { wrap.remove(); res(progress); return; }
         if (d.term) { onTerm(d.term as TermId); return; }
         if (d.showHow !== undefined && round) {
           void showFuWalk(fuSteps(round.ex.answer.score, round.ex.answer.ctx), () => void showScoring(rules, onTerm, 'fu'));

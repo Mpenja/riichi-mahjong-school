@@ -94,3 +94,10 @@ export function placementResult(s: RoadState, g: GameState): RoadState {
   const me = finalStandings(g).find(x => x.seat === 0);
   return { ...s, graduated: s.graduated || (!!me && me.place <= 2), placementSeed: null };
 }
+
+/** Stops passed on the way from one road to the next, for a "now unlocked" message. */
+export function newlyReached(before: RoadState, after: RoadState): { at: number; unlock: Unlock; label: string }[] {
+  if (before.graduated) return [];
+  const a = total(before), b = total(after);
+  return STOPS.filter(st => (st.at > a && st.at <= b) || (st.unlock === 'graduation' && after.graduated && a < st.at));
+}

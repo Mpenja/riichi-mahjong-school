@@ -19,12 +19,13 @@ export function showRoad(s: RoadState): Promise<'skip' | null> {
     ? `<ul class="recent">${s.recent.map(r => `<li><b>+${r.pts}</b> ${esc(r.label)}</li>`).join('')}</ul>`
     : '<p class="note">Play games, finish lessons and pass Scoring school levels to earn points.</p>';
   wrap.innerHTML = `<div class="panel road-panel">
-    <div class="road-main"><h2>The road <span class="total">${s.graduated ? 'Graduated!' : `${pts.toLocaleString('en-US')} points`}</span></h2>
+    <div class="road-main"><h2>The road <span class="total">${s.graduated ? 'Graduated! · ' : ''}${pts.toLocaleString('en-US')} points</span></h2>
       <ol class="path"><li class="stop-start reached left"><span class="pts">0</span><span class="what">★ players, lessons 1–6, Scoring school</span><span class="state">✓</span></li>${STOPS.map(stop).join('')}</ol></div>
     <div class="road-side"><h3>Recently earned</h3>${recent}
       ${s.graduated ? '' : `<p class="note skip-note">Played before? One full game against three ★★ players: finish 1st or 2nd to unlock everything.</p>`}
       <div class="row">${s.graduated ? '' : '<button class="btn" data-skip>Skip ahead</button>'}<button class="btn ghost" data-back>Back</button></div></div></div>`;
   document.body.append(wrap);
+  wrap.querySelector('.stop.next')?.scrollIntoView({ block: 'nearest' });
   return new Promise(res => {
     wrap.querySelector('[data-back]')!.addEventListener('click', () => { wrap.remove(); res(null); });
     wrap.querySelector('[data-skip]')?.addEventListener('click', () => { wrap.remove(); res('skip'); });

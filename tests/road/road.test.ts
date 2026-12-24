@@ -69,3 +69,8 @@ test('another game doesn\'t count', () => {
   const s = { ...emptyRoad(), placementSeed: 77 };
   expect(placementResult(s, ended(5, [50000, 30000, 10000, 10000]))).toEqual(s);
 });
+test('stops reached between two totals are named, for the "unlocked" message', async () => {
+  const { newlyReached } = await import('../../src/road/road');
+  expect(newlyReached(at(140), at(360)).map(s => s.label)).toEqual(['Lessons 7–12', '★★ players']);
+  expect(newlyReached(at(360), at(370))).toEqual([]);
+});

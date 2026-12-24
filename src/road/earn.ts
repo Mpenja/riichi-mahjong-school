@@ -23,7 +23,8 @@ export function handAwards(r: RoundState): Award[] {
     } else if (!dealtIn && othersRiichi && me.riichi === 'none') {
       out.push({ key: 'first:safe_fold', pts: 20, label: 'First safe fold against a riichi' });
     }
-  } else if (othersRiichi && me.riichi === 'none') {
+  } else if (othersRiichi && me.riichi === 'none' && (res.type === 'exhaustive' || (res.type === 'abortive' && res.reason !== 'sanchahou'))) {
+    // A draw you got through safely. Not a triple ron on your own tile, and not a table flip.
     out.push({ key: 'first:safe_fold', pts: 20, label: 'First safe fold against a riichi' });
   }
   return out;

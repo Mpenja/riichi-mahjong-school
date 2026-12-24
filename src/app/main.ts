@@ -8,7 +8,7 @@ import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
 import { loadRoad, saveRoad } from '../persist/road';
-import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, type RoadState } from '../road/road';
+import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, newlyReached, emptyRoad, type Award, type RoadState } from '../road/road';
 import { CAST } from '../ai/personality';
 import { handAwards, gameAwards } from '../road/earn';
 import { showFanfare } from '../render/fanfare';
@@ -68,7 +68,7 @@ async function boot() {
   let saveWarned = false;
   // coach: counters across games, this hand's moments, and choices waiting to be judged
   let coach = emptyCoach(); // loaded once storage is known to work, below
-  let road: RoadState = await loadRoad();
+  let road: RoadState = emptyRoad();
   let handMoments: { id: MomentId; good: boolean }[] = [];
   let pending: { id: MomentId; view: PlayerView }[] = [];
   let opponentRiichiPending = false;
@@ -77,6 +77,7 @@ async function boot() {
   const shown = (id: MomentId) => { coach = markShown(coach, id); saveCoachState(); };
   const judged = (id: MomentId, good: boolean) => { if (good) coach = markGood(coach, id); handMoments.push({ id, good }); saveCoachState(); };
   const canSave = await storageAvailable();
+  if (canSave) road = await loadRoad();   // with no storage the road lives in memory for this visit
   if (canSave) coach = await loadCoach();
 
   const explain = (id: CardSubject) => showExplainer(id, ctl.game ? contextFromView(viewFor(ctl.game.round, 0)) : {});
@@ -211,13 +212,9 @@ async function boot() {
       // Road points: lesson practice earns nothing. Saving runs in the background and never blocks the result.
       let earned: { label: string; pts: number }[] = [];
       if (!inLesson && !lessonGame) {
-        const got = applyAwards(road, handAwards(g.round));
-        if (got.gained.length) {
-          road = got.state;
-          void saveRoad(road);
-          earned = got.gained.map(a => ({ label: a.label, pts: a.pts }));
-          for (const a of got.gained.filter(x => x.fanfare)) await showFanfare(a.label, `+${a.pts} road points`);
-        }
+        const gained = earn(handAwards(g.round));
+        earned = gained.map(a => ({ label: a.label, pts: a.pts }));
+        for (const a of gained.filter(x => x.fanfare)) await showFanfare(a.label, `+${a.pts} road points`);
       }
       await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost }, earned);
     },
@@ -235,21 +232,18 @@ async function boot() {
     },
     async onGameOver(g) {
       if (lessonGame && !narrationSeen.has('placement')) { await narrate('placement'); prevRoundGame = null; }
-      if (clearSaveWhenGameEnds({ inLesson })) await clearGame();
       const st = finalStandings(g);
       let earnedHtml = '';
-      if (!inLesson && !lessonGame) {
-        const got = applyAwards(road, gameAwards(g, String(g.seed)));
-        if (got.gained.length) {
-          road = got.state;
-          void saveRoad(road);
-          earnedHtml = `<div class="road-earned">${got.gained.map(a => `<span>+${a.pts} · ${a.label}</span>`).join('')}</div>`;
-        }
-      }
       const wasPlacement = road.placementSeed !== null && road.placementSeed === g.seed;
       const before = road.graduated;
+      if (!inLesson && !lessonGame) {
+        const gained = earn(gameAwards(g, String(g.seed)));
+        if (gained.length) earnedHtml = `<div class="road-earned">${gained.map(a => `<span>+${a.pts} · ${a.label}</span>`).join('')}</div>`;
+      }
       road = placementResult(road, g);
-      if (wasPlacement) void saveRoad(road);
+      // Save the points before the finished game is cleared, so closing the app now can't lose them.
+      await saveRoad(road);
+      if (clearSaveWhenGameEnds({ inLesson })) await clearGame();
       const placementLine = !wasPlacement ? '' : road.graduated && !before ? '<p class="road-note">Placement game: you finished in the top two. Everything is open!</p>'
         : '<p class="road-note">Placement game over: finish 1st or 2nd to skip ahead. Your points still count, and you can try again anytime.</p>';
       const wrap = document.createElement('div');
@@ -282,6 +276,20 @@ async function boot() {
     wrap.querySelector('[data-cancel]')!.addEventListener('click', () => { wrap.remove(); res(false); });
   });
 
+  /** Applies awards to the in-memory road (so they count even when nothing can be saved), saves in the background,
+   *  and says which stops just opened. Returns what was newly earned. */
+  const earn = (awards: Award[], opts: { toastPoints?: boolean } = {}): Award[] => {
+    const before = road;
+    const got = applyAwards(road, awards);
+    if (!got.gained.length) return [];
+    road = got.state;
+    void saveRoad(road);
+    const opened = newlyReached(before, road).map(st => st.label);
+    if (opts.toastPoints) toast(`+${got.gained.reduce((t, a) => t + a.pts, 0)} road points${opened.length ? ` · Unlocked: ${opened.join(', ')}` : ''}`);
+    else if (opened.length) toast(`Unlocked: ${opened.join(', ')}`, 5000);
+    return got.gained;
+  };
+
   const newPlayers = () => {
     const bots = STAR1.slice().sort(() => Math.random() - 0.5);
     return [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: bots[s - 1].id }))];
@@ -301,13 +309,9 @@ async function boot() {
     const saved = await loadGame();
     const school = await loadSchoolProgress();
     // Credit lessons finished and school levels passed; their keys pay once.
-    const credited = applyAwards(road, creditAwards(await loadLessonProgress(), school));
-    if (credited.gained.length) {
-      road = credited.state;
-      await saveRoad(road);
-      toast(`+${credited.gained.reduce((t, a) => t + a.pts, 0)} road points`);
-    }
-    const roadLine = road.graduated ? 'Graduated' : `${total(road).toLocaleString('en-US')} pts`;
+    const lessonsDone = await loadLessonProgress();
+    earn(creditAwards(lessonsDone, school), { toastPoints: true });
+    const roadLine = `${road.graduated ? 'Graduated · ' : ''}${total(road).toLocaleString('en-US')} pts`;
     const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length, roadLine);
     if (choice === 'road') {
       if ((await showRoad(road)) !== 'skip' || !(await confirmPlacement())) continue;
@@ -326,7 +330,8 @@ async function boot() {
       continue;
     }
     if (choice === 'school') {
-      await showScoringSchool(rulesFor(options), id => showExplainer(id));
+      // Credit straight from the screen's own progress: it counts even if it couldn't be saved.
+      earn(creditAwards([], await showScoringSchool(rulesFor(options), id => showExplainer(id))), { toastPoints: true });
       continue;
     }
     if (choice === 'calculator') {
@@ -357,7 +362,10 @@ async function boot() {
         showResult: g => showResult(g.round.result!, names, g.round.scores, explain, 'Next', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, undefined, { left: g.round.riichiSticks, cost: g.rules.riichiCost }),
       });
       } finally { inLesson = false; coachForced = false; lessonGame = false; applyTermLevel(); }
-      if (result === 'done') await markLessonDone(lesson.id);
+      if (result === 'done') {
+        await markLessonDone(lesson.id);
+        earn(creditAwards([lesson.id], { passed: [], stars: [] }), { toastPoints: true });
+      }
       ctl.game = null;
       continue;
     }

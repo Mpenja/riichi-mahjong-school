@@ -53,3 +53,10 @@ test('a game pays once', () => {
   const s = applyAwards(applyAwards(emptyRoad(), gameAwards(g, 'x')).state, gameAwards(g, 'x')).state;
   expect(total(s)).toBe(40);
 });
+
+test('no safe fold for a triple ron on your tile or a table flip', () => {
+  const withRiichi = (result: unknown) => ({ ...base(), players: base().players.map((p, i) => ({ ...p, riichi: i === 1 ? 'riichi' as const : 'none' as const })), result } as RoundState);
+  expect(handAwards(withRiichi({ type: 'abortive', reason: 'sanchahou' }))).toEqual([]);
+  expect(handAwards(withRiichi({ type: 'tableFlip', seat: 0, payments: [] }))).toEqual([]);
+  expect(handAwards(withRiichi({ type: 'abortive', reason: 'suucha_riichi' })).map(a => a.key)).toEqual(['first:safe_fold']);
+});

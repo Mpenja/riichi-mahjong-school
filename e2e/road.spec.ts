@@ -137,3 +137,30 @@ test('Skip ahead starts a full game against three ★★ players', async ({ page
   const names = await page.locator('.opp-label .who, .opp-label').evaluateAll(els => els.map(e => e.textContent ?? ''));
   expect(S2.filter(n => names.some(t => t.includes(n)))).toHaveLength(3);
 });
+
+test('with storage off, a finished lesson still earns its points', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.addInitScript(() => { Object.defineProperty(window, 'indexedDB', { get() { throw new Error('no storage'); } }); });
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="1"]').click();
+  for (let i = 0; i < 20; i++) {
+    const card = page.locator('.lesson-card');
+    await expect(card).toBeVisible();
+    if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+    else if (await card.locator('[data-practice]').count()) { await card.locator('[data-practice]').click(); break; }
+    else await page.locator('#a11y-hand button:not([disabled])').first().evaluate((x: HTMLButtonElement) => x.click());
+    await page.waitForTimeout(100);
+  }
+  for (let i = 0; i < 600 && !(await page.locator('.result').count()); i++) {
+    const coach = page.locator('.coach-card .btn').first();
+    if (await coach.count()) { await coach.click(); continue; }
+    const pass = page.locator('.action-bar [data-action="pass"]');
+    if (await pass.count()) { await pass.click(); continue; }
+    const b = page.locator('#a11y-hand button:not([disabled])');
+    if (await b.count()) await b.last().evaluate((x: HTMLButtonElement) => x.click());
+    await page.waitForTimeout(30);
+  }
+  await page.locator('.result .next').click();
+  await expect(page.locator('[data-choice="road"]')).toContainText('30 pts');
+});
