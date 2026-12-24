@@ -5,6 +5,7 @@ import { acceptance, shanten } from '../engine/shanten';
 import { isHonor, isTerminalOrHonor, kindLabel, termForTile, type Tile, type TileKind } from '../engine/tiles';
 import { tileDanger, visibleCounts } from './danger';
 import type { Personality } from './personality';
+import { estimateHandValue } from './value';
 
 export { tileDanger } from './danger';
 
@@ -52,12 +53,24 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   if (abortive) return { action: abortive, reason: 'Nine different terminals and honors on my first draw — I call an abortive draw.' };
   const cands = evaluateDiscards(view, legal, p);
   if (!cands.length) return { action: legal[0], reason: 'Only one thing I can do.' };
-  const threatened = view.players.some((pl, i) => i !== view.seat && pl.riichi !== 'none');
+  const threatened = view.players.some((pl, i) => i !== view.seat && pl.riichi !== 'none')
+    || (p.skill.safety === 'reading' && cands.some(c => c.danger > 0));
   const bestSh = Math.min(...cands.map(c => c.shanten));
   const push = cands.filter(c => c.shanten === bestSh && !(c.action as { riichi?: boolean }).riichi)
     .sort((a, b) => b.accept - a.accept || a.value - b.value || (isHonor(b.tile.kind) ? 1 : 0) - (isHonor(a.tile.kind) ? 1 : 0))[0] ?? cands[0];
 
-  if (threatened && view.players[view.seat].riichi === 'none' && !p.habits.neverFolds) {
+  if (threatened && view.players[view.seat].riichi === 'none' && !p.habits.neverFolds && p.skill.pushFold === 'value') {
+    // Weigh it: chance to win × what the hand is worth, against chance to deal in × what that usually costs.
+    const rest = view.hand.filter(t => t.id !== push.tile.id);
+    const value = estimateHandValue(view, rest.map(t => t.kind), rest.filter(t => t.red).length).points;
+    const winChance = bestSh <= 0 ? Math.min(0.55, Math.max(0.1, push.accept * 0.05)) : bestSh === 1 ? 0.12 : 0.03;
+    if (winChance * value < push.danger * 0.15 * 5200) {
+      const safest = cands.filter(c => !(c.action as { riichi?: boolean }).riichi).sort((a, b) => a.danger - b.danger || a.shanten - b.shanten)[0];
+      return { action: safest.action, reason: `My hand isn't worth the risk right now, so I fold: ${name(safest.tile.kind)} is my safest tile.` };
+    }
+    if (push.danger > 0.3) return { action: push.action, reason: `It's worth the risk: my hand is ${bestSh <= 0 ? 'ready' : 'close'} and worth about ${value.toLocaleString('en-US')}, so I push ${name(push.tile.kind)}.` };
+  }
+  if (threatened && view.players[view.seat].riichi === 'none' && !p.habits.neverFolds && p.skill.pushFold === 'threshold') {
     const limit = bestSh >= 1 ? p.habits.foldThreshold : Math.min(1, p.habits.foldThreshold + 0.3);
     if (push.danger > limit) {
       const safest = cands.filter(c => !(c.action as { riichi?: boolean }).riichi)
@@ -72,7 +85,19 @@ function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng)
   if (habit) return habit;
 
   const riichiOpts = cands.filter(c => (c.action as { riichi?: boolean }).riichi);
-  if (riichiOpts.length && rng.next() < p.habits.riichiEagerness) {
+  if (riichiOpts.length && p.skill.riichiChoice === 'value') {
+    // Stay quiet (dama) when the hand already has a yaku and is big enough, or the wait is too thin to advertise.
+    const r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
+    const rest = view.hand.filter(t => t.id !== r.tile.id);
+    const est = estimateHandValue(view, rest.map(t => t.kind), rest.filter(t => t.red).length);
+    const damaWorth = est.yakuHan >= 1 && (est.han - 1 >= 3 || r.accept <= 3);
+    if (!damaWorth && rng.next() < Math.max(p.habits.riichiEagerness, 0.85)) return { action: r.action, reason: `My hand is ready (tenpai), so I declare riichi, discarding ${name(r.tile.kind)}.` };
+    if (damaWorth) {
+      const quiet = cands.find(c => c.tile.id === r.tile.id && !(c.action as { riichi?: boolean }).riichi);
+      if (quiet) return { action: quiet.action, reason: `I'm ready, but I stay quiet: the hand already has a yaku${r.accept <= 3 ? ' and my wait is thin' : ' and is worth plenty'}.` };
+    }
+  }
+  if (riichiOpts.length && p.skill.riichiChoice === 'eager' && rng.next() < p.habits.riichiEagerness) {
     const r = riichiOpts.sort((a, b) => b.accept - a.accept)[0];
     return { action: r.action, reason: `My hand is ready (tenpai), so I declare riichi, discarding ${name(r.tile.kind)}.` };
   }

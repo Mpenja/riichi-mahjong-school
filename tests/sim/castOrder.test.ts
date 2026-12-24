@@ -13,3 +13,10 @@ test('★ are ready early far less often than ★★, defend worse, and place wo
   expect(mean(s, S1, 'dealInRate')).toBeGreaterThan(mean(s, S2, 'dealInRate'));
   expect(mean(s, S2, 'avgPlacement')).toBeLessThan(mean(s, S1, 'avgPlacement') - 0.2);
 }, 300000);
+
+test('★★★ out-place ★★', () => {
+  const tables = [[S3[0], S2[0], S3[1], S2[1]], [S3[2], S2[2], S3[0], S2[3]], [S3[1], S2[3], S3[2], S2[1]], [S3[0], S2[2], S3[2], S2[0]]];
+  const s = runTournament({ tables, gamesPerTable: 12, seed: 12 });
+  console.log('T4', JSON.stringify(Object.fromEntries([...S2, ...S3].map(id => [id, { p: +s[id].avgPlacement.toFixed(2), w: +s[id].winRate.toFixed(3), d: +s[id].dealInRate.toFixed(3) }]))));
+  expect(mean(s, S3, 'avgPlacement')).toBeLessThan(mean(s, S2, 'avgPlacement') - 0.12);
+}, 300000);

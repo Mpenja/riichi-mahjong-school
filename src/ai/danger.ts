@@ -42,7 +42,36 @@ export function tileDanger(view: PlayerView, k: TileKind, safety: 'little' | 'ba
     else if (safety === 'little') d = 0.7;
     else if (isHonor(k)) d = visible[k] >= 3 ? 0.1 : visible[k] === 2 ? 0.25 : 0.45;
     else if (sujiSafe(new Set(p.discards.map(x => x.tile.kind)), k)) d = 0.3;
-    else d = isTerminal(k) ? 0.6 : 0.85;
+    else d = safety === 'reading' ? kabeDanger(k, visible, isTerminal(k) ? 0.6 : 0.85) : isTerminal(k) ? 0.6 : 0.85;
+    worst = Math.max(worst, d);
+  });
+  if (safety === 'reading') worst = Math.max(worst, openThreat(view, k));
+  return worst;
+}
+
+/** Kabe ("wall"): a two-sided wait through k needs both its neighbours; if every copy of one is visible, that wait can't exist. */
+function kabeDanger(k: TileKind, visible: number[], plain: number): number {
+  const r = k % 9;
+  const sides: TileKind[][] = [];
+  if (r >= 2) sides.push([k - 2, k - 1]);
+  if (r <= 6) sides.push([k + 1, k + 2]);
+  const open = sides.filter(side => side.every(x => visible[x] < 4)).length;
+  if (open === 0) return 0.35;
+  if (open < sides.length) return Math.min(plain, 0.6);
+  return plain;
+}
+
+/** Danger from players who haven't declared riichi but whose calls show a big hand coming: two dragon triplets, one suit, or three calls. */
+function openThreat(view: PlayerView, k: TileKind): number {
+  let worst = 0;
+  view.players.forEach((p, seat) => {
+    if (seat === view.seat || p.riichi !== 'none' || p.melds.length < 2) return;
+    const dragons = p.melds.filter(m => m.kinds[0] >= 31).length;
+    const suits = new Set(p.melds.map(m => (m.kinds[0] >= 27 ? 'z' : ['m', 'p', 's'][Math.floor(m.kinds[0] / 9)])));
+    let d = 0;
+    if (dragons >= 2 && k >= 31 && !p.melds.some(m => m.kinds[0] === k)) d = 0.8;
+    else if (suits.size === 1 && !suits.has('z') && k < 27 && ['m', 'p', 's'][Math.floor(k / 9)] === [...suits][0]) d = 0.6;
+    else if (p.melds.length >= 3 && !isHonor(k)) d = 0.35;
     worst = Math.max(worst, d);
   });
   return worst;
