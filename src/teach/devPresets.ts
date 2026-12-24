@@ -22,4 +22,10 @@ export const DEV_PRESETS: Record<string, DevPreset> = {
     preset: { hands: ['234m567p23s99s99m1z', '123s456s789s44p67p', '666m777m888m24p9s1z', '111m555m11p99p58s3z'], live: '2z' }, // only the dealer is ready
     players: P('enzo', 'martina', 'giulia'),
   },
+  /** The dealer on your left throws a 7 of characters you can chi with your red 5 and 6, to see the red five in the called set. */
+  redChi: {
+    dealer: 3,
+    preset: { hands: ['06m234p567p23s99s1z', '159m258m369m147p1z', '111s222s333s777s8s', '444s666s888s99p11p'], live: '7m' },
+    players: P('martina', 'giulia', 'enzo'),
+  },
 };

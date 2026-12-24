@@ -1,4 +1,4 @@
-import type { Seat, Tile } from './tiles';
+import { isRedId, type Seat, type Tile } from './tiles';
 import type { Ruleset } from './rules';
 import { shuffle, type Rng } from './rng';
 
@@ -18,11 +18,10 @@ const DORA_TOP = [4, 6, 8, 10, 12];        // stack 2 top, then kan dora stacks 
 const URA_BOTTOM = [5, 7, 9, 11, 13];
 
 export function buildTileSet(rules: Ruleset): Tile[] {
-  const red: Record<number, number> = { 4: rules.redFives.m, 13: rules.redFives.p, 22: rules.redFives.s };
   const out: Tile[] = [];
   for (let kind = 0; kind < 34; kind++)
     for (let copy = 0; copy < 4; copy++)
-      out.push({ id: kind * 4 + copy, kind, red: copy < (red[kind] ?? 0) });
+      out.push({ id: kind * 4 + copy, kind, red: isRedId(kind * 4 + copy, rules) });
   return out;
 }
 

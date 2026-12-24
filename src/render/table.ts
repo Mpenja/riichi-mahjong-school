@@ -2,7 +2,7 @@ import { Application, Container, Graphics, Sprite, Text, type Texture } from 'pi
 import type { PlayerView } from '../engine/view';
 import type { GameEvent } from '../engine/events';
 import { drawCenterScreen } from './centerScreen';
-import { claimHighlightRect, computeHitTargets, handOrder, meldRects, pondCells } from './hitTargets';
+import { claimHighlightRect, computeHitTargets, handOrder, meldFaces, meldRects, pondCells } from './hitTargets';
 import { HOLD_MS } from './hud';
 import type { TermCardLevel } from '../app/settings';
 import type { SafetyMark } from '../teach/safety';
@@ -124,13 +124,10 @@ export class TableRenderer {
       const rects = meldRects(view, L, seat);
       p.melds.forEach((m, i) => {
         const r = rects[i];
-        const ids = m.tileIds ?? [];
-        ids.forEach((id, k) => {
-          const kind = Math.floor(id / 4);
+        meldFaces(m, view.rules).forEach((f, k) => {
           const horizontal = seat === 0 || seat === 2;
           const cell: Rect = horizontal ? { x: r.x + k * L.pondTile.w, y: r.y, w: L.pondTile.w, h: L.pondTile.h } : { x: r.x, y: r.y + k * L.pondTile.w, w: L.pondTile.h, h: L.pondTile.w };
-          const closedHidden = !m.open && (k === 0 || k === 3);
-          const t = closedHidden ? back : this.tex.face(kind, false, backColor);
+          const t = f.hidden ? back : this.tex.face(f.kind, f.red, backColor);
           this.root.addChild(this.sprite(t, cell, [0, -Math.PI / 2, Math.PI, Math.PI / 2][seat]));
         });
       });

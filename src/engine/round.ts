@@ -7,7 +7,7 @@ import { createRng } from './rng';
 import type { Ruleset } from './rules';
 import { payments, scoreHand, type HandScore, type Payment } from './score';
 import { shanten, waits } from './shanten';
-import { isTerminalOrHonor, type Seat, type Tile, type TileKind } from './tiles';
+import { isRedId, isTerminalOrHonor, type Seat, type Tile, type TileKind } from './tiles';
 import { buildWall, dealHands, drawLive, drawRinshan, revealKanDora, type Wall } from './wall';
 import type { WinContext } from './yaku';
 
@@ -137,8 +137,7 @@ export const seatWindOf = (s: Pick<RoundState, 'dealer'>, seat: Seat): TileKind 
 function winContext(s: RoundState, seat: Seat, winTile: Tile, byTsumo: boolean, extra: { chankan?: boolean } = {}): WinContext {
   const p = s.players[seat];
   const hand = byTsumo ? p.hand : [...p.hand, winTile];
-  const redPer: Record<number, number> = { 4: s.rules.redFives.m, 13: s.rules.redFives.p, 22: s.rules.redFives.s };
-  const meldRed = p.melds.flatMap(m => m.tileIds ?? []).filter(id => (id % 4) < (redPer[Math.floor(id / 4)] ?? 0)).length;
+  const meldRed = p.melds.flatMap(m => m.tileIds ?? []).filter(id => isRedId(id, s.rules)).length;
   const first = s.uninterrupted && p.discardCount === 0;
   const liveEmpty = s.wall.live.length === 0;
   return {

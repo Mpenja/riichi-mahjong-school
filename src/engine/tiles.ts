@@ -98,3 +98,10 @@ export function termForTile(k: TileKind): TileName {
 export function kindLabel(k: TileKind): string {
   return k < 27 ? `${rankOf(k)}${suitOf(k)}` : ['E', 'S', 'W', 'N', 'Wh', 'G', 'R'][k - 27];
 }
+
+/** Whether the physical tile with this id is a red five: copies 0..n-1 of each five are red, n from the rules. */
+export function isRedId(id: number, rules: { redFives: { m: number; p: number; s: number } }): boolean {
+  const kind = Math.floor(id / 4);
+  const n = kind === 4 ? rules.redFives.m : kind === 13 ? rules.redFives.p : kind === 22 ? rules.redFives.s : 0;
+  return id % 4 < n;
+}

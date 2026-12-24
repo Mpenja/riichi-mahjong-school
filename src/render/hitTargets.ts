@@ -1,10 +1,18 @@
 import type { PlayerView } from '../engine/view';
+import type { Meld } from '../engine/agari';
+import { isRedId } from '../engine/tiles';
 import type { HitTarget } from './input';
 import type { Rect, TableLayout } from './layout';
 import { wallStacks } from './wallModel';
 import type { TermCardLevel } from '../app/settings';
 
 export interface PlacedTarget { target: HitTarget; rect: Rect }
+
+/** How each tile of a called set shows on the table: its kind, whether it's a red five, and whether it lies face down
+ *  (the two end tiles of a closed kan). */
+export function meldFaces(m: Meld, rules: { redFives: { m: number; p: number; s: number } }): { kind: number; red: boolean; hidden: boolean }[] {
+  return (m.tileIds ?? []).map((id, k) => ({ kind: Math.floor(id / 4), red: isRedId(id, rules), hidden: !m.open && (k === 0 || k === 3) }));
+}
 
 /** Everything on the table a player can tap, with where it is. Pure: used by the renderer and by tests. */
 export function computeHitTargets(view: PlayerView, L: TableLayout, level: TermCardLevel = 'standard'): PlacedTarget[] {
