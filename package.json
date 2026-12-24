@@ -27,6 +27,7 @@
     "opentype.js": "^2.0.2",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
+    "vite-node": "^3.2.4",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2"
   },
