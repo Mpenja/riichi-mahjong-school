@@ -148,11 +148,13 @@ export class Hud {
 
   /** Player's choice to tuck the tenpai helper away; it stays tucked until they open it again. */
   private tenpaiHidden = false;
+  /** Off during the advanced lessons' puzzles, where the ready panel would give the answer away. */
+  readyHelper = true;
 
   private updateDiscardPanel(view: PlayerView, legal: Action[], backColor: string) {
     const myTurn = legal.some(a => a.type === 'discard');
     if (myTurn && this.gate.armed) return this.showDiscardPanel(view, 'riichi', this.gate.riichiTiles(), backColor);
-    if (myTurn && view.players[view.seat].riichi === 'none') {
+    if (myTurn && this.readyHelper && view.players[view.seat].riichi === 'none') {
       const ids = legal.flatMap(a => (a.type === 'discard' && !a.riichi ? [a.tileId] : []));
       const ready = ids.filter(id => discardPreview(view, id, false).waits.length > 0);
       if (ready.length) return this.showDiscardPanel(view, 'tenpai', ready, backColor);

@@ -28,7 +28,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    When a player calls two sets of bamboo and throws only other suits, expect a flush: their bamboo is dangerous. A called set of dragons means the hand already has its yaku, so it can win on anything it waits for.
 
 8. **Your turn**  
-   Next, a hand against Eleonora, Salvatore and Lorenzo. The markers follow your Options now, so try reading before you look.
+   In the practice hand the markers follow your Options. Try reading the table before you look at them.
 
 9. **Practice** — one hand, against Eleonora, Salvatore, Lorenzo, with your own Coach, Hints and Safe-tile helper settings.
 
@@ -55,7 +55,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    Ready but cheap, or one away with a big hand, is a judgment call. Fold more against the dealer, who wins 1.5 times as much, and when two players are dangerous.
 
 7. **Your turn**  
-   Next, a hand against Parigi, Francesca and Lorenzo. When someone declares riichi, decide before each discard: push or fold?
+   In the practice hand, when someone declares riichi, decide before each discard: push or fold?
 
 8. **Practice** — one hand, against Parigi, Francesca, Lorenzo, with your own Coach, Hints and Safe-tile helper settings.
 
@@ -82,7 +82,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    The same count works earlier: keep the tiles that leave the most ways to improve. Two-sided shapes usually win, so break edges and middle shapes first.
 
 7. **Your turn**  
-   Next, a hand against Bianca, Lorenzo and Francesca. Before each discard, count which shape leaves you the most live tiles.
+   In the practice hand, count before each discard: which shape leaves you the most live tiles?
 
 8. **Practice** — one hand, against Bianca, Lorenzo, Francesca, with your own Coach, Hints and Safe-tile helper settings.
 
@@ -97,7 +97,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
 
 3. **Ready with a yaku** — *player taps: 9m*  
    A new hand. One discard makes you ready, and two dora are already in it. Tap the tile you'd throw.  
-   *If wrong:* Keep 6-7: it waits on 5 or 8, all simples and pinfu. Throw the 9 of characters.
+   *If wrong:* Throw the 9 of characters: 3-4-5-6-7 then waits on 2, 5 or 8, with all simples and pinfu.
 
 4. **ダマ Stay quiet**  
    All simples, pinfu and two dora: 4 han, 7,700 points on a discard, with no riichi. Riichi would only make it 8,000, and it tells everyone to fold. Staying quiet (dama) keeps the wait hidden and lets you fold later if you must.
@@ -106,7 +106,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    Riichi when the hand needs a yaku, or when it's cheap and the wait is good. Stay quiet when the hand already has a yaku and is big.
 
 6. **Your turn**  
-   Next, a hand against Eleonora, Francesca and Salvatore. When you're ready, ask: does this hand need riichi?
+   In the practice hand, when you're ready, ask: does this hand need riichi?
 
 7. **Practice** — one hand, against Eleonora, Francesca, Salvatore, with your own Coach, Hints and Safe-tile helper settings.
 
@@ -130,7 +130,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    Every call shows part of your hand and leaves you fewer tiles to fold with. Late in a hand, a fast cheap win can still be worth a call.
 
 6. **Your turn**  
-   Next, a hand against Bianca, Martina and Lorenzo. Before each call, find the yaku it keeps.
+   In the practice hand, before each call, find the yaku it keeps.
 
 7. **Practice** — one hand, against Bianca, Martina, Lorenzo, with your own Coach, Hints and Safe-tile helper settings.
 
@@ -148,7 +148,7 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
 
 4. **A cheap win is enough** — *player taps: 9m*  
    A new last hand: you're 2nd, just 600 behind the player on your left. Any win puts you on top and ends the game. Tap the tile you'd throw.  
-   *If wrong:* Keep all simples: 6-7 waits on 5 or 8, and you can win on any discard. Throw the 9 of characters.
+   *If wrong:* Keep all simples: throw the 9 of characters, and 3-4-5-6-7 wins on any 2, 5 or 8, even from a discard.
 
 5. **What you need**  
    Before the last hand, work out the gap to the place above. A win off that player closes it twice as fast, because they pay what you get.
@@ -157,6 +157,6 @@ Generated from the app. Lessons 13–18 open at the ★★★ stop on the road. 
    If only a big hand moves you up, go for it, even if it's slower. If nothing realistic changes your place, play safe and keep it.
 
 7. **Your turn**  
-   Next, the last hand of a game: you're 2nd, 2,000 behind 1st, against Salvatore, Gianluigi and Lorenzo. What do you need?
+   Next, a last hand where you're 2nd, 2,000 behind 1st. Before your first discard, work out what you need.
 
 8. **Practice** — the last hand of an East-only game, you 2nd and 2,000 behind 1st, against Salvatore, Gianluigi, Lorenzo, with your own Coach, Hints and Safe-tile helper settings.

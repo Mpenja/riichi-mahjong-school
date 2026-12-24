@@ -37,6 +37,8 @@ export class GameController {
   pause(until: Promise<void>) { this.paused = until.finally(() => { this.paused = null; }); }
   /** Hints switch: the how-far line. */
   showHints = false;
+  /** The tenpai panel (which discards leave you ready); lessons 13–18 switch it off for their puzzles. */
+  showReady = true;
   /** Safety markers: on with hints, or for the rest of a hand once the coach explained an opponent's riichi. */
   showSafety = false;
   private rng = createRng(Date.now() >>> 0);
@@ -76,6 +78,7 @@ export class GameController {
     this.renderer.setHighlights(riichi, dim);
     this.renderer.setSafety(this.showSafety ? safetyMarks(view) : null);
     this.renderer.render(view, this.layout, this.opts.backs);
+    this.hud.readyHelper = this.showReady;
     this.hud.update(view, legal, view.tileSet === 'A' ? this.opts.backs.A : this.opts.backs.B);
     this.hud.setHint(this.showHints && legal.some(a => a.type === 'discard') ? hintLine(view) : null);
     this.hud.setSafetyAttrs(this.showSafety ? safetyMarks(view) : null);

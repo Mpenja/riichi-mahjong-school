@@ -267,3 +267,34 @@ for (const [lesson, steps] of [
     if (lesson === 18) await expect(page.locator('.who .name').first()).toBeAttached();
   });
 }
+
+test('advanced puzzles hide the ready panel and hint line; the practice card names the table and your own settings', async ({ page }) => {
+  await graduate(page);
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="lessons"]');
+  await page.locator('.lessons-panel [data-lesson="15"]').click();
+  const card = page.locator('.lesson-card');
+  await card.locator('[data-next]').click();
+  await expect(card).toContainText('Pick the wait');
+  await expect(page.locator('.riichi-panel.show')).toHaveCount(0);
+  await expect(page.locator('.hint-line.show')).toHaveCount(0);
+  for (let i = 0; i < 12 && !(await card.locator('[data-practice]').count()); i++) {
+    if (await card.locator('[data-next]').count()) await card.locator('[data-next]').click();
+    else await page.locator('#a11y-hand button[data-kind="14"]').first().evaluate((x: HTMLButtonElement) => x.click()); // 6 of circles
+    await page.waitForTimeout(100);
+  }
+  await expect(card).toContainText('Bianca, Lorenzo and Francesca');
+  await expect(card).not.toContainText('★ players');
+});
+
+for (const [w, h] of [[667, 375], [568, 320]] as const) {
+  test(`the lesson card stays on screen on a small phone (${w}x${h})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/?fast=1');
+    await page.click('[data-choice="lessons"]');
+    await page.locator('.lessons-panel [data-lesson="2"]').click();
+    const box = (await page.locator('.lesson-card').boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(w);
+  });
+}

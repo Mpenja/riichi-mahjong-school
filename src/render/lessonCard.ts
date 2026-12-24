@@ -9,7 +9,10 @@ export function showLessonCard(area: Rect, c: LessonCardContent): { choice: Prom
   const el = document.createElement('div');
   el.className = `coach-card lesson-card${c.pulse ? ' pulse' : ''}`;
   el.setAttribute('role', 'dialog');
-  Object.assign(el.style, { left: `${area.x}px`, top: `${area.y}px`, width: `${Math.max(area.w, 260)}px`, maxHeight: `${area.h + 60}px` });
+  // at least 260 wide to stay readable, but never past the screen's right edge (small phones)
+  const width = Math.min(Math.max(area.w, 260), window.innerWidth - 8);
+  const left = Math.max(4, Math.min(area.x, window.innerWidth - width - 4));
+  Object.assign(el.style, { left: `${left}px`, top: `${area.y}px`, width: `${width}px`, maxHeight: `${area.h + 60}px` });
   const btn = c.button === 'next' ? '<button class="btn" data-next>Next</button>' : c.button === 'practice' ? '<button class="btn" data-practice>Start the practice hand</button>' : '';
   el.innerHTML = `<div class="lesson-head">${esc(c.lesson)} · ${esc(c.step)}</div>${c.title ? `<h3>${esc(c.title)}</h3>` : ''}<p>${esc(c.text)}</p>
     ${c.hint ? `<p class="lesson-hint">${esc(c.hint)}</p>` : ''}<div class="row">${btn}<button class="btn ghost" data-quit>Leave lesson</button></div>`;

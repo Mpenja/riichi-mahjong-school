@@ -30,7 +30,7 @@ export const ADVANCED_LESSONS: Lesson[] = [
         expect: tap('3p'), wrongHint: 'Trust the 6 thrown early: tap the 3 of circles. The tile thrown with riichi is sometimes cut to leave a wait just outside it.' },
       { title: '引っ掛け Suji traps', text: 'The 4 came from 4-7-7: the player kept the pair of 7s and waits on them. Suji only protects against two-sided waits; pair, single, middle and edge waits ignore it.' },
       { title: 'Called sets talk', text: 'When a player calls two sets of bamboo and throws only other suits, expect a flush: their bamboo is dangerous. A called set of dragons means the hand already has its yaku, so it can win on anything it waits for.' },
-      { title: 'Your turn', text: 'Next, a hand against Eleonora, Salvatore and Lorenzo. The markers follow your Options now, so try reading before you look.' },
+      { title: 'Your turn', text: 'In the practice hand the markers follow your Options. Try reading the table before you look at them.' },
     ],
   },
   {
@@ -48,7 +48,7 @@ export const ADVANCED_LESSONS: Lesson[] = [
         expect: tap('5p'), wrongHint: 'A ready hand worth this much is worth the risk. Throw the 5 of circles and keep waiting.' },
       { title: 'Ready and big: push', text: 'Folding here throws away a haneman to dodge one tile. Ready and valuable: push. Far from ready and cheap: fold.' },
       { title: 'In between', text: 'Ready but cheap, or one away with a big hand, is a judgment call. Fold more against the dealer, who wins 1.5 times as much, and when two players are dangerous.' },
-      { title: 'Your turn', text: 'Next, a hand against Parigi, Francesca and Lorenzo. When someone declares riichi, decide before each discard: push or fold?' },
+      { title: 'Your turn', text: 'In the practice hand, when someone declares riichi, decide before each discard: push or fold?' },
     ],
   },
   {
@@ -66,7 +66,7 @@ export const ADVANCED_LESSONS: Lesson[] = [
           before: [{ seat: 1, discard: '4p' }, { seat: 2, discard: '4p' }, { seat: 3, discard: '7p' }, { seat: 0, discard: 'drawn' }, { seat: 1, discard: '4p' }, { seat: 2, discard: '7p' }, { seat: 3, discard: 'drawn' }] }),
         expect: tap('6p'), wrongHint: 'Three 4s and two 7s of circles are out, so 5-6 waits on only three tiles. The pairs wait on four: throw the 6 of circles.' },
       { title: 'Before you\'re ready', text: 'The same count works earlier: keep the tiles that leave the most ways to improve. Two-sided shapes usually win, so break edges and middle shapes first.' },
-      { title: 'Your turn', text: 'Next, a hand against Bianca, Lorenzo and Francesca. Before each discard, count which shape leaves you the most live tiles.' },
+      { title: 'Your turn', text: 'In the practice hand, count before each discard: which shape leaves you the most live tiles?' },
     ],
   },
   {
@@ -80,10 +80,10 @@ export const ADVANCED_LESSONS: Lesson[] = [
       { title: 'Ready with a yaku', text: 'A new hand. One discard makes you ready, and two dora are already in it. Tap the tile you\'d throw.',
         // 345m 567s 678p 55s + 67m: all simples, pinfu, two dora (5s; indicator 4s) = 4 han 30 fu, 7,700 on a discard
         deal: deal(3, '345m567s678p55s67m', { live: '1z9m', dead: '2z2z2z2z4s', before: [{ seat: 3, discard: 'drawn' }] }),
-        expect: tap('9m'), wrongHint: 'Keep 6-7: it waits on 5 or 8, all simples and pinfu. Throw the 9 of characters.' },
+        expect: tap('9m'), wrongHint: 'Throw the 9 of characters: 3-4-5-6-7 then waits on 2, 5 or 8, with all simples and pinfu.' },
       { title: 'ダマ Stay quiet', text: 'All simples, pinfu and two dora: 4 han, 7,700 points on a discard, with no riichi. Riichi would only make it 8,000, and it tells everyone to fold. Staying quiet (dama) keeps the wait hidden and lets you fold later if you must.' },
       { title: 'Which one?', text: 'Riichi when the hand needs a yaku, or when it\'s cheap and the wait is good. Stay quiet when the hand already has a yaku and is big.' },
-      { title: 'Your turn', text: 'Next, a hand against Eleonora, Francesca and Salvatore. When you\'re ready, ask: does this hand need riichi?' },
+      { title: 'Your turn', text: 'In the practice hand, when you\'re ready, ask: does this hand need riichi?' },
     ],
   },
   {
@@ -99,7 +99,7 @@ export const ADVANCED_LESSONS: Lesson[] = [
         expect: { kind: 'action', type: 'pass' }, wrongHint: 'Open, this hand has no yaku: the 9s and the North rule out all simples. Skip it and stay closed.' },
       { title: 'Stay closed for riichi', text: 'A closed hand can always get a yaku by declaring riichi. Open, a hand with no sure yaku may never be able to win.' },
       { title: 'Each call costs', text: 'Every call shows part of your hand and leaves you fewer tiles to fold with. Late in a hand, a fast cheap win can still be worth a call.' },
-      { title: 'Your turn', text: 'Next, a hand against Bianca, Martina and Lorenzo. Before each call, find the yaku it keeps.' },
+      { title: 'Your turn', text: 'In the practice hand, before each call, find the yaku it keeps.' },
     ],
   },
   {
@@ -115,10 +115,10 @@ export const ADVANCED_LESSONS: Lesson[] = [
       { title: 'Let them fight', text: 'When you lead, a hand where you don\'t pay usually keeps you on top. Fold early and let the others take risks.' },
       { title: 'A cheap win is enough', text: 'A new last hand: you\'re 2nd, just 600 behind the player on your left. Any win puts you on top and ends the game. Tap the tile you\'d throw.',
         deal: deal(3, '345m567s678p44s67m', { live: '1z9m', lastHand: { scores: [26700, 24000, 22000, 27300] }, before: [{ seat: 3, discard: 'drawn' }] }),
-        expect: tap('9m'), wrongHint: 'Keep all simples: 6-7 waits on 5 or 8, and you can win on any discard. Throw the 9 of characters.' },
+        expect: tap('9m'), wrongHint: 'Keep all simples: throw the 9 of characters, and 3-4-5-6-7 wins on any 2, 5 or 8, even from a discard.' },
       { title: 'What you need', text: 'Before the last hand, work out the gap to the place above. A win off that player closes it twice as fast, because they pay what you get.' },
       { title: 'Big when you must', text: 'If only a big hand moves you up, go for it, even if it\'s slower. If nothing realistic changes your place, play safe and keep it.' },
-      { title: 'Your turn', text: 'Next, the last hand of a game: you\'re 2nd, 2,000 behind 1st, against Salvatore, Gianluigi and Lorenzo. What do you need?' },
+      { title: 'Your turn', text: 'Next, a last hand where you\'re 2nd, 2,000 behind 1st. Before your first discard, work out what you need.' },
     ],
   },
 ];

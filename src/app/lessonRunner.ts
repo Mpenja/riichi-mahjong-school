@@ -61,6 +61,15 @@ export function lastHandGame(rules: Ruleset, seed: number, players: PlayerSlot[]
   return { ...base, round: startRound({ rules: base.rules, seed: (seed * 2654435761 + 3 * 40503 + 1) >>> 0, dealer, roundWind: EAST, roundNumber: 4, honba: 0, riichiSticks: 0, scores, tileSet: 'B' }) };
 }
 
+const who = (ids: string[]) => { const n = ids.map(id => id[0].toUpperCase() + id.slice(1)); return `${n.slice(0, -1).join(', ')} and ${n.at(-1)}`; };
+/** The practice card: lessons 1–12 play ★ players with the coach on; 13–18 name their table and follow your own settings. */
+export function practiceText(lesson: Lesson): string {
+  if (lesson.practice === 'eastGame') return 'Play a whole East-only game against ★ players. The coach will point out the big moments as they happen.';
+  if (!lesson.opponents) return 'Play one hand against ★ players. The coach will step in when something new comes up.';
+  const table = lesson.practice === 'lastHand' ? `The last hand of a game: you're 2nd, 2,000 behind 1st, against ${who(lesson.opponents)}.` : `Play one hand against ${who(lesson.opponents)}.`;
+  return `${table} Your own Coach, Hints and Safe-tile helper settings apply.`;
+}
+
 /** Runs one lesson on the real table. 'done' after the practice hand, 'quit' if the player leaves. */
 export async function runLesson(lesson: Lesson, deps: LessonDeps): Promise<'done' | 'quit'> {
   const { ctl, gate } = deps;
@@ -73,6 +82,7 @@ export async function runLesson(lesson: Lesson, deps: LessonDeps): Promise<'done
       if (step.play) ctl.game = { ...ctl.game!, round: playScript(ctl.game!.round, step.play) };
     }
     ctl.showSafety = lessonSafety(lesson);
+    if (lesson.hideSafety) { ctl.showHints = false; ctl.showReady = false; }
     const round = ctl.game!.round;
     ctl.coachTiles = step.highlight ? round.players[0].hand.filter(t => step.highlight!.includes(t.kind)).map(t => t.id) : [];
     ctl.redraw();
@@ -104,10 +114,11 @@ export async function runLesson(lesson: Lesson, deps: LessonDeps): Promise<'done
     i = res.index; hint = res.hint;
   }
   ctl.coachTiles = [];
+  ctl.showReady = true;
   const game = lesson.practice === 'eastGame';
   const last = showLessonCard(deps.area(), {
-    lesson: `Lesson ${lesson.id}`, step: 'Practice', title: game ? 'Your first game' : 'Practice hand',
-    text: game ? 'Play a whole East-only game against ★ players. The coach will point out the big moments as they happen.' : 'Play one hand against ★ players. The coach will step in when something new comes up.',
+    lesson: `Lesson ${lesson.id}`, step: 'Practice', title: game ? 'Your first game' : lesson.practice === 'lastHand' ? 'The last hand' : 'Practice hand',
+    text: practiceText(lesson),
     hint: null, button: 'practice',
   });
   if ((await last.choice) === 'quit') return quit(deps);
