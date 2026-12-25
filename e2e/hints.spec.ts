@@ -102,3 +102,14 @@ test('a winning tile with no yaku for a discard is marked "tsumo only", not coun
   await expect(figs.nth(0)).not.toContainText('tsumo only');
   await expect(figs.nth(1)).toContainText('tsumo only');
 });
+
+test('on the smallest phone the waiting strip stays clear of the left player\'s name (568x320)', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/?preset=readyWaiting&fast=1');
+  const strip = page.locator('.riichi-panel.waiting');
+  await expect(strip).toBeVisible({ timeout: 15000 });
+  const s = (await strip.boundingBox())!;
+  const left = (await page.locator('.opp-label[data-seat="3"] .name').boundingBox())!;
+  const overlap = s.x < left.x + left.width && left.x < s.x + s.width && s.y < left.y + left.height && left.y < s.y + s.height;
+  expect(overlap).toBe(false);
+});
