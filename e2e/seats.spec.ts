@@ -67,6 +67,7 @@ test('fits a small landscape phone (667x375)', async ({ page }) => {
   await page.goto('/?fast=1');
   await page.click('[data-choice="new"]');
   const buttons = page.locator('.seats .table-side button:visible, .seats .seats-foot button:visible');
+  await buttons.first().waitFor();          // the seat screen opens after the tap; count only once it's there (this raced before)
   const n = await buttons.count();
   expect(n).toBeGreaterThan(4);
   for (let i = 0; i < n; i++) {
