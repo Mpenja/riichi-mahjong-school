@@ -94,7 +94,44 @@ export function keepsNineTerminals(distinct: number, orphanPair: boolean, p: Per
   return roll < Math.min(1, base * lean);
 }
 
+/** Steps from ready the best discard would leave (the hand holds its drawn tile). */
+function bestAfterDiscard(kinds: TileKind[], melds: number): number {
+  let best = 99;
+  for (const k of new Set(kinds)) { const rest = [...kinds]; rest.splice(rest.indexOf(k), 1); best = Math.min(best, shanten(rest, melds)); }
+  return best;
+}
+
+/** A kan on your own turn (closed, or adding the fourth tile to a pon): taken when it doesn't slow the hand.
+ *  It gives an extra dora (for everyone) and a replacement draw. Cautious players hold off while someone else is in
+ *  riichi, since the new dora may feed that hand; an added kan is skipped then too, as it can be robbed (chankan). */
+function decideOwnKan(view: PlayerView, legal: Action[], p: Personality, rng: Rng): BotDecision | null {
+  const kans = legal.filter((a): a is Extract<Action, { type: 'kan' }> => a.type === 'kan' && a.variant !== 'open');
+  if (!kans.length) return null;
+  const me = view.players[view.seat];
+  const kinds = view.hand.map(t => t.kind);
+  const melds = me.melds.length;
+  const otherRiichi = view.players.some((pl, i) => i !== view.seat && pl.riichi !== 'none');
+  for (const a of kans) {
+    if (me.riichi !== 'none') {
+      // the engine only offers a kan in riichi when it leaves the wait unchanged
+      if (rng.next() < 0.85) return { action: a, reason: `I'm in riichi and the fourth ${name(a.kind)} doesn't change my wait, so I declare a kan: one more dora and a replacement draw.` };
+      continue;
+    }
+    if (otherRiichi && (a.variant === 'added' || !p.habits.neverFolds && p.habits.foldThreshold < 0.9)) continue;
+    const rest = [...kinds];
+    for (let i = 0; i < (a.variant === 'closed' ? 4 : 1); i++) rest.splice(rest.indexOf(a.kind), 1);
+    // after the kan comes a replacement draw: compare the hand without those tiles against the best plain discard
+    if (shanten(rest, a.variant === 'closed' ? melds + 1 : melds) > bestAfterDiscard(kinds, melds)) continue;
+    return a.variant === 'closed'
+      ? { action: a, reason: `I have all four ${name(a.kind)}, so I declare a closed kan: one more dora, a replacement draw, and my hand stays closed.` }
+      : { action: a, reason: `I drew the fourth ${name(a.kind)} for my pon, so I add it to make a kan: one more dora and a replacement draw.` };
+  }
+  return null;
+}
+
 function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng): BotDecision {
+  const kan = decideOwnKan(view, legal, p, rng);
+  if (kan) return kan;
   const abortive = legal.find(a => a.type === 'abortive');
   let goingForKokushi = false;
   if (abortive) {
@@ -248,6 +285,17 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
   // A tanyao lover calls toward all-simples even with a couple of outside tiles left to throw.
   const slack = 1 + Math.round((p.habits.tanyaoLean ?? 0) * 1.5);
   const allSimple = view.rules.kuitan && [...kinds, tile.kind].filter(k => !isTerminalOrHonor(k)).length >= kinds.length - slack;
+  // An open kan on someone's discard: rare. It opens the hand and turns a new dora for everyone, so only when the set
+  // scores (a value tile) or the hand is already open, it doesn't slow the hand, nobody else is in riichi, and the player likes to call.
+  const openKan = legal.find((a): a is Extract<Action, { type: 'kan' }> => a.type === 'kan' && a.variant === 'open');
+  if (openKan) {
+    const handOpen = view.players[view.seat].melds.some(m => m.open);
+    const otherRiichi = view.players.some((pl, i) => i !== view.seat && pl.riichi !== 'none');
+    const rest = kinds.filter(k => k !== tile.kind);
+    const slows = shanten(rest, meldCount + 1) > before;
+    if ((yakuhai || handOpen) && !slows && (!otherRiichi || p.habits.neverFolds) && rng.next() < p.habits.callEagerness * 0.6)
+      return { action: openKan, reason: `I call kan on the ${name(tile.kind)}${yakuhai ? ' — a value tile, so the set scores' : ''}: one more dora and a replacement draw.` };
+  }
   for (const a of legal) {
     if (a.type !== 'pon' && a.type !== 'chi') continue;
     const used = a.type === 'pon' ? [tile.kind, tile.kind] : a.tileIds.map(id => view.hand.find(t => t.id === id)!.kind);
