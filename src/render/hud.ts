@@ -24,6 +24,13 @@ const escHtml = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const place = (el: HTMLElement, r: Rect) => Object.assign(el.style, { left: `${r.x}px`, top: `${r.y}px`, width: `${r.w}px`, height: `${r.h}px` });
 
 /** DOM overlay: action buttons, the tip area, and an accessible mirror of the hand. */
+/** Under each winning tile: how many are left, or why it can't win (no yaku), or that only a self-draw wins. */
+export function waitLabel(w: { remaining: number; ron: number | null; tsumo: number | null }, furiten: boolean): { text: string; usable: boolean } {
+  if (w.ron === null && w.tsumo === null) return { text: 'no yaku', usable: false };
+  if (w.ron === null && !furiten) return { text: `${w.remaining} left · tsumo only`, usable: w.remaining > 0 };
+  return { text: `${w.remaining} left`, usable: w.remaining > 0 };
+}
+
 export class Hud {
   readonly root = document.createElement('div');
   readonly bar = document.createElement('div');
@@ -201,10 +208,11 @@ export class Hud {
       const lo = Math.min(...v), hi = Math.max(...v);
       return lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
     };
-    const sum = p.live.length ? p.live : p.waits;        // the one line counts only tiles that can still come
+    const usable = p.waits.filter(w => waitLabel(w, p.furiten).usable);
+    const sum = usable.length ? usable : p.waits;        // the one line counts only tiles that can still come and can win
     const ron = p.furiten ? '<span class="rp-bad">furiten: no ron</span>' : (range(sum.map(w => w.ron)) ? `Ron ${range(sum.map(w => w.ron))}` : '<span class="rp-bad">no yaku for ron</span>');
     const tsumo = range(sum.map(w => w.tsumo)) ? `Tsumo ${range(sum.map(w => w.tsumo))}` : '<span class="rp-bad">no yaku</span>';
-    const rows = p.waits.map(w => `<div class="wp-row${w.remaining === 0 ? ' dead' : ''}"><figure${this.termLevel !== 'off' ? ` data-tile-card="${w.kind}"` : ''}>${img(w.kind)}<figcaption>${w.remaining} left</figcaption></figure>
+    const rows = p.waits.map(w => `<div class="wp-row${!waitLabel(w, p.furiten).usable ? ' dead' : ''}"><figure${this.termLevel !== 'off' ? ` data-tile-card="${w.kind}"` : ''}>${img(w.kind)}<figcaption>${waitLabel(w, p.furiten).text}</figcaption></figure>
       <span>${p.furiten ? `<span class="rp-bad">no ron</span>` : w.ron !== null ? `${this.term('ron', 'Ron')} ${n(w.ron)}` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')} for ron</span>`}</span>
       <span>${w.tsumo !== null ? `${this.term('tsumo', 'Tsumo')} ${n(w.tsumo)} <span class="rp-left">(${w.tsumoSplit})</span>` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')}</span>`}</span></div>`).join('');
     const notes = [p.riichi ? 'Could be more with ura dora, ippatsu, a red five, the last tile, or counters and sticks.' : 'Could be more with a red five, the last tile, or counters and sticks.'];
@@ -245,21 +253,21 @@ export class Hud {
     const rows = ids.map(id => view.hand.find(t => t.id === id)!)
       .filter(t => { const key = `${t.kind}${t.red}`; if (seen.has(key)) return false; seen.add(key); return true; })
       .map(t => ({ t, p: discardPreview(view, t.id, mode === 'riichi') }))
-      .map(r => ({ ...r, left: r.p.waits.reduce((a, w) => a + w.remaining, 0) }))
+      .map(r => ({ ...r, left: r.p.waits.filter(w => waitLabel(w, r.p.furiten).usable).reduce((a, w) => a + w.remaining, 0) }))
       .sort((a, b) => Number(a.p.noYaku) - Number(b.p.noYaku) || b.left - a.left || (b.p.max ?? 0) - (a.p.max ?? 0) || handSortKey(a.t.kind) - handSortKey(b.t.kind));
     const vals = (p: RiichiPreview) => p.noYaku
       ? `<span class="rp-bad">${this.term('yaku_nashi', 'No yaku')}: can't win yet</span>`
       : `<div><b>${this.term('ron', 'Ron')}</b> ${p.furiten ? `<span class="rp-bad">${this.term('furiten', 'furiten')}</span>` : range(p.waits.map(w => w.ron))}</div><div><b>${this.term('tsumo', 'Tsumo')}</b> ${range(p.waits.map(w => w.tsumo))}</div>`;
     const html = rows.map(({ t, p, left }) => `<div class="rp-row${left === 0 || p.noYaku ? ' dead' : ''}">
       <button class="rp-discard" data-tile-id="${t.id}" aria-label="Discard ${termForTile(t.kind).english}${mode === 'riichi' ? ' and declare riichi' : ''}">${img(t.kind, t.red)}<span>Discard</span></button>
-      <div class="rp-waits">${p.waits.map(w => `<figure${w.remaining === 0 ? ' class="none"' : ''}${this.termLevel !== 'off' ? ` data-tile-card="${w.kind}"` : ''}>${img(w.kind, false)}<figcaption>${w.remaining} left</figcaption></figure>`).join('')}</div>
+      <div class="rp-waits">${p.waits.map(w => { const l = waitLabel(w, p.furiten); return `<figure${!l.usable ? ` class="none${w.ron === null && w.tsumo === null ? ' noyaku' : ''}"` : ''}${this.termLevel !== 'off' ? ` data-tile-card="${w.kind}"` : ''}>${img(w.kind, false)}<figcaption>${l.text}</figcaption></figure>`; }).join('')}</div>
       <div class="rp-vals">${vals(p)}</div>
     </div>`).join('');
     const notes: string[] = [];
     if (mode === 'riichi') notes.push('Values count riichi only. Ippatsu, ura dora and bonus sticks can add more.');
     else notes.push(this.gate.riichiTiles().length ? 'Values are without riichi. Declaring riichi adds at least 1 han.' : 'Values count what the hand has now, before bonus sticks.');
     if (rows.some(r => r.p.furiten)) notes.push('Furiten: one of your winning tiles is in your own discards, so you can only win by tsumo.');
-    if (rows.some(r => r.p.noYaku || r.p.waits.some(w => (!r.p.furiten && w.ron === null) || w.tsumo === null))) notes.push('No yaku: a ready hand still needs at least one yaku to win.');
+    if (rows.some(r => r.p.noYaku || r.p.waits.some(w => (!r.p.furiten && w.ron === null) || w.tsumo === null))) notes.push('No yaku: a ready hand still needs a yaku to win. Winning tiles marked "no yaku" can\'t win; "tsumo only" wins only if you draw it yourself.');
     const title = mode === 'riichi' ? `${this.term('riichi', 'リーチ Riichi')} · pick your discard` : `${this.term('tenpai', 'テンパイ Tenpai')} · these discards leave you ready`;
     panel.className = 'riichi-panel show';
     panel.innerHTML = `<h3>${title}${mode === 'tenpai' ? '<button class="rp-hide" aria-label="Hide the tenpai helper">Hide</button>' : ''}</h3>

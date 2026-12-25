@@ -90,3 +90,15 @@ for (const [w, h] of [[667, 375], [568, 320]] as const) {
     expect(s0.height).toBeLessThan(80);
   });
 }
+
+test('a winning tile with no yaku for a discard is marked "tsumo only", not counted as a full way to win (owner bug report)', async ({ page }) => {
+  await page.goto('/?preset=noYakuWait&fast=1');
+  await page.getByRole('button', { name: 'Got it' }).click({ timeout: 15000 });   // the coach's riichi card comes first
+  const panel = page.locator('.riichi-panel.show');
+  await expect(panel).toContainText('these discards leave you ready', { timeout: 15000 });
+  const figs = panel.locator('.rp-waits figure');
+  await expect(figs).toHaveCount(2);
+  await expect(figs.nth(0)).toContainText('left');
+  await expect(figs.nth(0)).not.toContainText('tsumo only');
+  await expect(figs.nth(1)).toContainText('tsumo only');
+});

@@ -10,6 +10,12 @@ const P = (s1: string, s2: string, s3: string): PlayerSlot[] => [
 ];
 
 export const DEV_PRESETS: Record<string, DevPreset> = {
+  /** You deal and can be ready on 6 or 9 of characters: all simples on the 6, nothing on a discarded 9 (the 5s of circles are a set, so no pinfu) — only a self-drawn 9 wins. */
+  noYakuWait: {
+    dealer: 0,
+    preset: { hands: ['345s555p66s78m234p', '111z222z333z44p6p', '123s456s789s1z1p', '777z555z9p9p6z6z4s'], live: '9s' },
+    players: P('martina', 'giulia', 'enzo'),
+  },
   /** You start ready and someone else deals: 6 of characters (all simples + pinfu) or 9 (pinfu only), so the two waits pay differently. */
   readyWaiting: {
     dealer: 1,

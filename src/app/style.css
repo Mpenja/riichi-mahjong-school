@@ -108,6 +108,7 @@ canvas { display: block; }
 .rp-waits img { width: 30px; height: 40px; }
 .rp-waits figcaption { font-size: 12px; color: #1E2A44; }
 .rp-waits figure.none img { filter: grayscale(1) brightness(.75); }
+.rp-waits figure.noyaku figcaption { color: #B23A3A; font-weight: 700; }
 .rp-vals { font-size: 15px; line-height: 1.35; }
 .rp-vals b { display: inline-block; min-width: 3.4em; }
 .rp-left { font-size: 12px; color: #5E5E5E; }
