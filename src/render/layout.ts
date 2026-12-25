@@ -47,7 +47,7 @@ function tableLayout(W: number, H: number): TableLayout {
   const cs = Math.round(0.25 * H);
   const pondW = 6 * ds, pondH = 3 * dt;
   // wall tiles lie like the discards: short side along the wall, long side across it (17 stacks in 18 slots)
-  const base = cs / 2 + 2 * Math.round(0.008 * H + 1) + pondH;
+  const base = cs / 2 + 2 * g + pondH;
   const tWanted = Math.floor((2 * base) / 12);
 
   const regionTop = m + oppT + m;
