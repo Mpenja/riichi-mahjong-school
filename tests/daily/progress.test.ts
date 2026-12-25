@@ -1,0 +1,41 @@
+import { emptyDaily, recordAnswer, streak, dailyAward, lastDays, isSolved } from '../../src/daily/progress';
+
+test('a first-try answer without the hint earns 10 road points on the day; with the hint or a second try 5; practice days nothing', () => {
+  expect(dailyAward('2027-01-05', '2027-01-05', { correct: true, tries: 1, hint: false })).toEqual({ key: 'daily:2027-01-05', pts: 10, label: 'Daily puzzle' });
+  expect(dailyAward('2027-01-05', '2027-01-05', { correct: true, tries: 1, hint: true })?.pts).toBe(5);
+  expect(dailyAward('2027-01-05', '2027-01-05', { correct: true, tries: 2, hint: false })?.pts).toBe(5);
+  expect(dailyAward('2027-01-04', '2027-01-05', { correct: true, tries: 1, hint: false })).toBeNull();
+  expect(dailyAward('2027-01-05', '2027-01-05', { correct: false, tries: 1, hint: false })).toBeNull();
+});
+
+test('the result is kept from the first time a day is solved; later replays do not change it', () => {
+  let d = recordAnswer(emptyDaily(), '2027-01-05', '2027-01-05', { correct: false, tries: 1, hint: false });
+  expect(isSolved(d, '2027-01-05')).toBe(false);
+  d = recordAnswer(d, '2027-01-05', '2027-01-05', { correct: true, tries: 2, hint: false });
+  expect(d.days['2027-01-05']).toEqual({ correct: true, tries: 2, hint: false, onTheDay: true });
+  d = recordAnswer(d, '2027-01-05', '2027-01-06', { correct: true, tries: 1, hint: false });
+  expect(d.days['2027-01-05']).toEqual({ correct: true, tries: 2, hint: false, onTheDay: true });
+});
+
+test('streak: days in a row solved on the day itself, counting back from today (or yesterday if today is still open)', () => {
+  let d = emptyDaily();
+  for (const day of ['2027-01-02', '2027-01-03', '2027-01-04']) d = recordAnswer(d, day, day, { correct: true, tries: 1, hint: false });
+  expect(streak(d, '2027-01-04')).toBe(3);
+  expect(streak(d, '2027-01-05')).toBe(3);                 // today not done yet: the streak still stands
+  expect(streak(d, '2027-01-06')).toBe(0);                 // a day was missed
+  d = recordAnswer(d, '2027-01-05', '2027-01-06', { correct: true, tries: 1, hint: false });   // made up late: practice
+  expect(streak(d, '2027-01-06')).toBe(0);
+});
+
+test('the last 7 days, newest first, each with its result', () => {
+  const d = recordAnswer(emptyDaily(), '2027-01-03', '2027-01-03', { correct: true, tries: 1, hint: false });
+  const days = lastDays(d, '2027-01-05');
+  expect(days.map(x => x.date)).toEqual(['2027-01-05', '2027-01-04', '2027-01-03', '2027-01-02', '2027-01-01', '2026-12-31', '2026-12-30']);
+  expect(days.find(x => x.date === '2027-01-03')!.solved).toBe(true);
+});
+
+test('saved data that is garbled is dropped, not trusted', async () => {
+  const { normalizeDaily } = await import('../../src/daily/progress');
+  expect(normalizeDaily(null)).toEqual(emptyDaily());
+  expect(normalizeDaily({ v: 1, days: { 'nope': { correct: true }, '2027-01-01': { correct: true, tries: 1, hint: false, onTheDay: true } } }).days).toEqual({ '2027-01-01': { correct: true, tries: 1, hint: false, onTheDay: true } });
+});

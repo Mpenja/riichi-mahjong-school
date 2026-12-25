@@ -1,0 +1,50 @@
+import type { Award } from '../road/road';
+
+/** What you've done with the daily puzzles: each day's first solve, kept as it was. */
+export interface DayResult { correct: boolean; tries: number; hint: boolean; onTheDay: boolean }
+export interface DailyState { v: 1; days: Record<string, DayResult> }
+export const emptyDaily = (): DailyState => ({ v: 1, days: {} });
+
+export const isSolved = (d: DailyState, date: string) => !!d.days[date]?.correct;
+
+/** Local date as YYYY-MM-DD (the puzzle changes at your midnight). */
+export function todayKey(now = new Date()): string {
+  const z = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${z(now.getMonth() + 1)}-${z(now.getDate())}`;
+}
+const addDays = (date: string, n: number) => new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10) + n)).toISOString().slice(0, 10);
+
+/** Record an answer for `date`, played on `today`. The first correct answer is kept; replays don't change it. */
+export function recordAnswer(d: DailyState, date: string, today: string, a: { correct: boolean; tries: number; hint: boolean }): DailyState {
+  if (isSolved(d, date)) return d;
+  if (!a.correct) return d;
+  return { ...d, days: { ...d.days, [date]: { ...a, onTheDay: date === today } } };
+}
+
+/** Road points: only for today's puzzle, solved; 10 first try without the hint, otherwise 5. Keyed by date, so once a day. */
+export function dailyAward(date: string, today: string, a: { correct: boolean; tries: number; hint: boolean }): Award | null {
+  if (date !== today || !a.correct) return null;
+  return { key: `daily:${date}`, pts: a.tries === 1 && !a.hint ? 10 : 5, label: 'Daily puzzle' };
+}
+
+/** Days in a row solved on the day itself, ending today (or yesterday, while today is still open). */
+export function streak(d: DailyState, today: string): number {
+  const onDay = (date: string) => !!d.days[date]?.correct && d.days[date].onTheDay;
+  let day = onDay(today) ? today : addDays(today, -1), n = 0;
+  while (onDay(day)) { n++; day = addDays(day, -1); }
+  return n;
+}
+
+/** Today and the six days before it, newest first. */
+export function lastDays(d: DailyState, today: string): { date: string; solved: boolean }[] {
+  return Array.from({ length: 7 }, (_, i) => { const date = addDays(today, -i); return { date, solved: isSolved(d, date) }; });
+}
+
+/** Read saved data defensively: anything malformed is dropped rather than breaking the screen. */
+export function normalizeDaily(x: unknown): DailyState {
+  const o = x as Partial<DailyState> | null;
+  if (!o || o.v !== 1 || typeof o.days !== 'object' || !o.days) return emptyDaily();
+  const days: Record<string, DayResult> = {};
+  for (const [k, r] of Object.entries(o.days)) if (/^\d{4}-\d\d-\d\d$/.test(k) && r && typeof (r as DayResult).correct === 'boolean') days[k] = r as DayResult;
+  return { v: 1, days };
+}

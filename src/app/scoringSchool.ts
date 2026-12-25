@@ -21,6 +21,26 @@ const WIND: Record<number, string> = { [EAST]: 'East', [SOUTH]: 'South', [WEST]:
 const QUESTION: Record<Question, string> = { han: 'How many han?', fu: 'How many fu?', points: 'How many points?' };
 const ROUND = 10;
 
+/** An exercise's hand and situation, as Scoring school and the daily puzzle show it. */
+export function exerciseHandHtml(ex: Exercise): string {
+  const h = ex.hand;
+  const called = h.called.map(c => calledSetHtml(c)).join('');
+  const s = ex.sit;
+  const ind = (label: string, list: { kind: TileKind; red: boolean }[]) => list.length ? `<span class="sit-ind">${label} ${list.map(t => img(t.kind, t.red)).join('')}</span>` : '';
+  const sit = [s.byTsumo ? 'Tsumo' : 'Ron', `${WIND[s.seatWind]} seat${s.seatWind === EAST ? ' (dealer)' : ''}`, `${WIND[s.roundWind]} round`,
+    ...(s.riichi !== 'none' ? ['Riichi'] : []), ...(s.honba ? [`${s.honba} honba`] : [])].join(' · ');
+  return `<div class="sq-hand"><div class="tiles">${h.concealed.map(t => img(t.kind, t.red)).join('')}</div>
+      <div class="win"><small>Won on</small>${h.win ? img(h.win.kind, h.win.red) : ''}</div>${called ? `<div class="calls">${called}</div>` : ''}</div>
+    <div class="sq-sit">${esc(sit)} ${ind('Dora indicator', h.dora)} ${ind('Ura indicator', h.ura)}</div>`;
+}
+
+/** The yaku and dora behind a score, as tappable chips. */
+export function exerciseChips(ex: Exercise): string {
+  const s = ex.answer.score;
+  return s.yaku.map(y => `<button class="term-chip" data-term="${y.id}">${esc(GLOSSARY[y.id].romaji)} ${y.han}</button>`).join('')
+    + [s.dora ? `Dora ${s.dora}` : '', s.ura ? `Ura dora ${s.ura}` : '', s.red ? `Red fives ${s.red}` : ''].filter(Boolean).map(x => `<span class="term-chip plain">${x}</span>`).join('');
+}
+
 const levelName = (k: LevelKey) => `${TRACK_TITLE[trackOf(k)]} ${tierOf(k) === 'mix' ? 'Mixed bag' : `level ${tierOf(k)}`}`;
 
 interface Round {
@@ -59,24 +79,7 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
       <div class="sl-cols">${col('step')}${col('points')}</div>`;
   };
 
-  const handHtml = (ex: Exercise) => {
-    const h = ex.hand;
-    const called = h.called.map(c => calledSetHtml(c)).join('');
-    const s = ex.sit;
-    const ind = (label: string, list: { kind: TileKind; red: boolean }[]) => list.length ? `<span class="sit-ind">${label} ${list.map(t => img(t.kind, t.red)).join('')}</span>` : '';
-    const sit = [s.byTsumo ? 'Tsumo' : 'Ron', `${WIND[s.seatWind]} seat${s.seatWind === EAST ? ' (dealer)' : ''}`, `${WIND[s.roundWind]} round`,
-      ...(s.riichi !== 'none' ? ['Riichi'] : []), ...(s.honba ? [`${s.honba} honba`] : [])].join(' · ');
-    return `<div class="sq-hand"><div class="tiles">${h.concealed.map(t => img(t.kind, t.red)).join('')}</div>
-        <div class="win"><small>Won on</small>${h.win ? img(h.win.kind, h.win.red) : ''}</div>${called ? `<div class="calls">${called}</div>` : ''}</div>
-      <div class="sq-sit">${esc(sit)} ${ind('Dora indicator', h.dora)} ${ind('Ura indicator', h.ura)}</div>`;
-  };
-
-  const chips = (ex: Exercise) => {
-    const s = ex.answer.score;
-    return s.yaku.map(y => `<button class="term-chip" data-term="${y.id}">${esc(GLOSSARY[y.id].romaji)} ${y.han}</button>`).join('')
-      + [s.dora ? `Dora ${s.dora}` : '', s.ura ? `Ura dora ${s.ura}` : '', s.red ? `Red fives ${s.red}` : ''].filter(Boolean).map(x => `<span class="term-chip plain">${x}</span>`).join('');
-  };
-  const hanLines = (ex: Exercise) => chips(ex) + feedback(ex, 'han').filter(l => / han in all\.$/.test(l) || l === READING_LINE).map(l => `<p>${esc(l)}</p>`).join('');
+  const hanLines = (ex: Exercise) => exerciseChips(ex) + feedback(ex, 'han').filter(l => / han in all\.$/.test(l) || l === READING_LINE).map(l => `<p>${esc(l)}</p>`).join('');
 
   const exerciseHtml = (r: Round) => {
     const q = r.questions[r.q], answered = r.picked !== null, right = r.picked === r.choices.right;
@@ -87,7 +90,7 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
       if (trackOf(r.key) === 'points') {
         const sc = r.ex.answer.score;
         const count = `${sc.han} han${sc.han < 5 ? `, ${sc.fu} fu` : ''}.`;
-        fb = verdict + chips(r.ex) + `<p>${esc([count, ...feedback(r.ex, 'points')].join(' '))}</p>`;
+        fb = verdict + exerciseChips(r.ex) + `<p>${esc([count, ...feedback(r.ex, 'points')].join(' '))}</p>`;
       } else if (q === 'han') {
         fb = verdict + hanLines(r.ex) + (r.questions.includes('fu') ? '' : `<p class="note">${esc(FU_SKIP_LINE)}</p>`);
       } else fb = verdict + feedback(r.ex, q).map(l => `<p>${esc(l)}</p>`).join('');
@@ -97,7 +100,7 @@ export function showScoringSchool(rules: Ruleset, onTerm: (id: TermId) => void):
     const nextLabel = !lastQ ? 'Next question' : r.hand < ROUND - 1 ? 'Next hand' : 'See results';
     return `<div class="school-head sq-head"><button class="btn small ghost" data-back>← Levels</button>
         <span>${esc(levelName(r.key))} · Hand ${r.hand + 1} of ${ROUND}</span><span class="sq-score">${r.correct} right</span></div>
-      ${handHtml(r.ex)}
+      ${exerciseHandHtml(r.ex)}
       <div class="sq-q">${QUESTION[q]}</div>
       <div class="choices">${r.choices.options.map((o, i) => `<button class="btn${answered && i === r.choices.right ? ' right' : ''}${answered && i === r.picked && !right ? ' wrong' : ''}" data-pick="${i}"${i === r.choices.right ? ' data-ok="1"' : ''} ${answered ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
       ${fb}
