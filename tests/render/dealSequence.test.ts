@@ -48,3 +48,11 @@ test('during the opening shuffle the dice are hidden, and the walls land with th
   expect(log.indexOf('sfx:wallRise')).toBeGreaterThan(log.indexOf('shuffle'));
   expect(log.indexOf('sfx:wallRise')).toBeLessThan(log.indexOf('sfx:dice'));
 });
+
+import { opensWithShuffle } from '../../src/render/dealSequence';
+test('the opening shuffle plays once: a new game\'s first hand, not a lesson, and not a game picked back up', () => {
+  expect(opensWithShuffle({ handIndex: 0, inLesson: false, resumed: false })).toBe(true);
+  expect(opensWithShuffle({ handIndex: 0, inLesson: false, resumed: true })).toBe(false);
+  expect(opensWithShuffle({ handIndex: 0, inLesson: true, resumed: false })).toBe(false);
+  expect(opensWithShuffle({ handIndex: 3, inLesson: false, resumed: false })).toBe(false);
+});

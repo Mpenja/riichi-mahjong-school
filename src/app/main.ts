@@ -28,7 +28,7 @@ import { contextFromView, showExplainer, type CardSubject } from '../explain/car
 import type { TermId } from '../explain/terms';
 import { clearGame, kvGet, kvSet, loadGame, saveGame, storageAvailable } from '../persist/save';
 import { shuffleIntoWalls3d, wallsRise3d } from '../render/deal3d';
-import { playDeal } from '../render/dealSequence';
+import { opensWithShuffle, playDeal } from '../render/dealSequence';
 import { Hud } from '../render/hud';
 import { InputGate } from '../render/input';
 import { showResult } from '../render/resultScreen';
@@ -123,6 +123,7 @@ async function boot() {
     ctl.showHints = teaching().hints; ctl.showSafety = safetyOn(options, road, riichiExplained, coachForced);
   };
   let inLesson = false; // lessons and their practice hands never overwrite your saved game
+  let resumedSeed: number | null = null;   // a saved game picked back up: its first hand doesn't replay the opening shuffle
   inLessonNow = () => inLesson;
   const persist = async (g: GameState) => {
     if (inLesson || scratch) return;
@@ -158,7 +159,7 @@ async function boot() {
         rise3d: ms => wallsRise3d(ctl.layout, r.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, ms),
         shuffle3d: ms => shuffleIntoWalls3d(ctl.layout, r.wall, r.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, ms),
         sfx: id => sound.play(id),
-      }, r.wall, reduced, { shuffle: g.handIndex === 0 && !inLesson });   // a new game opens with the shuffle that builds the walls
+      }, r.wall, reduced, { shuffle: opensWithShuffle({ handIndex: g.handIndex, inLesson, resumed: g.seed === resumedSeed }) });   // a new game opens with the shuffle that builds the walls
       ctl.dealing = false;
       renderer.diceShown = null;
     },
@@ -486,6 +487,7 @@ async function boot() {
       try { await kvSet('riichi-table', table); } catch { /* never blocks play */ }
     }
     hud.root.hidden = false;
+    resumedSeed = choice === 'continue' && saved ? saved.game.seed : null;
     const g = choice === 'continue' && saved ? saved.game
       : newGame(rulesFor(options), (Date.now() % 1e9) >>> 0, [{ seat: 0 as Seat, kind: 'human' as const }, ...table!.map((id, i) => ({ seat: (i + 1) as Seat, kind: 'bot' as const, botId: id }))]);
     await ctl.run(g);

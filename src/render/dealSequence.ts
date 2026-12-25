@@ -14,6 +14,11 @@ export function deadWallSeat(breakSide: Seat, breakStack: number, deadIdx: numbe
 
 /** The auto-table deal, step by step (spec 6.3). */
 /** `shuffle`: the first hand of a game — the tiles swirl and build the walls (instead of the walls rising), then the dice. */
+/** The shuffle that builds the walls opens a new game once: its first hand, not in lessons, and not when a saved game is picked back up. */
+export function opensWithShuffle(o: { handIndex: number; inLesson: boolean; resumed: boolean }): boolean {
+  return o.handIndex === 0 && !o.inLesson && !o.resumed;
+}
+
 export function dealTimeline(wall: Pick<Wall, 'breakSide' | 'breakStack'>, reducedMotion: boolean, opts: { shuffle?: boolean } = {}): TimedStep[] {
   const steps: [DealStep, number, Seat?][] = [
     ...(opts.shuffle ? [['shuffle', 4300]] as [DealStep, number][] : [['dice', 1100], ['wallsRise', 1300]] as [DealStep, number][]),
