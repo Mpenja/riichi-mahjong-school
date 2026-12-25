@@ -64,3 +64,13 @@ test('the walls keep a gap from your hand and from the top player\'s tiles (fina
     expect(top.y - (L.opponents[1].y + L.opponents[1].h), `${w}x${h} top`).toBeGreaterThanOrEqual(4);
   }
 });
+
+test('review: with a side panel taking width, your hand still fits in the space left', () => {
+  for (const [W, H, panel] of [[568, 320, 190], [667, 375, 213], [844, 390, 270], [1280, 800, 280]]) {
+    const L = computeTableLayout(W, H, { left: 0, right: panel });
+    expect(L.hand.x, `${W}x${H}`).toBeGreaterThanOrEqual(0);
+    expect(L.hand.x + L.hand.w, `${W}x${H}`).toBeLessThanOrEqual(W - panel);
+  }
+  // and the normal game is unchanged
+  expect(computeTableLayout(844, 390).handTile.w).toBe(Math.round(Math.round(0.13 * 390) * 0.75));
+});

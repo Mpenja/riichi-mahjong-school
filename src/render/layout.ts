@@ -41,7 +41,9 @@ function shiftX(L: TableLayout, dx: number, W: number): TableLayout {
 function tableLayout(W: number, H: number): TableLayout {
   const m = Math.round(0.012 * H);
   const g = Math.round(0.008 * H) + 1;
-  const th = Math.round(0.13 * H), tw = Math.round(th * 0.75);
+  // your tiles size from the height, but never wider than the space allows (the hand review's side panel narrows it)
+  const th0 = Math.round(0.13 * H), tw0 = Math.round(th0 * 0.75), twFit = Math.floor((W - 2 * Math.round(0.012 * H)) / 14.5);
+  const tw = Math.min(tw0, twFit), th = tw < tw0 ? Math.round(tw / 0.75) : th0;
   const oppT = Math.round(0.075 * H), oppS = Math.round(oppT * 0.75);
   const dt = Math.round(0.062 * H), ds = Math.round(dt * 0.75);
   const cs = Math.round(0.24 * H);   // a touch smaller than before, so the turned walls fit with a gap
