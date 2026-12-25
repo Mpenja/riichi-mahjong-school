@@ -51,6 +51,24 @@ export class TableRenderer {
     return s;
   }
 
+  /** One wall stack seen from slightly in front, kept inside its slot: the top tile's back, then (where nothing sits in front)
+   *  the side facing you, one band per tile in the stack, and a soft shadow on the felt. */
+  private wallStack(r: Rect, tiles: number, backC: number, vertical: boolean, showFront: boolean) {
+    const band = (vertical ? r.w : r.h) * 0.16;
+    const front = showFront ? band * tiles : 0;
+    const g = new Graphics();
+    g.roundRect(r.x + 1.5, r.y + 2, r.w - 1, r.h - 1, 2).fill({ color: 0x000000, alpha: 0.28 });
+    g.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1 - front, 2).fill(tiles === 2 ? backC : 0xd9d2bf);
+    g.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1 - front, 2).stroke({ color: 0x000000, alpha: 0.2, width: 0.8 });
+    for (let k = 0; k < (showFront ? tiles : 0); k++) {
+      const y = r.y + r.h - 0.5 - front + k * band;
+      g.rect(r.x + 0.5, y, r.w - 1, band * 0.5).fill(shadeColor(backC, -0.18));    // the back's edge
+      g.rect(r.x + 0.5, y + band * 0.5, r.w - 1, band * 0.5).fill(0xcfc6ae);        // the face's edge
+      g.rect(r.x + 0.5, y + band - 0.6, r.w - 1, 0.6).fill({ color: 0x000000, alpha: 0.25 });
+    }
+    this.root.addChild(g);
+  }
+
   render(view: PlayerView, L: TableLayout, backs: Backs): void {
     this.root.removeChildren().forEach(c => c.destroy({ children: true }));
     const backColor = view.tileSet === 'A' ? backs.A : backs.B;
@@ -63,10 +81,12 @@ export class TableRenderer {
     // walls
     if (this.wallsVisible) {
       const undealt = this.handsShown >= 14 ? 0 : 4 * (13 - Math.min(13, this.handsShown)) + 1;
-      for (const st of wallStacks({ ...view, liveCount: view.liveCount + undealt }, L, this.deadSlid)) {
+      const stacks = wallStacks({ ...view, liveCount: view.liveCount + undealt }, L, this.deadSlid);
+      for (const st of stacks) {
         if (st.tiles === 0) continue;
-        const g = new Graphics().roundRect(st.rect.x + 0.5, st.rect.y + 0.5, st.rect.w - 1, st.rect.h - 1, 2).fill(st.tiles === 2 ? colorOf(view.tileSet === 'A' ? backs.A : backs.B) : 0xd9d2bf);
-        this.root.addChild(g);
+        const vertical = st.seat === 1 || st.seat === 3;
+        const below = vertical && stacks.some(o => o.seat === st.seat && o.tiles > 0 && Math.abs(o.rect.y - (st.rect.y + st.rect.h)) < 1.5);
+        this.wallStack(st.rect, st.tiles, colorOf(backColor), vertical, !below);
         if (st.doraIndex !== null && this.doraShown) {
           const ind = view.doraIndicators[st.doraIndex];
           const horizontal = st.seat === 0 || st.seat === 2;
@@ -197,3 +217,7 @@ export class TableRenderer {
 const SAFETY_GLYPH: Record<SafetyMark, string> = { genbutsu: '🛡', suji: '◐', danger: '⚠' };
 
 function colorOf(hex: string): number { return parseInt(hex.replace('#', ''), 16); }
+function shadeColor(c: number, f: number): number {
+  const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v + (f < 0 ? v * f : (255 - v) * f))));
+  return (ch(c >> 16) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
+}

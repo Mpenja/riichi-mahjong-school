@@ -31,8 +31,6 @@ export async function wallsRise3d(L: TableLayout, backColor: string, durationMs:
   sun.position.set(-200, 300, 600);
   scene.add(sun);
 
-  const t = L.wallThickness;
-  const height = t * 1.4;
   const geo = new BoxGeometry(1, 1, 1);
   const mat = new MeshStandardMaterial({ color: new Color(backColor), roughness: 0.55, metalness: 0.05 });
   const mesh = new InstancedMesh(geo, mat, 68);
@@ -55,6 +53,7 @@ export async function wallsRise3d(L: TableLayout, backColor: string, durationMs:
       stacks.forEach((s, i) => {
         const delay = s.wall * 0.12;
         const p = ease((el / durationMs - delay) / (1 - 0.36));
+        const height = Math.min(s.w, s.h) * 1.5;   // two tiles, each about 3/4 of its short side thick
         dummy.position.set(s.x, -s.y, -height + p * height + height / 2);
         dummy.scale.set(s.w, s.h, height);
         dummy.updateMatrix();

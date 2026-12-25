@@ -41,3 +41,17 @@ describe('notched iPhones in landscape (safe-area insets)', () => {
     }
   });
 });
+
+describe('wall tiles lie like the discards in front of them (owner: walls ran the wrong way)', async () => {
+  const { wallStacks } = await import('../../src/render/wallModel');
+  for (const [w, h] of [[844, 390], [896, 414], [667, 375], [932, 430]]) test(`${w}x${h}`, () => {
+    const L = computeTableLayout(w, h);
+    const view = { breakSide: 0 as const, breakStack: 5, liveCount: 122, doraIndicators: [] };
+    for (const st of wallStacks(view, L, false)) {
+      const along = st.seat === 0 || st.seat === 2 ? st.rect.w : st.rect.h;
+      const across = st.seat === 0 || st.seat === 2 ? st.rect.h : st.rect.w;
+      expect(along, `seat ${st.seat}`).toBeLessThan(across);                 // short side along the wall
+      expect(along / across, `seat ${st.seat}`).toBeGreaterThan(0.65);       // still a tile's shape (about 3:4)
+    }
+  });
+});
