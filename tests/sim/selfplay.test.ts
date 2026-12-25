@@ -35,4 +35,4 @@ const N_WRC = Number(process.env.SELFPLAY_WRC ?? 200), N_ALL = Number(process.en
 test(`${N_WRC} WRC games and ${N_ALL} all-options games finish cleanly`, () => {
   for (let i = 0; i < N_WRC; i++) play(WRC, 1000 + i);
   for (let i = 0; i < N_ALL; i++) play(ALL_ON, 5000 + i);
-}, 120_000);
+}, 300_000);   // a long soak: about 95 s here, slower on the deploy server
