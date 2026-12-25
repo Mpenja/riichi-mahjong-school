@@ -10,6 +10,12 @@ const P = (s1: string, s2: string, s3: string): PlayerSlot[] => [
 ];
 
 export const DEV_PRESETS: Record<string, DevPreset> = {
+  /** You start ready and someone else deals: 6 of characters (all simples + pinfu) or 9 (pinfu only), so the two waits pay differently. */
+  readyWaiting: {
+    dealer: 1,
+    preset: { hands: ['234m567p345s66s78m', '111z222z333z44p5p', '123s456s789s1z1p', '777z555z9p9p6z6z4s'], live: '7s7s7s8p' },
+    players: P('martina', 'giulia', 'enzo'),
+  },
   /** You deal with ten different terminals and honors: call the hand off (九種九牌), or discard and play on toward thirteen orphans. */
   nineTerminals: {
     dealer: 0,

@@ -48,3 +48,32 @@ test('hints off but the coach explains the riichi: markers come on for that hand
   await untilMyDiscard(page);
   await expect(page.locator('#a11y-hand button[data-safety]').first()).toBeAttached({ timeout: 10000 });
 });
+
+test('while you wait, a small strip shows your winning tiles and what each pays; it opens for detail and can be tucked away', async ({ page }) => {
+  await page.goto('/?preset=readyWaiting&fast=1');
+  const strip = page.locator('.riichi-panel.waiting');
+  await expect(strip).toBeVisible({ timeout: 15000 });
+  await expect(strip).toContainText('Waiting on');
+  for (const name of ['Martina', 'Giulia', 'Enzo']) await expect(page.locator('.opp-label', { hasText: name })).toBeVisible();
+  const label = (await page.locator('.opp-label', { hasText: 'Giulia' }).boundingBox())!;
+  const s0 = (await strip.boundingBox())!;
+  expect(s0.x + s0.width <= label.x || s0.y >= label.y + label.height).toBe(true);   // doesn't cover the top player's name
+  await expect(strip).toContainText('Ron 1,000–2,000');             // the 9 breaks all simples: pinfu only
+  await expect(strip.locator('img')).toHaveCount(2);
+  const box = (await strip.boundingBox())!;
+  expect(box.height).toBeLessThan(60);                                // one line: doesn't cover the table
+  await strip.locator('.wp-more').click();
+  await expect(strip).toContainText('700/1,300');
+  await expect(strip).toContainText('Ron 2,000');
+  await expect(strip).toContainText('Ron 1,000');
+  await strip.locator('.rp-hide').click();
+  await expect(page.locator('.riichi-panel.tucked')).toBeVisible();
+});
+
+test('with Hints off, the waiting strip stays away', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('riichi-options', JSON.stringify({ v: 2, coach: false, hints: false })));
+  await page.goto('/?preset=readyWaiting&fast=1');
+  await expect(page.locator('#a11y-hand')).toHaveAttribute('data-count', '13', { timeout: 15000 });
+  await page.waitForTimeout(800);
+  await expect(page.locator('.riichi-panel.waiting')).toHaveCount(0);
+});

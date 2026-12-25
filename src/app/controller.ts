@@ -79,6 +79,7 @@ export class GameController {
     this.renderer.setSafety(this.showSafety ? safetyMarks(view) : null);
     this.renderer.render(view, this.layout, this.opts.backs);
     this.hud.readyHelper = this.showReady;
+    this.hud.waitHelper = this.showHints;   // the while-you-wait strip is a hint
     this.hud.update(view, legal, view.tileSet === 'A' ? this.opts.backs.A : this.opts.backs.B);
     this.hud.setHint(this.showHints && legal.some(a => a.type === 'discard') ? hintLine(view) : null);
     this.hud.setSafetyAttrs(this.showSafety ? safetyMarks(view) : null);

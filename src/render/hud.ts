@@ -7,7 +7,7 @@ import { handOrder, handSortKey } from './hitTargets';
 import type { TermCardLevel } from '../app/settings';
 import type { CardSubject } from '../explain/card';
 import type { TermId } from '../explain/terms';
-import { discardPreview, type RiichiPreview } from '../engine/riichiPreview';
+import { discardPreview, waitingPreview, type RiichiPreview, type WaitingPreview } from '../engine/riichiPreview';
 import { svgDataUri, tileFaceSvg } from './tileArt';
 
 const LABELS: Record<string, string> = {
@@ -151,6 +151,8 @@ export class Hud {
   private tenpaiHidden = false;
   /** Off during the advanced lessons' puzzles, where the ready panel would give the answer away. */
   readyHelper = true;
+  /** The while-you-wait strip: follows the Hints setting. */
+  waitHelper = true;
 
   private updateDiscardPanel(view: PlayerView, legal: Action[], backColor: string) {
     const myTurn = legal.some(a => a.type === 'discard');
@@ -160,7 +162,56 @@ export class Hud {
       const ready = ids.filter(id => discardPreview(view, id, false).waits.length > 0);
       if (ready.length) return this.showDiscardPanel(view, 'tenpai', ready, backColor);
     }
+    if (this.readyHelper && this.waitHelper) {
+      // waiting: a ready hand between your turns, or your own turn after riichi (only the drawn tile can go)
+      const ownRiichiTurn = myTurn && view.players[view.seat].riichi !== 'none';
+      const drawn = ownRiichiTurn ? legal.find(a => a.type === 'discard') : undefined;
+      const wv = drawn && drawn.type === 'discard' ? { ...view, hand: view.hand.filter(t => t.id !== drawn.tileId) } : myTurn ? null : view;
+      const p = wv && waitingPreview(wv);
+      if (p) return this.showWaitingPanel(view, p, backColor);
+    }
     this.showDiscardPanel(null, 'tenpai', [], backColor);
+  }
+
+  private waitingOpen = false;
+  private waitingKey = '';
+  /** While you wait: one line with your winning tiles and what a win pays; tap for each tile's detail. Tucks away with the tenpai helper. */
+  private showWaitingPanel(view: PlayerView, p: WaitingPreview, backColor: string) {
+    const panel = this.riichiPanel;
+    // the table redraws on every move; leave the strip alone unless what it says has changed (so taps land)
+    const key = JSON.stringify([p, this.waitingOpen, this.tenpaiHidden, backColor, this.termLevel]);
+    if (key === this.waitingKey && panel.classList.contains('show')) return;
+    this.waitingKey = key;
+    if (this.tenpaiHidden) {
+      panel.className = 'riichi-panel show tucked';
+      panel.innerHTML = '<button class="rp-open">テンパイ Waiting · show winning tiles</button>';
+      panel.querySelector('button')!.addEventListener('click', () => { this.tenpaiHidden = false; this.showWaitingPanel(view, p, backColor); });
+      return;
+    }
+    const img = (kind: number) => `<img alt="${termForTile(kind).english}" src="${svgDataUri(tileFaceSvg(kind, false, backColor))}">`;
+    const n = (x: number) => x.toLocaleString('en-US');
+    const range = (xs: (number | null)[]) => {
+      const v = xs.filter((x): x is number => x !== null);
+      if (!v.length) return null;
+      const lo = Math.min(...v), hi = Math.max(...v);
+      return lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
+    };
+    const ron = p.furiten ? `<span class="rp-bad">${this.term('furiten', 'furiten')}: no ron</span>` : (range(p.waits.map(w => w.ron)) ? `${this.term('ron', 'Ron')} ${range(p.waits.map(w => w.ron))}` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')} for ron</span>`);
+    const tsumo = range(p.waits.map(w => w.tsumo)) ? `${this.term('tsumo', 'Tsumo')} ${range(p.waits.map(w => w.tsumo))}` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')}</span>`;
+    const rows = p.waits.map(w => `<div class="wp-row${w.remaining === 0 ? ' dead' : ''}"><figure${this.termLevel !== 'off' ? ` data-tile-card="${w.kind}"` : ''}>${img(w.kind)}<figcaption>${w.remaining} left</figcaption></figure>
+      <span>${p.furiten ? `<span class="rp-bad">no ron</span>` : w.ron !== null ? `Ron ${n(w.ron)}` : '<span class="rp-bad">no yaku for ron</span>'}</span>
+      <span>${w.tsumo !== null ? `Tsumo ${n(w.tsumo)} <span class="rp-left">(${w.tsumoSplit})</span>` : '<span class="rp-bad">no yaku</span>'}</span></div>`).join('');
+    const notes = [p.riichi ? 'Before ura dora and ippatsu, which can add more.' : 'What the hand is worth now, before bonus sticks.'];
+    if (p.furiten) notes.push('Furiten: a winning tile is in your own discards, so you can only win by tsumo.');
+    panel.className = `riichi-panel show waiting${this.waitingOpen ? ' open' : ''}`;
+    panel.innerHTML = `<div class="wp-line"><div class="wp-more" role="button" tabindex="0" aria-expanded="${this.waitingOpen}">${this.term('tenpai', 'テンパイ')}<span class="sr-only"> Waiting on</span> <span class="wp-tiles">${p.waits.map(w => img(w.kind)).join('')}</span> · ${ron} · ${tsumo}</div><button class="rp-hide" aria-label="Hide the tenpai helper">Hide</button></div>
+      ${this.waitingOpen ? `<div class="wp-rows">${rows}</div><p class="rp-note">${notes.join(' ')}</p>` : ''}`;
+    // a div acting as the button, because the term words inside it are buttons of their own
+    const more = panel.querySelector<HTMLElement>('.wp-more')!;
+    const toggle = (e: Event) => { if ((e.target as HTMLElement).closest('.hud-term')) return; this.waitingOpen = !this.waitingOpen; this.showWaitingPanel(view, p, backColor); };
+    more.addEventListener('click', toggle);
+    more.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+    panel.querySelector('.rp-hide')!.addEventListener('click', () => { this.tenpaiHidden = true; this.showWaitingPanel(view, p, backColor); });
   }
 
   /**
@@ -169,6 +220,7 @@ export class Hud {
    */
   private showDiscardPanel(view: PlayerView | null, mode: 'riichi' | 'tenpai', ids: number[], backColor: string) {
     const panel = this.riichiPanel;
+    this.waitingKey = '';
     if (!view) { panel.replaceChildren(); panel.className = 'riichi-panel'; return; }
     if (mode === 'tenpai' && this.tenpaiHidden) {
       panel.className = 'riichi-panel show tucked';

@@ -126,6 +126,19 @@ canvas { display: block; }
 .riichi-panel h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rp-hide, .rp-open { font: inherit; font-size: 13px; font-weight: 600; color: #1F5C46; background: #fff; border: 1px solid #1F5C46; border-radius: 999px; padding: 3px 12px; cursor: pointer; }
 .riichi-panel.tucked { width: auto; padding: 6px; background: rgba(247, 242, 230, 0.9); }
+/* while you wait: one line at the top, opening to each tile's detail */
+.riichi-panel.waiting { width: auto; max-width: min(92vw, 620px); padding: 4px 8px; left: 48px; transform: none; }   /* top left, clear of the 役 button and the top player's name */
+.wp-line { display: flex; align-items: center; gap: 8px; }
+.wp-more { display: flex; align-items: center; gap: 5px; font: inherit; font-size: 13px; color: #1E2A44; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; text-align: left; }
+.wp-more > *, .wp-more .hud-term { white-space: nowrap; flex: none; }
+.wp-tiles { display: inline-flex; gap: 2px; }
+.wp-tiles img { width: 20px; height: 27px; }
+.wp-rows { margin-top: 4px; }
+.wp-row { display: grid; grid-template-columns: 44px auto 1fr; gap: 10px; align-items: center; border-top: 1px dashed #D1CABA; padding: 3px 0; font-size: 14px; }
+.wp-row.dead { opacity: .55; }
+.wp-row figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.wp-row img { width: 24px; height: 32px; }
+.wp-row figcaption { font-size: 11px; }
 
 /* Options: name and rules */
 .options input[type="text"] { font: inherit; font-size: 16px; padding: 5px 8px; border: 1px solid #C9C1AE; border-radius: 6px; width: 12em; margin-left: 6px; }
