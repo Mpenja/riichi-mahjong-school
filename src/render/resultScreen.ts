@@ -7,6 +7,7 @@ import type { TermId } from '../explain/terms';
 import { svgDataUri, tileBackSvg, tileFaceSvg } from './tileArt';
 import { doraFromIndicator, termForTile, type Tile } from '../engine/tiles';
 import { handSortKey } from './hitTargets';
+import type { Meld } from '../engine/agari';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const LIMIT_TERM: Record<string, TermId> = { mangan: 'mangan', haneman: 'haneman', baiman: 'baiman', sanbaiman: 'sanbaiman', yonbaiman: 'yonbaiman', yakuman: 'yakuman' };
@@ -26,6 +27,18 @@ function indicatorRow(termId: TermId, shown: Tile[] | null, back: string, backCo
     `<div class="mini-hand">${[...faces, ...downs].join('')}</div>${gives ? `<div class="dora-gives">${gives}</div>` : ''}</div>`;
 }
 
+/** The winning hand: concealed tiles in order, then each called set (pon, chi, kan) after a gap; a closed kan shows its outer tiles face down. */
+export function winningHandHtml(hand: { kind: number; red: boolean }[], melds: Meld[], back = ''): string {
+  const face = (k: number, red = false) => `<img alt="" src="${svgDataUri(tileFaceSvg(k, red))}">`;
+  const concealed = hand.slice().sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind)).map(t => face(t.kind, t.red)).join('');
+  const sets = melds.map(m => {
+    const closedKan = m.type === 'kan' && !m.open;
+    const imgs = m.kinds.map((k, i) => closedKan && back && (i === 0 || i === m.kinds.length - 1) ? `<img alt="" src="${back}">` : face(k)).join('');
+    return `<span class="called-set" aria-label="${closedKan ? 'closed kan' : `called ${m.type}`}">${imgs}</span>`;
+  }).join('');
+  return `<div class="mini-hand">${concealed}${sets}</div>`;
+}
+
 const tiles = (kinds: { kind: number; red: boolean }[]) => `<div class="mini-hand">${kinds.slice().sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind)).map(t => `<img alt="" src="${svgDataUri(tileFaceSvg(t.kind, t.red))}">`).join('')}</div>`;
 
 /** Shows how a hand ended. Every yaku line can be tapped for its explanation. Resolves on "Next hand". */
@@ -38,7 +51,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
     for (const w of result.wins) {
       const s = w.score;
       const how = w.from === null ? `${line('tsumo', '')}` : `<div class="how">Ron on ${w.from === 0 ? 'your' : `${esc(names[w.from])}'s`} discard</div>`;
-      html += `<h2>${names[w.seat] === 'You' ? 'You win!' : `${esc(names[w.seat])} wins!`}</h2>${how}${tiles(w.hand)}<div class="lines">`;
+      html += `<h2>${names[w.seat] === 'You' ? 'You win!' : `${esc(names[w.seat])} wins!`}</h2>${how}${winningHandHtml(w.hand, w.ctx?.melds ?? [], svgDataUri(tileBackSvg(backColor)))}<div class="lines">`;
       html += s.yaku.map(y => line(y.id, y.yakuman ? (y.yakuman > 1 ? 'Double yakuman' : 'Yakuman') : `${y.han} han`)).join('');
       if (s.dora) html += line('dora', `${s.dora} han`);
       if (s.ura) html += line('ura_dora', `${s.ura} han`);

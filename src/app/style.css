@@ -51,6 +51,7 @@ canvas { display: block; }
 .total .yaku-line { width: auto; border: 0; }
 .mini-hand { display: flex; gap: 2px; margin: 6px 0; flex-wrap: wrap; }
 .mini-hand img { width: 24px; height: 32px; }
+.mini-hand .called-set { display: flex; gap: 1px; margin-left: 10px; }
 .scores { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; }
 .scores td { padding: 3px 4px; border-top: 1px solid #E6DFCC; }
 .scores td:nth-child(2), .scores td:nth-child(3) { text-align: right; }
