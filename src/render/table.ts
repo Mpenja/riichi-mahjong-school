@@ -55,14 +55,14 @@ export class TableRenderer {
 
   /** One wall stack seen from slightly in front, kept inside its slot: the top tile's back, then (where nothing sits in front)
    *  the side facing you, one band per tile in the stack, and a soft shadow on the felt. */
-  private wallStack(r: Rect, tiles: number, backC: number, vertical: boolean, showFront: boolean) {
+  private wallStack(r: Rect, tiles: number, backC: number, vertical: boolean, bands: number) {
     const band = (vertical ? r.w : r.h) * 0.16;
-    const front = showFront ? band * tiles : 0;
+    const front = band * bands;
     const g = new Graphics();
     g.roundRect(r.x + 1.5, r.y + 2, r.w - 1, r.h - 1, 2).fill({ color: 0x000000, alpha: 0.28 });
     g.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1 - front, 2).fill(stackTopColor(tiles, backC));
     g.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1 - front, 2).stroke({ color: 0x000000, alpha: 0.2, width: 0.8 });
-    for (let k = 0; k < (showFront ? tiles : 0); k++) {
+    for (let k = 0; k < bands; k++) {
       const y = r.y + r.h - 0.5 - front + k * band;
       g.rect(r.x + 0.5, y, r.w - 1, band * 0.5).fill(shadeColor(backC, -0.18));    // the back's edge
       g.rect(r.x + 0.5, y + band * 0.5, r.w - 1, band * 0.5).fill(0xcfc6ae);        // the face's edge
@@ -87,8 +87,8 @@ export class TableRenderer {
       for (const st of stacks) {
         if (st.tiles === 0) continue;
         const vertical = st.seat === 1 || st.seat === 3;
-        const below = vertical && stacks.some(o => o.seat === st.seat && o.tiles > 0 && Math.abs(o.rect.y - (st.rect.y + st.rect.h)) < 1.5);
-        this.wallStack(st.rect, st.tiles, colorOf(backColor), vertical, !below);
+        const below = vertical ? stacks.find(o => o.seat === st.seat && o.tiles > 0 && Math.abs(o.rect.y - (st.rect.y + st.rect.h)) < 1.5) : undefined;
+        this.wallStack(st.rect, st.tiles, colorOf(backColor), vertical, frontBands(st.tiles, below ? below.tiles : null));
         if (st.doraIndex !== null && this.doraShown) {
           const ind = view.doraIndicators[st.doraIndex];
           const horizontal = st.seat === 0 || st.seat === 2;
@@ -220,6 +220,9 @@ const SAFETY_GLYPH: Record<SafetyMark, string> = { genbutsu: '🛡', suji: '◐'
 
 function colorOf(hex: string): number { return parseInt(hex.replace('#', ''), 16); }
 /** The top of a wall stack is always a tile back; once the top tile is taken, the lower one's back is a shade darker. */
+/** How many tile edges of a wall stack show at its front: those standing above the stack in front of it (all, with none there). */
+export function frontBands(tiles: number, inFront: number | null): number { return Math.max(0, tiles - (inFront ?? 0)); }
+
 export function stackTopColor(tiles: number, backC: number): number { return tiles >= 2 ? backC : shadeColor(backC, -0.1); }
 function shadeColor(c: number, f: number): number {
   const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v + (f < 0 ? v * f : (255 - v) * f))));
