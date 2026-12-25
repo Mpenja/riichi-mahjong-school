@@ -19,7 +19,9 @@ export function playLoggedHand(start: RoundState, ids: string[], rng: Rng, names
   const log = emptyLog(start, names);
   let r = start, guard = 0;
   while (!r.result) {
-    const seat: Seat = r.awaiting.kind === 'turn' ? r.awaiting.seat : (r.awaiting as { seats: Seat[] }).seats[0];
+    // the same order as the game: on a claim, the computer players answer first and you last
+    const claim = r.awaiting.kind === 'claims' ? r.awaiting.seats : [];
+    const seat: Seat = r.awaiting.kind === 'turn' ? r.awaiting.seat : (claim.find(x => x !== 0) ?? claim[0]);
     const d = decide(viewFor(r, seat), legalActions(r, seat), personalityById(ids[seat]), rng);
     const after = applyAction(r, seat, d.action).state;
     logMove(log, { seat, action: d.action, reason: d.reason, before: r, after });
