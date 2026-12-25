@@ -1,5 +1,8 @@
 import { AmbientLight, BoxGeometry, Color, DirectionalLight, InstancedMesh, MeshStandardMaterial, Object3D, OrthographicCamera, Scene, WebGLRenderer } from 'three';
 import type { TableLayout } from './layout';
+import type { PlayerView } from '../engine/view';
+import { shufflePose, SHUFFLE_TILES } from './shuffle';
+import { wallStacks } from './wallModel';
 
 /**
  * The 3D moment: four walls of 17 stacks rise out of the table.
@@ -71,4 +74,69 @@ export async function wallsRise3d(L: TableLayout, backColor: string, durationMs:
   await new Promise(r => setTimeout(r, 250));
   cv.remove();
   geo.dispose(); mat.dispose(); renderer.dispose();
+}
+
+/**
+ * The opening shuffle: 136 tiles swirl face down in the middle of the table like an automatic table,
+ * then slide into the 68 two-high wall stacks, exactly where the 2D walls are drawn (wallModel.ts).
+ */
+export async function shuffleIntoWalls3d(L: TableLayout, wall: Pick<PlayerView, 'breakSide' | 'breakStack'>, backColor: string, durationMs: number): Promise<void> {
+  if (durationMs <= 0) return;
+  let renderer: WebGLRenderer;
+  try { renderer = new WebGLRenderer({ antialias: true, alpha: true }); } catch { await new Promise(r => setTimeout(r, durationMs)); return; }
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setSize(L.width, L.height);
+  const cv = renderer.domElement;
+  cv.className = 'shuffle-3d';
+  Object.assign(cv.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '5' });
+  document.body.append(cv);
+
+  const scene = new Scene();
+  const cx = L.center.x + L.center.w / 2, cy = L.center.y + L.center.h / 2;
+  const cam = new OrthographicCamera(-L.width / 2, L.width / 2, L.height / 2, -L.height / 2, -2000, 2000);
+  cam.position.set(cx, -cy, 0);
+  cam.rotation.x = 0.28;
+  scene.add(new AmbientLight(0xffffff, 1.5));
+  const sun = new DirectionalLight(0xffffff, 1.4); sun.position.set(-200, 300, 600); scene.add(sun);
+
+  const geo = new BoxGeometry(1, 1, 1);
+  const ivory = new MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.55 });
+  const back = new MeshStandardMaterial({ color: new Color(backColor), roughness: 0.5 });
+  // face down: the back on top (+z, toward the camera), ivory sides
+  const mesh = new InstancedMesh(geo, [ivory, ivory, ivory, ivory, back, ivory], SHUFFLE_TILES);
+  scene.add(mesh);
+  const dummy = new Object3D();
+
+  // the 68 stacks before anything is drawn, two tiles each
+  const stacks = wallStacks({ ...wall, liveCount: 122, doraIndicators: [] as never[] }, L, false);
+  const spots = stacks.flatMap(st => {
+    const horiz = st.seat === 0 || st.seat === 2;
+    const along = horiz ? st.rect.w : st.rect.h, across = horiz ? st.rect.h : st.rect.w;
+    const h = along * 0.75;
+    return [0, 1].map(layer => ({ spot: { x: st.rect.x + st.rect.w / 2, y: st.rect.y + st.rect.h / 2, z: h / 2 + layer * h, yaw: horiz ? 0 : Math.PI / 2 }, along: along * 0.94, across: across * 0.96, h, floor: h / 2 }));
+  });
+  const radius = Math.max(20, (L.walls[0].y - cy) * 0.82);
+
+  const start = performance.now();
+  await new Promise<void>(resolve => {
+    const frame = () => {
+      const t = Math.min(1, (performance.now() - start) / durationMs);
+      spots.forEach((s, i) => {
+        const p = shufflePose(i, t, s.spot, { x: cx, y: cy }, radius, s.floor);
+        dummy.position.set(p.x, -p.y, p.z);
+        dummy.rotation.set(0, 0, -p.yaw);
+        dummy.scale.set(s.along, s.across, s.h * 0.98);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      renderer.render(scene, cam);
+      if (t < 1) requestAnimationFrame(frame); else resolve();
+    };
+    requestAnimationFrame(frame);
+  });
+  // the 2D walls appear underneath while this fades away
+  cv.style.transition = 'opacity .3s';
+  cv.style.opacity = '0';
+  setTimeout(() => { cv.remove(); geo.dispose(); ivory.dispose(); back.dispose(); mesh.dispose(); renderer.dispose(); }, 320);
 }

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { graduate, startGame } from './helpers';
 
 async function withSavedGame(page: Page) {
   await page.goto('/?seed=1&fast=1');
@@ -65,4 +66,14 @@ test('no tumbling tiles in test mode', async ({ page }) => {
   await page.goto('/?fast=1');
   await expect(page.locator('[data-choice="new"]')).toBeVisible();
   await expect(page.locator('canvas.menu-tiles')).toHaveCount(0);
+});
+
+test('a new game opens with the shuffle that builds the walls, then the deal', async ({ page }) => {
+  test.setTimeout(60000);
+  await graduate(page);
+  await page.goto('/');
+  await startGame(page);
+  await expect(page.locator('canvas.shuffle-3d')).toHaveCount(1, { timeout: 5000 });
+  await expect(page.locator('canvas.shuffle-3d')).toHaveCount(0, { timeout: 10000 });
+  await expect(page.locator('#a11y-hand')).toHaveAttribute('data-count', /^(13|14)$/, { timeout: 15000 });
 });

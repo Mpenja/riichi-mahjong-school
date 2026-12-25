@@ -22,7 +22,7 @@ import { SoundManager, sfxForEvent } from '../audio/sound';
 import { contextFromView, showExplainer, type CardSubject } from '../explain/card';
 import type { TermId } from '../explain/terms';
 import { clearGame, kvGet, kvSet, loadGame, saveGame, storageAvailable } from '../persist/save';
-import { wallsRise3d } from '../render/deal3d';
+import { shuffleIntoWalls3d, wallsRise3d } from '../render/deal3d';
 import { playDeal } from '../render/dealSequence';
 import { Hud } from '../render/hud';
 import { InputGate } from '../render/input';
@@ -139,8 +139,9 @@ async function boot() {
         setDeadSlid: (slid, dora) => { renderer.deadSlid = slid; renderer.doraShown = dora; ctl.redraw(); },
         setHandsShown: n => { renderer.handsShown = n; ctl.redraw(); },
         rise3d: ms => wallsRise3d(ctl.layout, r.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, ms),
+        shuffle3d: ms => shuffleIntoWalls3d(ctl.layout, r.wall, r.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, ms),
         sfx: id => sound.play(id),
-      }, r.wall, reduced);
+      }, r.wall, reduced, { shuffle: g.handIndex === 0 && !inLesson });   // a new game opens with the shuffle that builds the walls
       renderer.diceShown = null;
     },
     async onEvents(events, state) {

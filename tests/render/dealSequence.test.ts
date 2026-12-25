@@ -22,3 +22,13 @@ test('the dead wall breaks and the dora flips on the broken wall', () => {
   const w2 = buildWall(WRC, createRng(4), 0, [1, 1]);
   expect(deadWallSeat(w2.breakSide, w2.breakStack, 2)).not.toBe(w2.breakSide);
 });
+
+test('the first hand of a game opens with a shuffle that builds the walls, instead of the walls rising', () => {
+  const wall = { breakSide: 0 as const, breakStack: 5 };
+  const steps = dealTimeline(wall, false, { shuffle: true }).map(s => s.step);
+  expect(steps).toEqual(['shuffle', 'dice', 'breakWall', 'flipDora', 'dealHands']);
+  expect(dealTimeline(wall, false).map(s => s.step)).toContain('wallsRise');
+  const sh = dealTimeline(wall, false, { shuffle: true })[0];
+  expect(sh.duration).toBeGreaterThanOrEqual(3500);
+  expect(sh.duration).toBeLessThanOrEqual(5000);
+});

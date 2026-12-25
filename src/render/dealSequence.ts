@@ -1,7 +1,7 @@
 import type { Seat } from '../engine/tiles';
 import type { Wall } from '../engine/wall';
 
-export type DealStep = 'dice' | 'wallsRise' | 'breakWall' | 'flipDora' | 'dealHands';
+export type DealStep = 'shuffle' | 'dice' | 'wallsRise' | 'breakWall' | 'flipDora' | 'dealHands';
 export interface TimedStep { step: DealStep; at: number; duration: number; seat?: Seat }
 
 const RING_ORDER: Seat[] = [0, 3, 2, 1];
@@ -13,10 +13,11 @@ export function deadWallSeat(breakSide: Seat, breakStack: number, deadIdx: numbe
 }
 
 /** The auto-table deal, step by step (spec 6.3). */
-export function dealTimeline(wall: Pick<Wall, 'breakSide' | 'breakStack'>, reducedMotion: boolean): TimedStep[] {
+/** `shuffle`: the first hand of a game — the tiles swirl and build the walls (instead of the walls rising), then the dice. */
+export function dealTimeline(wall: Pick<Wall, 'breakSide' | 'breakStack'>, reducedMotion: boolean, opts: { shuffle?: boolean } = {}): TimedStep[] {
   const steps: [DealStep, number, Seat?][] = [
-    ['dice', 1100],
-    ['wallsRise', 1300],
+    ...(opts.shuffle ? [['shuffle', 4300]] as [DealStep, number][] : [['dice', 1100], ['wallsRise', 1300]] as [DealStep, number][]),
+    ...(opts.shuffle ? [['dice', 1100]] as [DealStep, number][] : []),
     ['breakWall', 500, wall.breakSide],
     ['flipDora', 450, deadWallSeat(wall.breakSide, wall.breakStack, 2)],
     ['dealHands', 1400],
@@ -35,14 +36,15 @@ export interface DealStage {
   setDeadSlid(slid: boolean, doraShown: boolean): void;
   setHandsShown(n: number): void;     // tiles per seat shown so far (0..13+)
   rise3d(durationMs: number): Promise<void>;
+  shuffle3d?(durationMs: number): Promise<void>;
   sfx?(id: 'dice' | 'wallRise' | 'deadWallSlide' | 'shuffle'): void;
 }
 
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** Plays the auto-table deal on a stage (the renderer) following dealTimeline. */
-export async function playDeal(stage: DealStage, wall: Pick<Wall, 'breakSide' | 'breakStack' | 'dice'>, reducedMotion: boolean): Promise<void> {
-  const tl = dealTimeline(wall, reducedMotion);
+export async function playDeal(stage: DealStage, wall: Pick<Wall, 'breakSide' | 'breakStack' | 'dice'>, reducedMotion: boolean, opts: { shuffle?: boolean } = {}): Promise<void> {
+  const tl = dealTimeline(wall, reducedMotion, { shuffle: !!opts.shuffle && !!stage.shuffle3d });
   if (reducedMotion) {
     stage.setDice(wall.dice); stage.setWalls(true); stage.setDeadSlid(true, true); stage.setHandsShown(14);
     return;
@@ -61,6 +63,10 @@ export async function playDeal(stage: DealStage, wall: Pick<Wall, 'breakSide' | 
         await wait((s.duration * 2) / (rolls + 2));
         break;
       }
+      case 'shuffle':
+        await stage.shuffle3d!(s.duration);
+        stage.setWalls(true);
+        break;
       case 'wallsRise':
         stage.sfx?.('wallRise');
         await stage.rise3d(s.duration);
