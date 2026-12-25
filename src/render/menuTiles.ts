@@ -82,7 +82,8 @@ export function startMenuTiles(host: HTMLElement, backColor: string, still: bool
     renderer.render(scene, cam);
     raf = requestAnimationFrame(frame);
   };
-  addEventListener('resize', size);
+  const onResize = () => { size(); if (still && meshes.length) { place(8); renderer.render(scene, cam); } };
+  addEventListener('resize', onResize);
   size();
 
   void Promise.all(KINDS.map(k => loadTexture(svgDataUri(tileFaceSvg(k, k === 13))))).then(texs => {
@@ -100,9 +101,9 @@ export function startMenuTiles(host: HTMLElement, backColor: string, still: bool
   return () => {
     stopped = true;
     cancelAnimationFrame(raf);
-    removeEventListener('resize', size);
+    removeEventListener('resize', onResize);
     cv.remove();
     faces.forEach(f => { f.map?.dispose(); f.dispose(); });
-    geo.dispose(); ivory.dispose(); back.dispose(); renderer.dispose();
+    geo.dispose(); ivory.dispose(); back.dispose(); renderer.forceContextLoss(); renderer.dispose();
   };
 }

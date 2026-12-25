@@ -21,7 +21,7 @@ export class TableRenderer {
   private tapCb: ((t: HitTarget) => void) | null = null;
   private highlight = new Set<number>();
   private dim = new Set<number>();
-  diceShown: [number, number] | null = null;
+  diceShown: [number, number] | null | 'hidden' = null;
   wallsVisible = true;
   handsVisible = true;
   deadSlid = true;
@@ -75,7 +75,7 @@ export class TableRenderer {
     const back = this.tex.back(backColor);
     const bg = new Graphics().rect(0, 0, L.width, L.height).fill(FELT);
     const half = (L.walls[0].x + L.walls[0].w) - L.walls[0].x;
-    bg.roundRect(L.walls[2].x - 6, L.walls[2].y - 6, half + 12, (L.walls[0].y + L.walls[0].h) - L.walls[2].y + 12, 10).fill(FELT_INNER);
+    bg.roundRect(L.walls[2].x - 3, L.walls[2].y - 3, half + 6, (L.walls[0].y + L.walls[0].h) - L.walls[2].y + 6, 8).fill(FELT_INNER);
     this.root.addChild(bg);
 
     // walls
@@ -103,7 +103,7 @@ export class TableRenderer {
     }
 
     // center screen
-    this.root.addChild(drawCenterScreen(view, L.center, this.diceShown ?? view.dice));
+    this.root.addChild(drawCenterScreen(view, L.center, this.diceShown === 'hidden' ? null : this.diceShown ?? view.dice));
 
     // ponds
     view.players.forEach((p, seat) => {

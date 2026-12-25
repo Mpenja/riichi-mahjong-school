@@ -32,3 +32,19 @@ test('the first hand of a game opens with a shuffle that builds the walls, inste
   expect(sh.duration).toBeGreaterThanOrEqual(3500);
   expect(sh.duration).toBeLessThanOrEqual(5000);
 });
+
+test('during the opening shuffle the dice are hidden, and the walls land with their sound (final review)', async () => {
+  const { playDeal } = await import('../../src/render/dealSequence');
+  const log: string[] = [];
+  const stage = {
+    setDice: (d: unknown) => log.push(`dice:${JSON.stringify(d)}`), setWalls: (v: boolean) => log.push(`walls:${v}`),
+    setDeadSlid: () => {}, setHandsShown: () => {}, rise3d: async () => {},
+    shuffle3d: async () => { log.push('shuffle'); }, sfx: (id: string) => log.push(`sfx:${id}`),
+  };
+  vi.useFakeTimers();
+  const p = playDeal(stage, { breakSide: 0, breakStack: 5, dice: [3, 4] }, false, { shuffle: true });
+  await vi.runAllTimersAsync(); await p; vi.useRealTimers();
+  expect(log.slice(0, log.indexOf('shuffle'))).toContain('dice:"hidden"');
+  expect(log.indexOf('sfx:wallRise')).toBeGreaterThan(log.indexOf('shuffle'));
+  expect(log.indexOf('sfx:wallRise')).toBeLessThan(log.indexOf('sfx:dice'));
+});

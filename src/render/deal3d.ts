@@ -73,7 +73,7 @@ export async function wallsRise3d(L: TableLayout, backColor: string, durationMs:
   cv.style.opacity = '0';
   await new Promise(r => setTimeout(r, 250));
   cv.remove();
-  geo.dispose(); mat.dispose(); renderer.dispose();
+  geo.dispose(); mat.dispose(); renderer.forceContextLoss(); renderer.dispose();
 }
 
 /**
@@ -138,5 +138,5 @@ export async function shuffleIntoWalls3d(L: TableLayout, wall: Pick<PlayerView, 
   // the 2D walls appear underneath while this fades away
   cv.style.transition = 'opacity .3s';
   cv.style.opacity = '0';
-  setTimeout(() => { cv.remove(); geo.dispose(); ivory.dispose(); back.dispose(); mesh.dispose(); renderer.dispose(); }, 320);
+  setTimeout(() => { cv.remove(); geo.dispose(); ivory.dispose(); back.dispose(); mesh.dispose(); renderer.forceContextLoss(); renderer.dispose(); }, 320);
 }

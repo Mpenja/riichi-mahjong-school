@@ -55,3 +55,12 @@ describe('wall tiles lie like the discards in front of them (owner: walls ran th
     }
   });
 });
+
+test('the walls keep a gap from your hand and from the top player\'s tiles (final review)', () => {
+  for (const [w, h] of [[844, 390], [896, 414], [667, 375], [568, 320], [932, 430]]) {
+    const L = computeTableLayout(w, h);
+    const bottom = L.walls[0], top = L.walls[2];
+    expect(L.hand.y - (bottom.y + bottom.h), `${w}x${h} bottom`).toBeGreaterThanOrEqual(4);
+    expect(top.y - (L.opponents[1].y + L.opponents[1].h), `${w}x${h} top`).toBeGreaterThanOrEqual(4);
+  }
+});

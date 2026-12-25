@@ -44,7 +44,7 @@ function tableLayout(W: number, H: number): TableLayout {
   const th = Math.round(0.13 * H), tw = Math.round(th * 0.75);
   const oppT = Math.round(0.075 * H), oppS = Math.round(oppT * 0.75);
   const dt = Math.round(0.062 * H), ds = Math.round(dt * 0.75);
-  const cs = Math.round(0.25 * H);
+  const cs = Math.round(0.24 * H);   // a touch smaller than before, so the turned walls fit with a gap
   const pondW = 6 * ds, pondH = 3 * dt;
   // wall tiles lie like the discards: short side along the wall, long side across it (17 stacks in 18 slots)
   const base = cs / 2 + 2 * g + pondH;
@@ -53,7 +53,9 @@ function tableLayout(W: number, H: number): TableLayout {
   const regionTop = m + oppT + m;
   const regionBottom = H - m - th - m;
   const cx = W / 2, cy = (regionTop + regionBottom) / 2;
-  const t = Math.min(tWanted, Math.floor(H - m - th - cy - base));   // never reaching into your hand or the top player's tiles
+  // never reaching into your hand or the top player's tiles: keep a small gap on both sides
+  const gap = g;
+  const t = Math.min(tWanted, Math.floor(H - m - th - gap - cy - base), Math.floor(cy - (m + oppT + gap) - base));
   const half = cs / 2 + 2 * g + pondH + t;
 
   const center: Rect = { x: cx - cs / 2, y: cy - cs / 2, w: cs, h: cs };

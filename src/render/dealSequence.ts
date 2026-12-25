@@ -31,7 +31,7 @@ export function dealTimeline(wall: Pick<Wall, 'breakSide' | 'breakStack'>, reduc
 }
 
 export interface DealStage {
-  setDice(d: [number, number] | null): void;
+  setDice(d: [number, number] | null | 'hidden'): void;   // 'hidden': no dice on the screen yet (the opening shuffle)
   setWalls(visible: boolean): void;
   setDeadSlid(slid: boolean, doraShown: boolean): void;
   setHandsShown(n: number): void;     // tiles per seat shown so far (0..13+)
@@ -64,7 +64,9 @@ export async function playDeal(stage: DealStage, wall: Pick<Wall, 'breakSide' | 
         break;
       }
       case 'shuffle':
+        stage.setDice('hidden');
         await stage.shuffle3d!(s.duration);
+        stage.sfx?.('wallRise');
         stage.setWalls(true);
         break;
       case 'wallsRise':
