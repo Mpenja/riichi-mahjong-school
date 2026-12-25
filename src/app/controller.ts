@@ -1,4 +1,5 @@
 import { decide } from '../ai/basicBot';
+import { emptyLog, logMove, type HandLog } from '../review/log';
 import { personalityById } from '../ai/personality';
 import { advanceAfterRound, agariYameOffered, type GameState } from '../engine/game';
 import type { GameEvent } from '../engine/events';
@@ -57,6 +58,9 @@ export class GameController {
   stop() { this.stopped = true; this.runId++; this.gate.cancel(); }
   /** Abandons the game being played (a lesson's practice was left); the next run starts clean. */
   /** Whether a run is going on right now (main's deal animation uses this to stop early). */
+  /** The hand being played (or just played), every move with the bots' reasons: the hand review reads it. */
+  lastHand: HandLog | null = null;
+
   isRunning(id: number) { return id === this.runId; }
   get currentRun() { return this.runId; }
   abandon() { this.runId++; this.gate.cancel(); }
@@ -97,6 +101,7 @@ export class GameController {
     else return r;
     const legal = legalActions(r, seat);
     let action: Action;
+    let reason: string | null = null;
     if (seat === 0) {
       this.game = { ...this.game!, round: r };
       await this.hooks.onHumanDecision?.(this.game);
@@ -118,9 +123,10 @@ export class GameController {
       if (!live()) return r;
       const slot = this.game!.players[seat];
       const persona = personalityById(slot.kind === 'bot' ? slot.botId : 'enzo');
-      action = decide(viewFor(r, seat), legal, persona, this.rng).action;
+      ({ action, reason } = decide(viewFor(r, seat), legal, persona, this.rng));
     }
     const { state, events } = applyAction(r, seat, action);
+    if (this.lastHand) logMove(this.lastHand, { seat, action, reason, before: r, after: state });
     this.game = { ...this.game!, round: state };
     const visible = events.some(e => e.type !== 'draw' || e.seat === 0);
     if (seat !== 0 && r.awaiting.kind === 'claims' && !events.length) return state; // a silent pass
@@ -140,6 +146,7 @@ export class GameController {
       await this.hooks.onRoundStart?.(this.game);
       if (!live() || !this.game) break;
       let r = this.game.round;
+      this.lastHand = emptyLog(r, []);
       this.redraw();
       while (!r.result && live()) r = await this.step(r, live);
       if (!live()) break;
