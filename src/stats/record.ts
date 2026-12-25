@@ -18,6 +18,8 @@ export interface StatsHand {
   paid?: number; paidToDealer?: boolean; paidIntoRiichi?: boolean; paidIntoIppatsu?: boolean;
   riichi: boolean; riichiFirst?: boolean; called: boolean;
   readyTurn?: number; riichiTurn?: number; winTurn?: number;
+  /** The hand was called off (an abortive draw): nobody really played it. */
+  abortive?: boolean;
   scoreChange: number;
 }
 export interface StatsGame { id: string; at: number; place: 1 | 2 | 3 | 4; score: number; ruleset: string; placement: boolean }
@@ -53,7 +55,8 @@ export function statsHandFor(g: GameState, gameId: string, track: { readyTurn?: 
       Object.assign(h, {
         result: 'won', byTsumo: mine.from === null, han: s.han, limit: s.limit, yaku: s.yaku.map(y => y.id),
         dora: s.dora, red: s.red, ippatsu: s.yaku.some(y => y.id === 'ippatsu'), hardWait: s.fuParts.some(p => p.id === 'wait'),
-        points: res.payments.filter(p => p.to === 0 && p.from !== -1).reduce((a, p) => a + p.amount, 0),
+        // the hand's own value: what the others paid, less the honba (repeat-counter) bonus on top
+        points: res.payments.filter(p => p.to === 0 && p.from !== -1).reduce((a, p) => a + p.amount, 0) - r.honba * (g.rules.honbaRon ?? 300),
         winTurn: me.discards.length,
       });
       if (h.riichi) h.ura = s.ura;
@@ -68,6 +71,7 @@ export function statsHandFor(g: GameState, gameId: string, track: { readyTurn?: 
       } else if (res.wins.some(w => w.from === null)) h.result = 'tsumo_against';
     }
   } else if (res?.type === 'exhaustive') h.result = res.tenpai.includes(0) ? 'draw_ready' : 'draw_not_ready';
+  else if (res?.type === 'abortive') h.abortive = true;
   return h;
 }
 

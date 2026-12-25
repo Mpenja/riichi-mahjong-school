@@ -61,3 +61,15 @@ test('ready turn counts only when your hand really is ready after your discard',
   expect(readyAfterDiscard(withHand('234m567p678s55s78s', 6))).toBe(6);
   expect(readyAfterDiscard(withHand('234m567p11s5s78s1z9p', 6))).toBeUndefined();
 });
+
+test('a win\'s points are the hand\'s own value, without the honba bonus; an abortive draw is marked', () => {
+  const g = game();
+  const score = { yaku: [{ id: 'tanyao', han: 1, yakuman: 0 }], dora: 0, ura: 0, red: 0, han: 1, fu: 30, fuParts: [], limit: null, yakumanCount: 0 };
+  const round = { ...g.round, honba: 2, scores: [31600, 28400, 30000, 30000],
+    result: { type: 'win', wins: [{ seat: 0, from: 1, score, hand: [], winTile: tile(5) }], payments: [{ from: 1, to: 0, amount: 1000 + 600 }], doraIndicators: [], uraIndicators: [] } };
+  const h = statsHandFor({ ...g, round } as unknown as GameState, '42', {});
+  expect(h.points).toBe(1000);
+  expect(h.scoreChange).toBe(1600);
+  const ab = statsHandFor({ ...g, round: { ...g.round, result: { type: 'abortive', reason: 'suufon', wind: 27 } } } as unknown as GameState, '42', {});
+  expect(ab.abortive).toBe(true);
+});

@@ -19,10 +19,11 @@ export interface Recap {
 
 export const USUAL_MIN_HANDS = 20, GAME_MIN_HANDS = 4;
 
+const played = (hs: StatsHand[]) => hs.filter(h => !h.abortive);   // hands called off weren't really played
 const rates = (hs: StatsHand[]) => ({
   wins: hs.filter(h => h.result === 'won').length / hs.length,
   dealIns: hs.filter(h => h.result === 'dealt_in').length / hs.length,
-  ready: hs.filter(h => h.readyTurn !== undefined).length / hs.length,
+  ready: hs.filter(h => h.readyTurn !== undefined).length / Math.max(1, played(hs).length),
 });
 
 /** Better or worse only when the difference is bigger than a game this short swings by chance
@@ -41,6 +42,7 @@ export function gameRecap(d: StatsData, gameId: string, opts: { lessons: number[
   const top = wins.reduce<StatsHand | null>((b, h) => (!b || (h.points ?? 0) > (b.points ?? 0) ? h : b), null);
   const dealt = hs.filter(h => h.result === 'dealt_in');
   const ready = hs.filter(h => h.readyTurn !== undefined).length;
+  const playedN = played(hs).length;
   const earlier = d.hands.filter(h => h.gameId !== gameId);
   let usual: Recap['usual'] = null;
   const tooShort = hs.length > 0 && hs.length < GAME_MIN_HANDS;
@@ -53,13 +55,13 @@ export function gameRecap(d: StatsData, gameId: string, opts: { lessons: number[
   let tip: string | null = null;
   const intoRiichi = dealt.some(h => h.paidIntoRiichi);
   if (dealt.length >= 3) tip = `${dealt.length} deal-ins cost you ${paid.toLocaleString('en-US')}.${open(14) ? ' Push or fold (lesson 14) is all about when to stop.' : intoRiichi ? ' Against a riichi, folding a cheap hand early saves a lot.' : ' Before a risky discard, check what that player has already thrown.'}`;
-  else if (hs.length >= 6 && ready / hs.length < 0.3) tip = `Ready in only ${ready} of ${hs.length} hands.${open(15) ? ' Better shapes (lesson 15) helps a hand get ready sooner.' : ' Keeping two-sided shapes helps a hand get ready sooner.'}`;
+  else if (playedN >= 6 && ready / playedN < 0.3) tip = `Ready in only ${ready} of ${playedN} hands.${open(15) ? ' Better shapes (lesson 15) helps a hand get ready sooner.' : ' Keeping two-sided shapes helps a hand get ready sooner.'}`;
   return {
     hands: hs.length,
     best: top ? { points: top.points ?? 0, han: top.han ?? 0, ...(top.limit ? { limit: top.limit } : {}), byTsumo: !!top.byTsumo, yaku: top.yaku ?? [], dora: (top.dora ?? 0) + (top.red ?? 0) + (top.ura ?? 0) } : null,
     wins: wins.length,
     dealIns: { count: dealt.length, paid },
-    ready: { hands: ready, of: hs.length },
+    ready: { hands: ready, of: playedN },
     usual,
     tip,
     ...(tooShort ? { tooShort } : {}),

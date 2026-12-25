@@ -76,3 +76,9 @@ test('the riichi tip only when a deal-in was into a riichi (final review)', () =
   expect(gameRecap({ ...emptyStats(), hands: into('a', false) }, 'a', { lessons: [] }).tip).not.toMatch(/riichi/i);
   expect(gameRecap({ ...emptyStats(), hands: into('b', true) }, 'b', { lessons: [] }).tip).toMatch(/riichi/i);
 });
+
+test('hands called off (abortive draws) don\'t count toward "how often you were ready"', () => {
+  const hs = [...game('g9'), hand('g9', 8, { result: 'other', abortive: true }), hand('g9', 9, { result: 'other', abortive: true })];
+  const r = gameRecap({ ...emptyStats(), hands: hs }, 'g9', { lessons: [] });
+  expect(r.ready).toEqual({ hands: 4, of: 8 });
+});
