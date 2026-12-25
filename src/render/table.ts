@@ -58,7 +58,7 @@ export class TableRenderer {
     const front = showFront ? band * tiles : 0;
     const g = new Graphics();
     g.roundRect(r.x + 1.5, r.y + 2, r.w - 1, r.h - 1, 2).fill({ color: 0x000000, alpha: 0.28 });
-    g.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1 - front, 2).fill(tiles === 2 ? backC : 0xd9d2bf);
+    g.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1 - front, 2).fill(stackTopColor(tiles, backC));
     g.roundRect(r.x + 0.5, r.y + 0.5, r.w - 1, r.h - 1 - front, 2).stroke({ color: 0x000000, alpha: 0.2, width: 0.8 });
     for (let k = 0; k < (showFront ? tiles : 0); k++) {
       const y = r.y + r.h - 0.5 - front + k * band;
@@ -217,6 +217,8 @@ export class TableRenderer {
 const SAFETY_GLYPH: Record<SafetyMark, string> = { genbutsu: '🛡', suji: '◐', danger: '⚠' };
 
 function colorOf(hex: string): number { return parseInt(hex.replace('#', ''), 16); }
+/** The top of a wall stack is always a tile back; once the top tile is taken, the lower one's back is a shade darker. */
+export function stackTopColor(tiles: number, backC: number): number { return tiles >= 2 ? backC : shadeColor(backC, -0.1); }
 function shadeColor(c: number, f: number): number {
   const ch = (v: number) => Math.max(0, Math.min(255, Math.round(v + (f < 0 ? v * f : (255 - v) * f))));
   return (ch(c >> 16) << 16) | (ch((c >> 8) & 255) << 8) | ch(c & 255);
