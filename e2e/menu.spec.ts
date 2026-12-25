@@ -51,3 +51,18 @@ test('home group titles are centered over their buttons, and Lookup is one word'
     void h;
   }
 });
+
+test('tiles tumble behind the home menu, stay behind the buttons, and stop when you leave', async ({ page }) => {
+  await page.goto('/');
+  const tiles = page.locator('.overlay.menu canvas.menu-tiles');
+  await expect(tiles).toHaveCount(1);
+  await expect(tiles).toHaveAttribute('aria-hidden', 'true');
+  await page.click('[data-choice="yaku"]');                 // the panel is on top and takes the tap
+  await expect(page.locator('canvas.menu-tiles')).toHaveCount(0);
+});
+
+test('no tumbling tiles in test mode', async ({ page }) => {
+  await page.goto('/?fast=1');
+  await expect(page.locator('[data-choice="new"]')).toBeVisible();
+  await expect(page.locator('canvas.menu-tiles')).toHaveCount(0);
+});

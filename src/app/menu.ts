@@ -1,11 +1,13 @@
 import type { SavedGame } from '../persist/save';
+import { startMenuTiles } from '../render/menuTiles';
 
 export type MenuChoice = 'continue' | 'new' | 'road' | 'lessons' | 'school' | 'yaku' | 'calculator' | 'stats' | 'options';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 /** The home screen: Play, Learn and Lookup side by side, Options as a gear. Fits a landscape phone without scrolling. */
-export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0, road: string | null = null): Promise<MenuChoice> {
+/** `tiles`: tumbling tiles behind the panel (null in test mode); `still` for reduce motion. */
+export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0, road: string | null = null, tiles: { backColor: string; still: boolean } | null = null): Promise<MenuChoice> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay menu';
   const cont = saved ? `Continue ${saved.summary.roundLabel}, ${saved.summary.honba} honba` : '';
@@ -22,8 +24,9 @@ export function showMenu(saved: SavedGame | null, rulesName = '', stars = 0, roa
       <section class="menu-group"><h3>Lookup</h3>${btn('yaku', 'Yaku / Fu')}${btn('calculator', 'Calculator')}${btn('stats', 'Stats')}</section>
     </div></div>`;
   document.body.append(wrap);
+  const stopTiles = tiles ? startMenuTiles(wrap, tiles.backColor, tiles.still) : () => {};
   return new Promise(res => {
-    wrap.querySelectorAll<HTMLButtonElement>('button[data-choice]').forEach(b => b.addEventListener('click', () => { wrap.remove(); res(b.dataset.choice as MenuChoice); }));
+    wrap.querySelectorAll<HTMLButtonElement>('button[data-choice]').forEach(b => b.addEventListener('click', () => { stopTiles(); wrap.remove(); res(b.dataset.choice as MenuChoice); }));
     (wrap.querySelector('.menu-group button') as HTMLButtonElement).focus();
   });
 }

@@ -339,7 +339,8 @@ async function boot() {
     const lessonsDone = await loadLessonProgress();
     earn(creditAwards(lessonsDone, school), { toastPoints: true });
     const roadLine = `${road.graduated ? 'Graduated · ' : ''}${total(road).toLocaleString('en-US')} pts`;
-    const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length, roadLine);
+    const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length, roadLine,
+      fast ? null : { backColor: options.backs.A, still: matchMedia('(prefers-reduced-motion: reduce)').matches });
     if (choice === 'stats') {
       await showStats(stats, id => showExplainer(id));
       continue;
