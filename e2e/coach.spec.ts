@@ -64,3 +64,15 @@ test('on a larger iPhone (844x390) the coach card keeps its place beside the tab
   const L = computeTableLayout(844, 390);
   expect(Math.round((await card.boundingBox())!.x)).toBe(L.callout.x);
 });
+
+test('nine different terminals and honors: the coach explains it, the Abort hand button is there, and discarding plays on', async ({ page }) => {
+  await open(page, 'nineTerminals');
+  const card = page.locator('.coach-card', { hasText: 'Nine terminals and honors' });
+  await expect(card).toBeVisible({ timeout: 15000 });
+  await expect(card).toContainText('thirteen orphans');
+  await card.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.locator('.action-bar [data-action="abortive"]')).toBeVisible();
+  await page.locator('#a11y-hand button[data-kind="12"]').first().evaluate((x: HTMLButtonElement) => x.click()); // throw the 4 of circles
+  await expect(page.locator('.action-bar [data-action="abortive"]')).toHaveCount(0);
+  await expect(page.locator('.result')).toHaveCount(0);
+});

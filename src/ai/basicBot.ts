@@ -84,9 +84,34 @@ function evaluateDiscards(view: PlayerView, legal: Action[], p: Personality): Ca
   return out;
 }
 
+const ORPHANS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
+/** Nine or more different terminals and honors on the first draw: play on toward thirteen orphans (kokushi) instead of calling the hand off?
+ *  The more different ones (and a pair of one), the likelier; big-hand players lean in, all-simples players lean out. One from ready always plays on. */
+export function keepsNineTerminals(distinct: number, orphanPair: boolean, p: Personality, roll: number): boolean {
+  if (distinct >= 12 || (distinct >= 11 && orphanPair)) return true;
+  const base = Math.min(1, (distinct >= 11 ? 0.85 : distinct === 10 ? 0.45 : 0.2) + (orphanPair ? 0.15 : 0));
+  const lean = (0.3 + 1.5 * p.habits.bigHandBias) * (1 - (p.habits.tanyaoLean ?? 0));
+  return roll < Math.min(1, base * lean);
+}
+
 function decideTurn(view: PlayerView, legal: Action[], p: Personality, rng: Rng): BotDecision {
   const abortive = legal.find(a => a.type === 'abortive');
-  if (abortive) return { action: abortive, reason: 'Nine different terminals and honors on my first draw — I call an abortive draw.' };
+  let goingForKokushi = false;
+  if (abortive) {
+    const kinds = view.hand.map(t => t.kind).filter(k => ORPHANS.includes(k));
+    const distinct = new Set(kinds).size;
+    const pair = kinds.length > distinct;
+    if (!keepsNineTerminals(distinct, pair, p, rng.next()))
+      return { action: abortive, reason: `${distinct} different terminals and honors on my first draw — I call the hand off for a fresh deal.` };
+    goingForKokushi = true;
+  }
+  const decision = decideDiscard(view, legal, p, rng);
+  if (!goingForKokushi) return decision;
+  const distinct = new Set(view.hand.map(t => t.kind).filter(k => ORPHANS.includes(k))).size;
+  return { ...decision, reason: `${distinct} different terminals and honors: I could call the hand off, but I'm going for thirteen orphans (kokushi).` };
+}
+
+function decideDiscard(view: PlayerView, legal: Action[], p: Personality, rng: Rng): BotDecision {
   const cands = evaluateDiscards(view, legal, p);
   if (!cands.length) return { action: legal[0], reason: 'Only one thing I can do.' };
   const threatened = view.players.some((pl, i) => i !== view.seat && pl.riichi !== 'none')

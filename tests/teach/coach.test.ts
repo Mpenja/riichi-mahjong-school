@@ -121,3 +121,20 @@ test('shown and good are counted separately, so a card that was seen but never j
   s = markShown(s, 'opponent_riichi');
   expect(stageOf('opponent_riichi', s)).toBe('nudge');
 });
+
+test('nine different terminals and honors: the coach explains both choices and either one is fine', async () => {
+  const { CLASSIC } = await import('../../src/engine/rules');
+  const { coachText } = await import('../../src/teach/coachText');
+  const s = startRound({ seed: 5, dealer: 0, roundWind: EAST, roundNumber: 1, honba: 0, riichiSticks: 0, scores: [30000, 30000, 30000, 30000], tileSet: 'A', rules: CLASSIC,
+    preset: { hands: ['19m19p1s12345z23m4p', ...OTHERS, '123s456s789s44p67p'], live: '7z' } });
+  const view = viewFor(s, 0), legal = legalActions(s, 0);
+  expect(legal.some(a => a.type === 'abortive')).toBe(true);
+  const ms = momentsBeforeDecision(view, legal, emptyCoach(), true);
+  expect(ids(ms)[0]).toBe('nine_terminals');
+  expect(ms[0].tiles.length).toBe(11);                       // every terminal and honor lit (1m 9m 1p 9p 1s 1-5z 7z)
+  const text = coachText(ms[0], view);
+  expect(text.body).toMatch(/thirteen orphans/i);
+  expect(text.body).toMatch(/discard/i);
+  expect(judge('nine_terminals', { type: 'abortive' }, view)).toBe(true);
+  expect(judge('nine_terminals', legal.find(a => a.type === 'discard')!, view)).toBe(true);
+});

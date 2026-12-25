@@ -44,6 +44,11 @@ export function coachText(m: Moment, view: PlayerView): CoachText {
       body: 'They are one tile from winning, and their hand is locked. Tiles marked 🛡 are fully safe against them and ◐ probably safe; ⚠ could deal in.',
       nudge: 'Riichi! Check the safety markers on your tiles.', more: 'genbutsu',
     }),
+    nine_terminals: () => ({
+      title: '九種九牌 Nine terminals and honors',
+      body: 'Your first draw gives you nine or more different 1s, 9s and honors. You may call the hand off for a fresh deal with 九種九牌 Abort hand, or discard to play on. With ten or more, thirteen orphans (kokushi), a yakuman, is within reach.',
+      nudge: 'Nine terminals and honors: abort the hand, or discard to play on for thirteen orphans.', more: 'kokushi',
+    }),
     dealt_into_riichi: () => ({
       title: 'You dealt into a riichi',
       body: 'The tiles shown were safe at that moment. Against a riichi, a safe discard is often worth more than your own hand.',

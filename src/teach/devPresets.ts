@@ -10,6 +10,12 @@ const P = (s1: string, s2: string, s3: string): PlayerSlot[] => [
 ];
 
 export const DEV_PRESETS: Record<string, DevPreset> = {
+  /** You deal with ten different terminals and honors: call the hand off (九種九牌), or discard and play on toward thirteen orphans. */
+  nineTerminals: {
+    dealer: 0,
+    preset: { hands: ['19m19p1s12345z23m4p', '234m567p345s33s68p', '234m345p678s88p46p', '6m6p2s3s7s8s9s577z4m'], live: '7z' },
+    players: P('martina', 'giulia', 'enzo'),
+  },
   /** The dealer on your left throws a 9 of characters you could pon, but your hand would have no yaku. */
   noYakuPon: {
     dealer: 3,

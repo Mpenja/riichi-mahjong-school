@@ -6,8 +6,8 @@ import type { PlayerView } from '../engine/view';
 import { safetyMarks } from './safety';
 import { shapeAfterCall, yakuInReach } from './yakuReach';
 
-export type MomentId = 'no_yaku_call' | 'first_call' | 'first_riichi_chance' | 'first_tenpai' | 'furiten' | 'opponent_riichi' | 'dealt_into_riichi';
-export const MOMENT_IDS: MomentId[] = ['no_yaku_call', 'first_call', 'first_riichi_chance', 'first_tenpai', 'furiten', 'opponent_riichi', 'dealt_into_riichi'];
+export type MomentId = 'no_yaku_call' | 'first_call' | 'first_riichi_chance' | 'first_tenpai' | 'furiten' | 'opponent_riichi' | 'dealt_into_riichi' | 'nine_terminals';
+export const MOMENT_IDS: MomentId[] = ['no_yaku_call', 'first_call', 'first_riichi_chance', 'first_tenpai', 'furiten', 'opponent_riichi', 'dealt_into_riichi', 'nine_terminals'];
 
 export interface MomentCount { shown: number; good: number }
 export type CoachState = Record<MomentId, MomentCount>;
@@ -66,6 +66,9 @@ export function momentsBeforeDecision(view: PlayerView, legal: Action[], s: Coac
   };
   const me = view.players[view.seat];
 
+  // nine or more different terminals and honors on the first draw: call the hand off, or play on toward thirteen orphans
+  if (legal.some(a => a.type === 'abortive')) add('nine_terminals', view.hand.filter(t => t.kind >= 27 || t.kind % 9 === 0 || t.kind % 9 === 8).map(t => t.id));
+
   const calls = legal.filter(isCall);
   if (calls.length && view.claimTile && !legal.some(a => a.type === 'ron')) {
     const bare = calls.find(a => !hasYakuAfter(view, a));
@@ -93,7 +96,7 @@ export function momentsBeforeDecision(view: PlayerView, legal: Action[], s: Coac
     if (previews.length) add('first_tenpai', previews.map(x => x.a.tileId));
   }
 
-  const order: MomentId[] = ['no_yaku_call', 'furiten', 'first_riichi_chance', 'first_tenpai', 'first_call'];
+  const order: MomentId[] = ['nine_terminals', 'no_yaku_call', 'furiten', 'first_riichi_chance', 'first_tenpai', 'first_call'];
   return out.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
 }
 
@@ -109,6 +112,7 @@ export function momentFromEvents(events: GameEvent[], view: PlayerView): MomentI
 /** Whether the choice made at this moment was a good one (design section 4, "handled well"). */
 export function judge(id: MomentId, chosen: Action, view: PlayerView): boolean {
   switch (id) {
+    case 'nine_terminals': return true;   // both choices are fine; the card is about knowing you have one
     case 'no_yaku_call': return isCall(chosen) ? hasYakuAfter(view, chosen) : true;
     case 'first_tenpai': return chosen.type !== 'discard' || discardPreview(view, chosen.tileId, !!chosen.riichi).waits.length > 0;
     case 'furiten': {

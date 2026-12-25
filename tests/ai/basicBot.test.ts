@@ -51,3 +51,41 @@ test('decisions are always legal, with a reason', () => {
     }
   }
 });
+
+describe('nine different terminals and honors: call it off or play on (by personality)', async () => {
+  const { keepsNineTerminals } = await import('../../src/ai/basicBot');
+  const { CLASSIC } = await import('../../src/engine/rules');
+  const p = (id: string) => personalityById(id);
+  const keepRate = (id: string, distinct: number, pair = false) => {
+    let n = 0; for (let i = 0; i < 1000; i++) if (keepsNineTerminals(distinct, pair, p(id), (i + 0.5) / 1000)) n++;
+    return n / 1000;
+  };
+  test('fast, cheap players almost always call it off; big-hand players often play on for thirteen orphans', () => {
+    expect(keepRate('martina', 9)).toBeLessThan(0.1);
+    expect(keepRate('bianca', 10)).toBeLessThan(0.1);         // all-simples lover: terminals are what she throws
+    expect(keepRate('gianluigi', 9)).toBeGreaterThan(0.25);
+    expect(keepRate('gianluigi', 11)).toBeGreaterThan(0.85);
+    expect(keepRate('paolo', 10)).toBeGreaterThan(keepRate('giulia', 10));
+  });
+  test('more different terminals and honors (or a pair of them) make playing on likelier, for everyone', () => {
+    for (const id of ['enzo', 'lorenzo', 'gianluigi', 'rita']) {
+      expect(keepRate(id, 10)).toBeGreaterThanOrEqual(keepRate(id, 9));
+      expect(keepRate(id, 11)).toBeGreaterThanOrEqual(keepRate(id, 10));
+      expect(keepRate(id, 10, true)).toBeGreaterThanOrEqual(keepRate(id, 10));
+    }
+    expect(keepRate('rita', 12)).toBe(1);                       // one away from a yakuman: always play on
+  });
+  test('on the table: a player who plays on discards toward thirteen orphans and says so', () => {
+    // 12 different terminals and honors plus a pair of East: ready for kokushi once the 5 of characters goes
+    const s = startRound({ ...base, rules: CLASSIC, preset: { hands: ['19m19p19s123456z5m', '234m567p345s33s46p', '234m345p678s88p46p', '6m6p2s3s7s8s9s577z4m'], live: '1z' } });
+    const legal = legalActions(s, 0);
+    expect(legal.some(a => a.type === 'abortive')).toBe(true);
+    const d = decide(viewFor(s, 0), legal, p('gianluigi'), createRng(4));
+    expect(d.action.type).toBe('discard');
+    const thrown = s.players[0].hand.find(t => d.action.type === 'discard' && t.id === d.action.tileId)!;
+    expect(thrown.kind).toBe(4);                                 // the 5 of characters: the only tile that isn't an orphan
+    expect(d.reason).toMatch(/thirteen orphans|kokushi/i);
+    const off = decide(viewFor(s, 0), legal, p('martina'), createRng(4));
+    expect(['abortive', 'discard']).toContain(off.action.type);
+  });
+});
