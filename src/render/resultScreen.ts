@@ -28,12 +28,16 @@ function indicatorRow(termId: TermId, shown: Tile[] | null, back: string, backCo
 }
 
 /** The winning hand: concealed tiles in order, then each called set (pon, chi, kan) after a gap; a closed kan shows its outer tiles face down. */
-export function winningHandHtml(hand: { kind: number; red: boolean }[], melds: Meld[], back = ''): string {
+export function winningHandHtml(hand: { kind: number; red: boolean }[], melds: Meld[], back = '', redIds: number[] = []): string {
   const face = (k: number, red = false) => `<img alt="" src="${svgDataUri(tileFaceSvg(k, red))}">`;
   const concealed = hand.slice().sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind)).map(t => face(t.kind, t.red)).join('');
   const sets = melds.map(m => {
     const closedKan = m.type === 'kan' && !m.open;
-    const imgs = m.kinds.map((k, i) => closedKan && back && (i === 0 || i === m.kinds.length - 1) ? `<img alt="" src="${back}">` : face(k)).join('');
+    // the actual tiles when known (tile id / 4 is its kind), so a called red five shows red
+    const shown = m.tileIds && m.tileIds.length === m.kinds.length
+      ? m.tileIds.slice().sort((a, b) => a - b).map(id => ({ k: Math.floor(id / 4), red: redIds.includes(id) }))
+      : m.kinds.map(k => ({ k, red: false }));
+    const imgs = shown.map(({ k, red }, i) => closedKan && back && (i === 0 || i === m.kinds.length - 1) ? `<img alt="" src="${back}">` : face(k, red)).join('');
     return `<span class="called-set" aria-label="${closedKan ? 'closed kan' : `called ${m.type}`}">${imgs}</span>`;
   }).join('');
   return `<div class="mini-hand">${concealed}${sets}</div>`;
@@ -51,7 +55,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
     for (const w of result.wins) {
       const s = w.score;
       const how = w.from === null ? `${line('tsumo', '')}` : `<div class="how">Ron on ${w.from === 0 ? 'your' : `${esc(names[w.from])}'s`} discard</div>`;
-      html += `<h2>${names[w.seat] === 'You' ? 'You win!' : `${esc(names[w.seat])} wins!`}</h2>${how}${winningHandHtml(w.hand, w.ctx?.melds ?? [], svgDataUri(tileBackSvg(backColor)))}<div class="lines">`;
+      html += `<h2>${names[w.seat] === 'You' ? 'You win!' : `${esc(names[w.seat])} wins!`}</h2>${how}${winningHandHtml(w.hand, w.ctx?.melds ?? [], svgDataUri(tileBackSvg(backColor)), w.meldRedIds ?? [])}<div class="lines">`;
       html += s.yaku.map(y => line(y.id, y.yakuman ? (y.yakuman > 1 ? 'Double yakuman' : 'Yakuman') : `${y.han} han`)).join('');
       if (s.dora) html += line('dora', `${s.dora} han`);
       if (s.ura) html += line('ura_dora', `${s.ura} han`);

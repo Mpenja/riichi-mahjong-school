@@ -41,7 +41,7 @@ export interface PlayerState {
 }
 
 export type RoundResult =
-  | { type: 'win'; wins: { seat: Seat; from: Seat | null; score: HandScore; hand: Tile[]; winTile: Tile; ctx?: WinContext }[]; payments: Payment[];
+  | { type: 'win'; wins: { seat: Seat; from: Seat | null; score: HandScore; hand: Tile[]; winTile: Tile; ctx?: WinContext; meldRedIds?: number[] }[]; payments: Payment[];
       doraIndicators: Tile[]; uraIndicators: Tile[] | null }   // ura shown only when a winner declared riichi
   | { type: 'exhaustive'; tenpai: Seat[]; nagashi: Seat[]; payments: Payment[] }
   | { type: 'abortive'; reason: 'kyuushu' | 'suufon' | 'suucha_riichi' | 'suukaikan' | 'sanchahou' }
@@ -433,6 +433,11 @@ function applyPayments(s: RoundState, pays: Payment[]) {
   }
 }
 
+/** The red fives among a winner's called tiles, so the results screen can show them red. */
+export function finishWinsRedIds(melds: Meld[], rules: { redFives: { m: number; p: number; s: number } }): number[] {
+  return melds.flatMap(m => m.tileIds ?? []).filter(id => isRedId(id, rules));
+}
+
 function finishWins(s: RoundState, wins: { seat: Seat; from: Seat | null; tile: Tile; chankan?: boolean }[], events: GameEvent[]) {
   const all: Payment[] = [];
   const out: Extract<RoundResult, { type: 'win' }>['wins'] = [];
@@ -444,7 +449,7 @@ function finishWins(s: RoundState, wins: { seat: Seat; from: Seat | null; tile: 
     const pays = payments(score, w.seat, s.dealer, byTsumo, w.from, first ? s.honba : 0, first ? s.riichiSticks : 0, s.rules);
     all.push(...pays);
     const hand = byTsumo ? s.players[w.seat].hand.slice() : [...s.players[w.seat].hand, w.tile];
-    out.push({ seat: w.seat, from: w.from, score, hand, winTile: w.tile, ctx });
+    out.push({ seat: w.seat, from: w.from, score, hand, winTile: w.tile, ctx, meldRedIds: finishWinsRedIds(s.players[w.seat].melds, s.rules) });
   });
   applyPayments(s, all);
   s.riichiSticks = 0;
