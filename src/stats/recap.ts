@@ -25,10 +25,12 @@ const rates = (hs: StatsHand[]) => ({
   ready: hs.filter(h => h.readyTurn !== undefined).length / hs.length,
 });
 
-/** Better or worse only when the difference is real: at least 5 points and a quarter of your usual rate. */
-function mark(now: number, usual: number, higherIsBetter: boolean): Mark {
+/** Better or worse only when the difference is bigger than a game this short swings by chance
+ *  (1.5 standard errors of your usual rate over this game's n hands), and at least 5 points. */
+function mark(now: number, usual: number, higherIsBetter: boolean, n: number): Mark {
   const d = now - usual;
-  if (Math.abs(d) < 0.05 || Math.abs(d) < usual * 0.25) return 'same';
+  const noise = 1.5 * Math.sqrt(Math.max(usual * (1 - usual), 0.01) / n);
+  if (Math.abs(d) < 0.05 || Math.abs(d) <= noise) return 'same';
   return (d > 0) === higherIsBetter ? 'better' : 'worse';
 }
 
@@ -44,12 +46,13 @@ export function gameRecap(d: StatsData, gameId: string, opts: { lessons: number[
   const tooShort = hs.length > 0 && hs.length < GAME_MIN_HANDS;
   if (!tooShort && hs.length && earlier.length >= USUAL_MIN_HANDS) {
     const now = rates(hs), before = rates(earlier);
-    usual = { wins: mark(now.wins, before.wins, true), dealIns: mark(now.dealIns, before.dealIns, false), ready: mark(now.ready, before.ready, true), rates: before };
+    usual = { wins: mark(now.wins, before.wins, true, hs.length), dealIns: mark(now.dealIns, before.dealIns, false, hs.length), ready: mark(now.ready, before.ready, true, hs.length), rates: before };
   }
   const paid = dealt.reduce((a, h) => a + (h.paid ?? 0), 0);
   const open = (n: number) => opts.lessons.includes(n);
   let tip: string | null = null;
-  if (dealt.length >= 3) tip = `${dealt.length} deal-ins cost you ${paid.toLocaleString('en-US')}.${open(14) ? ' Push or fold (lesson 14) is all about when to stop.' : ' Against a riichi, folding a cheap hand early saves a lot.'}`;
+  const intoRiichi = dealt.some(h => h.paidIntoRiichi);
+  if (dealt.length >= 3) tip = `${dealt.length} deal-ins cost you ${paid.toLocaleString('en-US')}.${open(14) ? ' Push or fold (lesson 14) is all about when to stop.' : intoRiichi ? ' Against a riichi, folding a cheap hand early saves a lot.' : ' Before a risky discard, check what that player has already thrown.'}`;
   else if (hs.length >= 6 && ready / hs.length < 0.3) tip = `Ready in only ${ready} of ${hs.length} hands.${open(15) ? ' Better shapes (lesson 15) helps a hand get ready sooner.' : ' Keeping two-sided shapes helps a hand get ready sooner.'}`;
   return {
     hands: hs.length,

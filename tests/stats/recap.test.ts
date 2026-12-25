@@ -35,10 +35,10 @@ test('no wins: no best hand (the screen says so kindly)', () => {
 test('compared with your usual only once there are 20 earlier hands; each mark says better, same or worse', () => {
   const few = { ...emptyStats(), hands: [...game('g1'), ...Array.from({ length: 10 }, (_, i) => hand('old', i))] };
   expect(gameRecap(few, 'g1', { lessons: [] }).usual).toBeNull();
-  // 40 earlier hands: 10% wins, 5% deal-ins, 25% ready; this game: 25% wins, 37.5% deal-ins, 50% ready
-  const earlier = Array.from({ length: 40 }, (_, i) => hand('old', i, i < 4 ? { result: 'won', points: 1000, han: 1, readyTurn: 7 } : i < 6 ? { result: 'dealt_in', paid: 1000 } : i < 12 ? { readyTurn: 9, result: 'draw_ready' } : {}));
+  // 40 earlier hands: 5% wins, 5% deal-ins, 25% ready; this game: 25% wins, 37.5% deal-ins, 50% ready
+  const earlier = Array.from({ length: 40 }, (_, i) => hand('old', i, i < 2 ? { result: 'won', points: 1000, han: 1, readyTurn: 7 } : i < 4 ? { result: 'dealt_in', paid: 1000 } : i < 12 ? { readyTurn: 9, result: 'draw_ready' } : {}));
   const r = gameRecap({ ...emptyStats(), hands: [...game('g1'), ...earlier] }, 'g1', { lessons: [] });
-  expect(r.usual).toEqual({ wins: 'better', dealIns: 'worse', ready: 'better', rates: { wins: 0.1, dealIns: 0.05, ready: 0.25 } });
+  expect(r.usual).toEqual({ wins: 'better', dealIns: 'worse', ready: 'better', rates: { wins: 0.05, dealIns: 0.05, ready: 0.25 } });
 });
 
 test('one tip at most, about what stood out; a lesson is named only if it is open', () => {
@@ -61,4 +61,18 @@ test('a very short game (under 4 hands) is not compared with your usual: too few
   const r = gameRecap({ ...emptyStats(), hands: [hand('g', 0, { result: 'won', points: 1000, han: 1 }), ...earlier] }, 'g', { lessons: [] });
   expect(r.usual).toBeNull();
   expect(r.tooShort).toBe(true);
+});
+
+test('a short game\'s swings are not called better or worse: one win in 4 hands against a usual 20% is "about your usual" (final review)', () => {
+  const earlier = Array.from({ length: 50 }, (_, i) => hand('old', i, i < 10 ? { result: 'won', points: 1000, han: 1 } : i < 15 ? { result: 'dealt_in', paid: 1000 } : {}));
+  const four = [won('g', 0, 1000, 1), hand('g', 1), hand('g', 2), hand('g', 3)];
+  expect(gameRecap({ ...emptyStats(), hands: [...four, ...earlier] }, 'g', { lessons: [] }).usual).toMatchObject({ wins: 'same', dealIns: 'same' });
+  const none = [hand('g2', 0), hand('g2', 1), hand('g2', 2), hand('g2', 3)];
+  expect(gameRecap({ ...emptyStats(), hands: [...none, ...earlier] }, 'g2', { lessons: [] }).usual).toMatchObject({ wins: 'same' });
+});
+
+test('the riichi tip only when a deal-in was into a riichi (final review)', () => {
+  const into = (id: string, riichi: boolean) => [0, 1, 2].map(i => hand(id, i, { result: 'dealt_in', paid: 2000, paidIntoRiichi: riichi }));
+  expect(gameRecap({ ...emptyStats(), hands: into('a', false) }, 'a', { lessons: [] }).tip).not.toMatch(/riichi/i);
+  expect(gameRecap({ ...emptyStats(), hands: into('b', true) }, 'b', { lessons: [] }).tip).toMatch(/riichi/i);
 });

@@ -22,7 +22,7 @@ test('below a mangan it shows han; no wins is said kindly', () => {
 
 test('marks against your usual carry words for screen readers; before 20 earlier hands it says why there are none', () => {
   const d = el({ ...base, usual: { wins: 'better', dealIns: 'worse', ready: 'same', rates: { wins: 0.1, dealIns: 0.05, ready: 0.25 } } }, 40);
-  expect([...d.querySelectorAll('.mark')].map(m => m.getAttribute('aria-label'))).toEqual(['better than usual', 'worse than usual', 'about your usual']);
+  expect([...d.querySelectorAll('.mark')].map(m => m.textContent)).toEqual(['better than usual', 'worse than usual', 'about your usual']);
   expect(el(base, 12).textContent).toMatch(/After 20 hands/);
   expect(el(base, 12).textContent).toMatch(/8 more/);
 });
@@ -37,4 +37,9 @@ test('one hand is "1 hand"; a short game says why it is not compared; no wins re
   expect(one).toMatch(/0 of 1 hand\b/);
   expect(one).toMatch(/too few hands/i);
   expect(el({ ...base, best: null, wins: 0 }).textContent).toMatch(/No wins this game; the next one/);
+});
+
+test('no recorded hands: no "0 of 0" numbers (final review)', () => {
+  const t = el({ ...base, hands: 0, best: null, wins: 0, dealIns: { count: 0, paid: 0 }, ready: { hands: 0, of: 0 } }).textContent!;
+  expect(t).not.toMatch(/0 of 0/);
 });

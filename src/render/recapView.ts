@@ -4,8 +4,9 @@ import { USUAL_MIN_HANDS, type Mark, type Recap } from '../stats/recap';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 const n = (x: number) => x.toLocaleString('en-US');
-const MARK: Record<Mark, [string, string]> = { better: ['▲', 'better than usual'], same: ['●', 'about your usual'], worse: ['▼', 'worse than usual'] };
-const mark = (m: Mark | undefined) => (m ? `<span class="mark ${m}" aria-label="${MARK[m][1]}" title="${MARK[m][1]}">${MARK[m][0]}</span>` : '');
+// words rather than arrows: an up arrow beside "Deal-ins 0" would read as "went up"
+const MARK: Record<Mark, string> = { better: 'better than usual', same: 'about your usual', worse: 'worse than usual' };
+const mark = (m: Mark | undefined) => (m ? `<span class="mark ${m}">${MARK[m]}</span>` : '');
 
 /** "Your game" under the Final standings. `earlier`: how many of your hands from earlier games the Stats page has. */
 export function recapHtml(r: Recap, earlier: number): string {
@@ -16,7 +17,7 @@ export function recapHtml(r: Recap, earlier: number): string {
     ? `<p class="recap-best"><b>Best hand</b> ${esc(size)} ${n(b.points)} (${b.byTsumo ? 'tsumo' : 'ron'}) <span class="recap-yaku">${esc(yaku)}</span></p>`
     : '<p class="recap-best">No wins this game; the next one\'s yours.</p>';
   const u = r.usual;
-  const nums = `<ul class="recap-nums">
+  const nums = !r.hands ? '' : `<ul class="recap-nums">
     <li><span>Wins</span> ${r.wins} ${mark(u?.wins)}</li>
     <li><span>Deal-ins</span> ${r.dealIns.count}${r.dealIns.paid ? ` (−${n(r.dealIns.paid)})` : ''} ${mark(u?.dealIns)}</li>
     <li><span>Ready</span> ${r.ready.hands} of ${r.ready.of} ${r.ready.of === 1 ? 'hand' : 'hands'} ${mark(u?.ready)}</li></ul>`;

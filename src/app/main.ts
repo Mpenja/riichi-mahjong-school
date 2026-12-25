@@ -57,6 +57,8 @@ import { clearSaveWhenGameEnds } from './saveRules';
 
 const params = new URLSearchParams(location.search);
 const fast = params.has('fast');
+/** `?lastHand=1` (browser tests): a throwaway last-hand game; nothing it does is saved. */
+const scratch = params.has('lastHand');
 const reduced = fast || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 async function boot() {
@@ -111,7 +113,7 @@ async function boot() {
   };
   let inLesson = false; // lessons and their practice hands never overwrite your saved game
   const persist = async (g: GameState) => {
-    if (inLesson) return;
+    if (inLesson || scratch) return;
     const { ok } = canSave ? await saveGame(g) : { ok: false };
     if (!ok && !saveWarned) { saveWarned = true; toast("This browser mode can't save, so progress won't be kept if you close the app."); }
   };
@@ -229,13 +231,13 @@ async function boot() {
         const kinds = [...new Set(lastDiscardView.hand.filter(t => { const m = marks.get(t.id); return m === 'genbutsu' || m === 'suji'; }).map(t => t.kind))];
         teach = { title: 'Safe tiles you held when you dealt in:', kinds };
       }
-      if (canSave) recordHandInBackground(handRecordFor(g, handMoments)); // lessons' practice hands count too
+      if (canSave && !scratch) recordHandInBackground(handRecordFor(g, handMoments)); // lessons' practice hands count too
       // Road points: lesson practice earns nothing. Saving runs in the background and never blocks the result.
       let earned: { label: string; pts: number }[] = [];
       if (!inLesson && !lessonGame) {
         stats = addHand(stats, statsHandFor(g, String(g.seed), handTrack));
-        void saveStats(stats);
-        const gained = earn(handAwards(g.round));
+        if (!scratch) void saveStats(stats);
+        const gained = scratch ? [] : earn(handAwards(g.round));
         earned = gained.map(a => ({ label: a.label, pts: a.pts }));
         // A big hand of yours: the first of each tier gets its card, and every yakuman gets the full moment.
         const res = g.round.result;
@@ -267,15 +269,17 @@ async function boot() {
       let earnedHtml = '';
       const wasPlacement = road.placementSeed !== null && road.placementSeed === g.seed;
       const before = road.graduated;
-      if (!inLesson && !lessonGame) {
+      if (!inLesson && !lessonGame && !scratch) {
         const gained = earn(gameAwards(g, String(g.seed)));
         if (gained.length) earnedHtml = `<div class="road-earned">${gained.map(a => `<span>+${a.pts} · ${a.label}</span>`).join('')}</div>`;
       }
-      if (!inLesson && !lessonGame) { stats = addGame(stats, statsGameFor(g, wasPlacement)); void saveStats(stats); }
-      road = placementResult(road, g);
-      // Save the points before the finished game is cleared, so closing the app now can't lose them.
-      await saveRoad(road);
-      if (clearSaveWhenGameEnds({ inLesson })) await clearGame();
+      if (!inLesson && !lessonGame) { stats = addGame(stats, statsGameFor(g, wasPlacement)); if (!scratch) void saveStats(stats); }
+      if (!scratch) {
+        road = placementResult(road, g);
+        // Save the points before the finished game is cleared, so closing the app now can't lose them.
+        await saveRoad(road);
+        if (clearSaveWhenGameEnds({ inLesson })) await clearGame();
+      }
       const placementLine = !wasPlacement ? '' : road.graduated && !before ? '<p class="road-note">Placement game: you finished in the top two. Everything is open!</p>'
         : '<p class="road-note">Placement game over: finish 1st or 2nd to skip ahead. Your points still count, and you can try again anytime.</p>';
       // "Your game": built from this game's hands on the Stats page (not for lessons)
@@ -335,9 +339,9 @@ async function boot() {
   if (devPreset && DEV_PRESETS[devPreset]) {
     const d = DEV_PRESETS[devPreset];
     await ctl.run(newGameWithPreset(rulesFor(options), Number(params.get('seed') ?? 1), d.players, d.preset, d.dealer));
-  } else if (params.has('lastHand')) {
-    // browser tests: the last hand of an East-only game, so the Final standings come after one hand
-    await ctl.run(lastHandGame(rulesFor(options), Number(params.get('seed') ?? 3), [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: STAR1[s - 1].id }))]));
+  } else if (scratch) {
+    // browser tests: the last hand of an East-only game, so the Final standings come after one hand. Nothing is saved.
+    await ctl.run(lastHandGame(rulesFor(options), Number(params.get('seed') ?? (Date.now() % 1e9)), [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: STAR1[s - 1].id }))]));
   } else if (params.has('seed')) {
     // A seeded game (browser tests) seats the ★ players in a fixed order so the whole game repeats exactly.
     const fixed = [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: STAR1[s - 1].id }))];

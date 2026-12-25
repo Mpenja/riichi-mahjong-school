@@ -117,5 +117,10 @@ test('the Final standings show "Your game": best hand, wins, deal-ins and how of
   const panel = (await page.locator('.panel.final').boundingBox())!;
   const vp = page.viewportSize()!;
   expect(panel.y + panel.height).toBeLessThanOrEqual(vp.height);       // fits without scrolling on the test phone size
+  await expect(page.getByRole('button', { name: 'Back to menu' })).toBeInViewport();   // reachable without scrolling
+  // the test-only game saves nothing: no stats, and the road is as graduate() left it
+  const stored = await page.evaluate(() => new Promise<unknown[]>(res => { const r = indexedDB.open('riichi-school'); r.onsuccess = () => { const st = r.result.transaction('kv').objectStore('kv'); const a = st.get('stats'), b = st.get('road'); a.transaction!.oncomplete = () => res([a.result, b.result]); }; }));
+  expect(stored[0]).toBeUndefined();
+  expect(stored[1]).toEqual({ v: 1, awarded: {}, recent: [], graduated: true, placementSeed: null });
   await page.getByRole('button', { name: 'Back to menu' }).click();
 });
