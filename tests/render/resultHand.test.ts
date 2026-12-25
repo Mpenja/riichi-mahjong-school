@@ -36,3 +36,25 @@ test('the engine reports which called tiles are red fives in a win', async () =>
   const { finishWinsRedIds } = await import('../../src/engine/round');
   expect(finishWinsRedIds([{ type: 'pon', kinds: [13, 13, 13], open: true, tileIds: [52, 53, 54] }], { redFives: { m: 1, p: 1, s: 2 } })).toEqual([52]);
 });
+
+describe('abortive draws are explained on the results screen (final words)', async () => {
+  const { abortiveExplanation } = await import('../../src/render/resultScreen');
+  const names = ['You', 'Paolo', 'Martina', 'Giulia'];
+  const cases = [
+    [{ type: 'abortive', reason: 'kyuushu', seat: 2 }, /Martina.*nine or more different terminals and honors/i, 'kyuushu_kyuuhai'],
+    [{ type: 'abortive', reason: 'kyuushu', seat: 0 }, /You .*nine or more different/i, 'kyuushu_kyuuhai'],
+    [{ type: 'abortive', reason: 'suufon', wind: 30 }, /North wind/i, 'suufon_renda'],
+    [{ type: 'abortive', reason: 'suucha_riichi' }, /all four players declared riichi/i, 'suucha_riichi'],
+    [{ type: 'abortive', reason: 'suukaikan' }, /four kans/i, 'suukaikan'],
+    [{ type: 'abortive', reason: 'sanchahou' }, /three players.*ron/i, 'sanchahou'],
+  ] as const;
+  for (const [result, says, term] of cases) test(`${result.reason}${'seat' in result ? ` by seat ${result.seat}` : ''}`, () => {
+    const e = abortiveExplanation(result, names);
+    expect(e.what).toMatch(says);
+    expect(e.term).toBe(term);
+    expect(e.next).toMatch(/nobody pays/i);
+    expect(e.next).toMatch(/same dealer/i);
+    expect(e.next).toMatch(/honba/i);
+    expect(e.what.split(/(?<=[.!?])\s+/).length).toBeLessThanOrEqual(2);
+  });
+});

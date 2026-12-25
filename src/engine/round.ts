@@ -44,7 +44,7 @@ export type RoundResult =
   | { type: 'win'; wins: { seat: Seat; from: Seat | null; score: HandScore; hand: Tile[]; winTile: Tile; ctx?: WinContext; meldRedIds?: number[] }[]; payments: Payment[];
       doraIndicators: Tile[]; uraIndicators: Tile[] | null }   // ura shown only when a winner declared riichi
   | { type: 'exhaustive'; tenpai: Seat[]; nagashi: Seat[]; payments: Payment[] }
-  | { type: 'abortive'; reason: 'kyuushu' | 'suufon' | 'suucha_riichi' | 'suukaikan' | 'sanchahou' }
+  | { type: 'abortive'; reason: 'kyuushu' | 'suufon' | 'suucha_riichi' | 'suukaikan' | 'sanchahou'; seat?: Seat; wind?: TileKind }
   | { type: 'tableFlip'; seat: Seat; payments: Payment[] };
 
 interface PendingClaim {
@@ -235,7 +235,7 @@ export function applyAction(prev: RoundState, seat: Seat, a: Action): { state: R
     case 'tsumo': return finishWins(s, [{ seat, from: null, tile: s.players[seat].justDrew! }], events);
     case 'kan': return doKan(s, seat, a.kind, a.variant, events);
     case 'tableFlip': return doTableFlip(s, seat, events);
-    case 'abortive': return endAbortive(s, 'kyuushu', events);
+    case 'abortive': return endAbortive(s, 'kyuushu', events, { seat });
     default: throw new Error(`unexpected ${a.type}`);
   }
 }
@@ -350,7 +350,7 @@ function afterDiscardPassed(s: RoundState, discarder: Seat, events: GameEvent[])
   if (s.rules.abortiveDraws) {
     const firsts = s.players.map(p => p.discards[0]?.tile.kind);
     if (s.uninterrupted && s.players.every(p => p.discardCount === 1) && firsts[0] !== undefined && firsts[0] >= 27 && firsts[0] <= 30 && firsts.every(k => k === firsts[0]))
-      return endAbortive(s, 'suufon', events);
+      return endAbortive(s, 'suufon', events, { wind: firsts[0] });
     if (s.pendingSuukaikan) return endAbortive(s, 'suukaikan', events);
   }
   if (s.wall.live.length === 0) return endExhaustive(s, events);
@@ -485,8 +485,8 @@ function returnRiichiSticks(s: RoundState) {
   s.riichiPaidThisRound = [];
 }
 
-function endAbortive(s: RoundState, reason: Extract<RoundResult, { type: 'abortive' }>['reason'], events: GameEvent[]) {
-  s.result = { type: 'abortive', reason };
+function endAbortive(s: RoundState, reason: Extract<RoundResult, { type: 'abortive' }>['reason'], events: GameEvent[], who: { seat?: Seat; wind?: TileKind } = {}) {
+  s.result = { type: 'abortive', reason, ...who };
   s.awaiting = { kind: 'done' };
   events.push({ type: 'abortiveDraw', result: s.result });
   return { state: s, events };

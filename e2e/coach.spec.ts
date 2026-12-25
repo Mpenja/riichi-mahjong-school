@@ -76,3 +76,15 @@ test('nine different terminals and honors: the coach explains it, the Abort hand
   await expect(page.locator('.action-bar [data-action="abortive"]')).toHaveCount(0);
   await expect(page.locator('.result')).toHaveCount(0);
 });
+
+test('calling the hand off with nine terminals shows why, what happens next, and a card to tap', async ({ page }) => {
+  await open(page, 'nineTerminals', false);
+  await page.locator('.action-bar [data-action="abortive"]').click({ timeout: 20000 });
+  const result = page.locator('.result');
+  await expect(result).toContainText('Abortive draw');
+  await expect(result).toContainText('You drew nine or more different terminals and honors');
+  await expect(result).toContainText('same dealer deals again');
+  await page.screenshot({ path: 'test-results/abortive.png' });
+  await result.locator('.abort-why').click();
+  await expect(page.locator('.term-card, .card')).toContainText('Kyūshu kyūhai');
+});

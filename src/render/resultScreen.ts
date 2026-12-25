@@ -11,7 +11,21 @@ import type { Meld } from '../engine/agari';
 
 const esc = (s: string) => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const LIMIT_TERM: Record<string, TermId> = { mangan: 'mangan', haneman: 'haneman', baiman: 'baiman', sanbaiman: 'sanbaiman', yonbaiman: 'yonbaiman', yakuman: 'yakuman' };
-const ABORT: Record<string, string> = { kyuushu: '九種九牌 Nine different terminals and honors', suufon: '四風連打 Four of the same wind', suucha_riichi: '四家立直 Four riichi', suukaikan: '四開槓 Four kans', sanchahou: '三家和 Triple ron' };
+const WIND_NAMES: Record<number, string> = { 27: 'East', 28: 'South', 29: 'West', 30: 'North' };
+type Abortive = Extract<RoundResult, { type: 'abortive' }>;
+/** What called the hand off, in words, and what happens next (the card behind each is tappable). */
+export function abortiveExplanation(r: Abortive, names: string[]): { term: TermId; what: string; next: string } {
+  const who = r.seat === undefined ? 'A player' : names[r.seat];
+  const what: Record<Abortive['reason'], [TermId, string]> = {
+    kyuushu: ['kyuushu_kyuuhai', `${who} drew nine or more different terminals and honors on ${who === 'You' ? 'your' : 'their'} first turn and called the hand off. Playing on, for thirteen orphans, was the other choice.`],
+    suufon: ['suufon_renda', `All four players threw the ${r.wind !== undefined ? WIND_NAMES[r.wind] ?? 'same' : 'same'} wind as their first discard, before any call. That calls the hand off.`],
+    suucha_riichi: ['suucha_riichi', 'All four players declared riichi, and nobody won on the fourth riichi tile. That calls the hand off.'],
+    suukaikan: ['suukaikan', 'Four kans were made by more than one player, so the hand is called off. Only one player making all four could have played on.'],
+    sanchahou: ['sanchahou', 'Three players called ron on the same discard. Under these rules that calls the hand off instead of paying three wins.'],
+  };
+  const [term, text] = what[r.reason];
+  return { term, what: text, next: 'Nobody pays. The same dealer deals again, with one more 本場 honba counter, and any riichi sticks stay on the table.' };
+}
 
 function line(termId: TermId, value: string): string {
   const t = GLOSSARY[termId];
@@ -68,7 +82,10 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
     html += `<h2><button class="head-term" data-term="ryuukyoku">流局 Ryūkyoku</button> · The wall ran out</h2><p>${result.tenpai.length ? `Ready (tenpai): ${result.tenpai.map(s => esc(names[s])).join(', ')}` : 'Nobody was ready.'}</p>`;
     if (result.nagashi.length) html += `<p>流し満貫 Nagashi mangan: ${result.nagashi.map(s => esc(names[s])).join(', ')}</p>`;
   } else if (result.type === 'abortive') {
-    html += `<h2><button class="head-term" data-term="tochuu_ryuukyoku">途中流局 Abortive draw</button></h2><p>${esc(ABORT[result.reason])}</p>`;
+    const e = abortiveExplanation(result, names);
+    html += `<h2><button class="head-term" data-term="tochuu_ryuukyoku">途中流局 Abortive draw</button></h2>` +
+      `<button class="yaku-line abort-why" data-term="${e.term}"><span class="kanji">${esc(GLOSSARY[e.term].kanji)}</span> <span>${esc(GLOSSARY[e.term].english)}</span></button>` +
+      `<p>${esc(e.what)}</p><p class="abort-next">${esc(e.next)}</p>`;
   } else {
     html += `<h2>${esc(names[result.seat])} flipped the table!</h2><p>That cost 8,000 points. The hand is dealt again.</p>`;
   }

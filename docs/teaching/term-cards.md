@@ -176,6 +176,26 @@ The wall ran out and nobody won. Players who are ready collect the no-ten paymen
 
 A hand called off early: nine different terminals and honors in a starting hand, four of the same wind discarded first, four riichi, four kans, or three rons on one tile. It is re-dealt.
 
+**九種九牌 · Kyūshu kyūhai · Nine terminals and honors**
+
+On your first draw, before anyone has called, you hold nine or more different 1s, 9s and honors. You may call the hand off for a fresh deal, or play on: it is the usual start of thirteen orphans.
+
+**四風連打 · Sūfon renda · Four of the same wind**
+
+All four players throw the same wind as their first discard, before any call. The hand is called off. It only counts for winds, not other tiles.
+
+**四家立直 · Sūcha riichi · Four riichi**
+
+All four players declare [[riichi]]. If nobody wins on the fourth riichi tile, the hand is called off; the four riichi sticks stay on the table for the next winner.
+
+**四開槓 · Sūkaikan · Four kans**
+
+Four kans are made in one hand by two or more players, and the hand is called off. If one player makes all four, play goes on: they can win the four-kans yakuman.
+
+**三家和 · Sanchahō · Triple ron**
+
+Three players call [[ron]] on the same discard. Under rules that allow more than one ron, three at once calls the hand off and nobody pays.
+
 **ノーテン罰符 · Nōten bappu · No-ten payment** (lesson 12)
 
 At a draw, players who aren't ready pay a total of 3,000 points, shared among those who are.

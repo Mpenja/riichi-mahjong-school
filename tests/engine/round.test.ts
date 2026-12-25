@@ -231,3 +231,17 @@ test('a win records the dora indicators, and the ura indicators only when a winn
     if (riichi) expect(r.uraIndicators!.map(t => t.id)).toEqual(s.wall.uraIndicators.map(t => t.id));
   }
 });
+
+test('a nine-terminals abort records who called it; four of the same wind records the wind', () => {
+  const p: RoundPresetSpec = { hands: ['19m19p19s1234567z', '55p11m99m11s99s234z'.replace('234z', '678m'.slice(0, 0) + '23p4p'), '234m345p678s22s46p', '6m6p2s3s7s8s9s567z4m4p5s'], live: '8p' };
+  const s = applyAction(start(p, CLASSIC), 0, { type: 'abortive' }).state;
+  expect(s.result).toEqual({ type: 'abortive', reason: 'kyuushu', seat: 0 });
+  // everyone's first discard is the North wind
+  let w = start({ hands: ['123m456p789s1s4z23p', '123m456p789s2s4z34p', '234m567p345s3s4z78m', '345m678p456s5s4z78m'], live: '1z2z3z5z' }, CLASSIC);
+  for (const seat of [0, 1, 2, 3] as Seat[]) {
+    const north = w.players[seat].hand.find(t => t.kind === 30)!;
+    w = applyAction(w, seat, { type: 'discard', tileId: north.id }).state;
+    while (w.awaiting.kind === 'claims') { const a = w.awaiting; const who = a.seats.find(i => w.claim!.responses[i] === undefined); if (who === undefined) break; w = applyAction(w, who, { type: 'pass' }).state; }
+  }
+  expect(w.result).toEqual({ type: 'abortive', reason: 'suufon', wind: 30 });
+});
