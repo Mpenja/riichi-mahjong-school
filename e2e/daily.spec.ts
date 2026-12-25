@@ -175,3 +175,38 @@ test('day buttons are plain buttons that say which day is showing', async ({ pag
   await expect(page.locator('.daily-days button[aria-pressed="true"]')).toHaveCount(1);
   await expect(page.locator('.daily-days button').nth(1)).toHaveAttribute('aria-label', /^Sunday, Jan 3/);
 });
+
+test('review: no dora note when the hand holds two copies (throwing one still keeps one)', async ({ page }) => {
+  await open(page, '2029-02-05');
+  await page.locator('.daily-hand button[data-ok]').first().click();
+  await expect(page.locator('.daily-panel')).toContainText('Right');
+  await expect(page.locator('.daily-dora-note')).toHaveCount(0);
+});
+
+test('review: Try it again puts keyboard focus on the puzzle and announces it', async ({ page }) => {
+  await open(page);
+  await page.locator('.daily-hand button[data-ok]').first().click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await page.click('[data-choice="daily"]');
+  await page.getByRole('button', { name: 'Try it again' }).focus();
+  await page.keyboard.press('Enter');
+  expect(await page.evaluate(() => document.activeElement?.closest('.daily-hand') !== null)).toBe(true);
+  await expect(page.locator('.daily-live')).toContainText('again');
+});
+
+test('review: a solved past day reopens as the same puzzle after the level changes', async ({ page }) => {
+  await open(page);                                                  // beginner on 2027-01-04
+  await page.locator('.daily-hand button[data-ok]').first().click();
+  const solvedHand = await page.locator('.daily-hand').innerHTML();
+  await page.getByRole('button', { name: 'Close' }).click();
+  // now graduated (advanced level), a day later: Monday's puzzle should still be the one solved
+  await page.evaluate(async () => {
+    const req = indexedDB.open('riichi-school');
+    await new Promise<void>(res => { req.onsuccess = () => { const tx = req.result.transaction('kv', 'readwrite'); tx.objectStore('kv').put({ v: 1, awarded: {}, recent: [], graduated: true, placementSeed: null }, 'road'); tx.oncomplete = () => res(); }; });
+  });
+  await page.goto('/?fast=1&today=2027-01-05');
+  await page.click('[data-choice="daily"]');
+  await page.locator('.daily-days button').nth(1).click();
+  await expect(page.locator('.daily-panel')).toContainText('Solved');
+  expect(await page.locator('.daily-hand').innerHTML()).toBe(solvedHand);
+});

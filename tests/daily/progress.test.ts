@@ -1,4 +1,4 @@
-import { emptyDaily, recordAnswer, streak, dailyAward, lastDays, isSolved } from '../../src/daily/progress';
+import { emptyDaily, recordAnswer, streak, dailyAward, lastDays, isSolved, normalizeDaily } from '../../src/daily/progress';
 
 test('a first-try answer without the hint earns 10 road points on the day; with the hint or a second try 5; practice days nothing', () => {
   expect(dailyAward('2027-01-05', '2027-01-05', { correct: true, tries: 1, hint: false })).toEqual({ key: 'daily:2027-01-05', pts: 10, label: 'Daily puzzle' });
@@ -48,4 +48,10 @@ test('final review: tries and hint use are kept per day, so closing and reopenin
   // the level a day was first played at sticks, so crossing 800 points mid-day can't swap the puzzle
   d = noteAttempt(d, '2027-01-05', { tries: 0, hint: false, level: 'advanced' });
   expect(attemptFor(d, '2027-01-05').level).toBe('beginner');
+});
+
+test('review: the level a day was solved at is kept with the result', () => {
+  const d = recordAnswer(emptyDaily(), '2027-01-04', '2027-01-04', { correct: true, tries: 1, hint: false, level: 'beginner' });
+  expect(d.days['2027-01-04'].level).toBe('beginner');
+  expect(normalizeDaily(JSON.parse(JSON.stringify(d))).days['2027-01-04'].level).toBe('beginner');
 });

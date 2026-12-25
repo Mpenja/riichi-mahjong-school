@@ -39,13 +39,14 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
   document.body.append(wrap);
   let state = deps.state;
   let date = deps.today;
-  let p: Puzzle, tries = 0, hint = false, picked: TileKind[] = [], wrong: TileKind | number | null = null, done = false, firstPick: TileKind | null = null, earned: Award | null = null, showHint = false, review = false;
+  let p: Puzzle, tries = 0, hint = false, picked: TileKind[] = [], wrong: TileKind | number | null = null, done = false, firstPick: TileKind | null = null, earned: Award | null = null, showHint = false, review = false, level: Level = deps.level;
 
   const load = (d: string) => {
     date = d;
     // Today's tries and hint use are saved, so closing and reopening can't reset them; the level it was first played at sticks.
     const was = d === deps.today ? attemptFor(state, d) : { tries: 0, hint: false };
-    const level = (d === deps.today && was.level) || deps.level;
+    // A day already solved is rebuilt at the level it was solved at, so it's the same puzzle.
+    level = state.days[d]?.level ?? ((d === deps.today && was.level) || deps.level);
     if (d === deps.today && !was.level) { state = noteAttempt(state, d, { tries: 0, hint: false, level }); deps.onSave(state); }
     p = dailyPuzzle(d, level, deps.rules, { defenseOpen: deps.defenseOpen });
     tries = was.tries; hint = was.hint; picked = []; wrong = null; done = false; firstPick = null; earned = null; showHint = hint;
@@ -58,7 +59,7 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
 
   const solve = () => {
     done = true;
-    const a = { correct: true, tries, hint };
+    const a = { correct: true, tries, hint, level };
     const was = state;
     state = recordAnswer(state, date, deps.today, a);
     earned = was.days[date]?.correct ? null : dailyAward(date, deps.today, a);
@@ -90,7 +91,7 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
       const tiles = (o: typeof best) => o.accepts.map(a => `<span class="acc">${img(a.kind)}<small>${a.remaining}</small></span>`).join('');
       const theirs = firstPick !== null ? opts.find(o => o.kind === firstPick) : undefined;
       // Throwing the dora surprises beginners: say why speed comes first.
-      const keepDora = best.kind === doraFromIndicator(p.doraIndicator) ? opts.find(o => o.kind !== best.kind) : undefined;
+      const keepDora = best.kind === doraFromIndicator(p.doraIndicator) && p.hand.filter(k => k === best.kind).length === 1 ? opts.find(o => o.kind !== best.kind) : undefined;
       const doraNote = keepDora ? `<p class="daily-dora-note">Yes, it's the dora. But keeping it would leave you ${keepDora.shanten > best.shanten ? 'further from ready' : `<b>${best.live - keepDora.live}</b> fewer tiles that help`}. Speed first: a dora in a hand that never wins is worth nothing.</p>` : '';
       return `<p>Throwing the <b>${esc(name(best.kind))}</b> keeps <b>${best.live}</b> tiles that help:</p><div class="daily-acc">${tiles(best)}</div>${doraNote}`
         + (theirs ? `<p>Your first pick, the ${esc(name(theirs.kind))}, kept ${theirs.live}${theirs.shanten > best.shanten ? ' and moved you further from ready' : ''}.</p>` : '')
@@ -160,7 +161,9 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
     host.querySelectorAll<HTMLButtonElement>('[data-term]').forEach(b => b.addEventListener('click', () => deps.onTerm(b.dataset.term as TermId)));
     host.querySelector('[data-again]')?.addEventListener('click', () => {
       review = false; done = false; tries = 0; hint = false; showHint = false; picked = []; wrong = null; firstPick = null; earned = null;
-      live.textContent = ''; render();
+      render();
+      live.textContent = 'Starting again, for practice.';
+      host.querySelector<HTMLElement>('.daily-hand button:not([disabled]), .daily-pick button:not([disabled]), .choices button:not([disabled])')?.focus();
     });
     host.querySelector('[data-close]')!.addEventListener('click', () => { wrap.remove(); resolve(); });
     wrap.scrollTop = scrollers[0];
