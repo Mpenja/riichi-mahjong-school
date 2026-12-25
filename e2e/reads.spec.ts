@@ -70,3 +70,18 @@ test('review: taps go straight through the box (only its link takes taps), and i
     }
   }
 });
+
+test('screen-reader and keyboard users can reach the reads: a button per player, and the read is announced', async ({ page }) => {
+  await start(page);
+  const btn = page.getByRole('button', { name: /^Discard reads for/ }).first();
+  await expect(btn).toHaveCount(1);
+  await btn.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.read-box')).toBeVisible();
+  await expect(page.locator('#a11y-status')).toContainText(/pond|discard|Nothing stands out|Others could read/);
+});
+
+test('no read buttons when discard reads are off', async ({ page }) => {
+  await start(page, false);
+  await expect(page.getByRole('button', { name: /^Discard reads for/ })).toHaveCount(0);
+});

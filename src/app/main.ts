@@ -115,9 +115,11 @@ async function boot() {
   let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
   // discard reads are off in lessons (they have their own taps); set up before the lesson flag below exists
   let inLessonNow = () => false;
+  let readFromLabelRef: (s: Seat) => void = () => {};
   const applyTermLevel = () => {
     renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain);
     renderer.reads = options.discardReads && !inLessonNow();
+    hud.readsCb = renderer.reads ? (s => readFromLabelRef(s)) : null;
     ctl.showHints = teaching().hints; ctl.showSafety = safetyOn(options, road, riichiExplained, coachForced);
   };
   let inLesson = false; // lessons and their practice hands never overwrite your saved game
@@ -263,7 +265,7 @@ async function boot() {
       const log = !inLesson && !lessonGame ? ctl.lastHand : null;
       closeReadBox();
       // reads describe the live hand, so they're off while the review shows past moments
-      const onReview = log && log.steps.length ? async () => { renderer.reads = false; try { await showHandReview({ ...log, names }, { show: s => ctl.showReview(s), setPanel: px => ctl.setReviewPanel(px) }); } finally { applyTermLevel(); } } : undefined;
+      const onReview = log && log.steps.length ? async () => { renderer.reads = false; hud.readsCb = null; try { await showHandReview({ ...log, names }, { show: s => ctl.showReview(s), setPanel: px => ctl.setReviewPanel(px) }); } finally { applyTermLevel(); } } : undefined;
       await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost }, earned, onReview);
     },
     askKeepPlaying() {
@@ -316,19 +318,22 @@ async function boot() {
   applyTermLevel();
   // Development only: lets browser tests read the round and play the human seat like a bot.
   if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor, setRoad: async (r: RoadState) => { road = r; await saveRoad(r); } };
+  // a read of that player's pond, from the table only; the game carries on
+  const openRead = (seat: Seat, index: number, rect: { x: number; y: number; w: number; h: number }) => {
+    const g = ctl.game;
+    if (!g) return;
+    const view = viewFor(g.round, 0);
+    const d = view.players[seat].discards[index];
+    if (!d) return;
+    const card = d.sideways ? { label: 'What is a sideways tile?', open: () => explain('sideways_discard') }
+      : options.termCards !== 'off' ? { label: `What's the ${termForTile(d.tile.kind).english}?`, open: () => explain({ tile: d.tile.kind }) } : null;
+    showReadBox(discardReads(view, seat, index), names[seat] || 'You', view.players[seat].discards.length, rect, card, [ctl.layout.hand, ctl.layout.actionBar]);
+  };
+  // the same read from the hidden buttons in the name labels (screen readers, keyboards): the player's latest discard
+  const readFromLabel = (seat: Seat) => { const g = ctl.game; if (g) openRead(seat, g.round.players[seat].discards.length - 1, ctl.layout.ponds[seat]); };
+  readFromLabelRef = readFromLabel;
   renderer.onTap(t => {
-    if (t.kind === 'discard') {
-      // a read of that player's pond, from the table only; the game carries on
-      const g = ctl.game;
-      if (!g) return;
-      const view = viewFor(g.round, 0);
-      const d = view.players[t.seat].discards[t.index];
-      if (!d) return;
-      const card = d.sideways ? { label: 'What is a sideways tile?', open: () => explain('sideways_discard') }
-        : options.termCards !== 'off' ? { label: `What's the ${termForTile(d.tile.kind).english}?`, open: () => explain({ tile: d.tile.kind }) } : null;
-      showReadBox(discardReads(view, t.seat, t.index), names[t.seat] || 'You', view.players[t.seat].discards.length, t.rect, card, [ctl.layout.hand, ctl.layout.actionBar]);
-      return;
-    }
+    if (t.kind === 'discard') { openRead(t.seat, t.index, t.rect); return; }
     if (t.kind === 'term') explain(t.termId); else if (t.kind === 'tile') explain({ tile: t.tileKind }); else { sound.unlock(); gate.tap(t); } });
   window.addEventListener('resize', () => ctl.resize(window.innerWidth, window.innerHeight));
   document.body.dataset.ready = '1';
@@ -435,7 +440,7 @@ async function boot() {
       if (!lesson) continue;
       hud.root.hidden = false;
       inLesson = true;
-      renderer.reads = false; closeReadBox();
+      renderer.reads = false; hud.readsCb = null; closeReadBox();
       // Advanced lessons seat their chosen players (even ones still locked on the road).
       const lessonPlayers = lesson.opponents ? [{ seat: 0 as Seat, kind: 'human' as const }, ...lesson.opponents.map((botId, i) => ({ seat: (i + 1) as Seat, kind: 'bot' as const, botId }))] : newPlayers();
       names = lessonPlayers.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));

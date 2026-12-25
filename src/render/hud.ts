@@ -1,6 +1,6 @@
 import type { Action } from '../engine/round';
 import type { PlayerView } from '../engine/view';
-import { termForTile } from '../engine/tiles';
+import { termForTile, type Seat } from '../engine/tiles';
 import type { InputGate } from './input';
 import type { Rect, TableLayout } from './layout';
 import { handOrder, handSortKey } from './hitTargets';
@@ -36,6 +36,8 @@ export class Hud {
   readonly bar = document.createElement('div');
   readonly callout = document.createElement('div');
   readonly a11yHand = document.createElement('div');
+  /** Discard reads: set while they're on (Options, not in lessons); each name label then carries a hidden button for them. */
+  readsCb: ((seat: Seat) => void) | null = null;
   readonly status = document.createElement('div');
   readonly label = document.createElement('div');
   readonly riichiPanel = document.createElement('div');
@@ -73,6 +75,9 @@ export class Hud {
     this.root.append(...this.oppLabels, this.yakuButton, this.hint, this.riichiPanel, this.bar, this.callout, this.label, this.a11yHand, this.status);
     parent.append(this.root);
     this.root.addEventListener('click', e => {
+      // discard reads for screen-reader and keyboard users (the table's pond tiles are canvas only)
+      const rd = (e.target as HTMLElement).closest<HTMLElement>('[data-read-seat]');
+      if (rd && this.readsCb) { e.stopPropagation(); this.readsCb(Number(rd.dataset.readSeat) as Seat); return; }
       const el = (e.target as HTMLElement).closest<HTMLElement>('[data-term], [data-tile-card]');
       if (!el || !this.termCb || this.termLevel === 'off') return;
       e.stopPropagation();
@@ -149,13 +154,18 @@ export class Hud {
       const wind = (seat - view.dealer + 4) % 4;
       const riichi = view.players[seat].riichi !== 'none';
       el.classList.toggle('active', turn === seat);
-      el.innerHTML = `<span class="seat">${this.term('kazehai', ['東', '南', '西', '北'][wind])}</span><span class="who"><span class="name">${escHtml(this.names[seat])}</span>${this.stars[seat] ? `<span class="stars" aria-label="${this.stars[seat]} star">${'★'.repeat(this.stars[seat])}</span>` : ''}${riichi ? `<span class="riichi-tag">${this.term('riichi', 'リーチ')}</span>` : ''}<span class="pts">${view.scores[seat].toLocaleString()}${seat === view.dealer ? ` · ${this.term('dealer', 'dealer')}` : ''}</span></span>`;
+      el.innerHTML = `<span class="seat">${this.term('kazehai', ['東', '南', '西', '北'][wind])}</span><span class="who"><span class="name">${escHtml(this.names[seat])}</span>${this.stars[seat] ? `<span class="stars" aria-label="${this.stars[seat]} star">${'★'.repeat(this.stars[seat])}</span>` : ''}${riichi ? `<span class="riichi-tag">${this.term('riichi', 'リーチ')}</span>` : ''}<span class="pts">${view.scores[seat].toLocaleString()}${seat === view.dealer ? ` · ${this.term('dealer', 'dealer')}` : ''}</span></span>${this.readButton(seat, this.names[seat], view)}`;
     });
     this.a11yHand.dataset.count = String(view.hand.length);
     this.a11yHand.dataset.pond = String(view.players[0].discards.length);
     const seatWind = ['East', 'South', 'West', 'North'][(view.seat - view.dealer + 4) % 4];
     // compact so it fits beside the hand on small phones: the English wind name is for screen readers
-    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}<span class="sr-only"> ${seatWind}</span>${view.seat === view.dealer ? `<span class="pl-dealer">${this.term('dealer', 'dealer')}</span>` : ''}</span><span class="pl-name">${escHtml(this.playerName)}</span><span class="pl-pts">${view.scores[0].toLocaleString()}</span>`;
+    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}<span class="sr-only"> ${seatWind}</span>${view.seat === view.dealer ? `<span class="pl-dealer">${this.term('dealer', 'dealer')}</span>` : ''}</span><span class="pl-name">${escHtml(this.playerName)}</span><span class="pl-pts">${view.scores[0].toLocaleString()}</span>${this.readButton(0, 'your pond', view)}`;
+  }
+
+  private readButton(seat: number, who: string, view: PlayerView): string {
+    if (!this.readsCb || !view.players[seat].discards.length) return '';
+    return `<button class="sr-only" data-read-seat="${seat}">Discard reads for ${escHtml(who)}</button>`;
   }
 
   /** Player's choice to tuck the tenpai helper away; it stays tucked until they open it again. */

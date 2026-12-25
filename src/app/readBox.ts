@@ -17,7 +17,11 @@ export function showReadBox(read: DiscardRead, who: string, count: number, at: R
     <ul>${read.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
     ${read.tile ? `<p class="read-tile">${esc(read.tile)}</p>` : ''}
     <p class="read-foot">From the table only · real reasons in the hand review.${card ? ` <button class="read-card">${esc(card.label)} →</button>` : ''}</p>`;
+  el.setAttribute('role', 'note');
   document.body.append(el);
+  // screen readers hear the read through the page's polite status line (the box itself isn't a dialog)
+  const status = document.getElementById('a11y-status');
+  if (status) status.textContent = `${read.title || who}: ${read.lines.join(' ')} ${read.tile}`;
   // beside the tapped tile, on screen, and clear of your hand and the action buttons (taps pass through it anyway)
   const r = el.getBoundingClientRect();
   const W = window.innerWidth, H = window.innerHeight;
