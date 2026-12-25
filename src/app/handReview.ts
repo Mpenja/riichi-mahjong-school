@@ -1,6 +1,6 @@
 import type { RoundState } from '../engine/round';
 import { termForTile, type Seat, type TileKind } from '../engine/tiles';
-import { moments, readyOn, reviewSteps, type Moment, type ReviewStep } from '../review/analyse';
+import { moments, readyInfo, reviewSteps, startText, type Moment, type ReviewStep } from '../review/analyse';
 import type { HandLog } from '../review/log';
 import { svgDataUri, tileFaceSvg } from '../render/tileArt';
 
@@ -30,7 +30,8 @@ export function showHandReview(log: HandLog, deps: ReviewDeps): Promise<void> {
   panel.innerHTML = `
     <div class="review-head"><h2>Hand review</h2><button class="btn small" data-close>Back to results</button></div>
     <p class="review-count"></p>
-    <div class="review-body" aria-live="polite"><p class="review-text"></p><p class="review-flag" hidden></p><div class="review-ready"></div></div>
+    <div class="review-body"><p class="review-text"></p><p class="review-flag" hidden></p><div class="review-ready"></div></div>
+    <p class="review-live sr-only" aria-live="polite"></p>
     <div class="review-moments">${ms.map(m => `<button class="chip ${m.kind}" data-step="${m.step + 1}">${esc(m.label)}</button>`).join('')}</div>
     <div class="review-controls">
       <button class="btn small" data-go="first" aria-label="First move">⏮</button>
@@ -40,13 +41,22 @@ export function showHandReview(log: HandLog, deps: ReviewDeps): Promise<void> {
       <button class="btn small" data-go="last" aria-label="Last move">⏭</button>
     </div>`;
   document.body.append(panel);
-  deps.setPanel(panel.getBoundingClientRect().width);
+  // the panel's width follows the window (rotation, resize): keep the table beside it
+  const fit = () => deps.setPanel(panel.getBoundingClientRect().width);
+  fit();
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+  ro?.observe(panel);
+  // everything behind the panel is out of reach while it's open (keyboard and screen readers)
+  const behind = [...document.body.children].filter((e): e is HTMLElement => e !== panel && e instanceof HTMLElement && !e.inert);
+  behind.forEach(e => { e.inert = true; });
 
   const slider = panel.querySelector<HTMLInputElement>('input[type="range"]')!;
   const text = panel.querySelector<HTMLElement>('.review-text')!;
   const flag = panel.querySelector<HTMLElement>('.review-flag')!;
   const ready = panel.querySelector<HTMLElement>('.review-ready')!;
   const count = panel.querySelector<HTMLElement>('.review-count')!;
+  const live = panel.querySelector<HTMLElement>('.review-live')!;
+  let announce: ReturnType<typeof setTimeout> | undefined;
 
   const go = (p: number) => {
     pos = Math.max(0, Math.min(max, p));
@@ -54,11 +64,17 @@ export function showHandReview(log: HandLog, deps: ReviewDeps): Promise<void> {
     const state = st ? st.after : log.start;
     slider.value = String(pos);
     count.textContent = pos ? `Move ${pos} of ${max}` : `The deal · ${max} moves`;
-    text.textContent = st ? st.text : 'The tiles as they were dealt. Every hand is face-up here.';
+    text.textContent = st ? st.text : startText(log);
+    // announce once the slider settles, not on every tick
+    clearTimeout(announce);
+    announce = setTimeout(() => { live.textContent = `${count.textContent}. ${text.textContent}${st?.flag ? ` ${st.flag}` : ''}`; }, 350);
     flag.hidden = !st?.flag;
     flag.textContent = st?.flag ?? '';
-    ready.innerHTML = ([0, 1, 2, 3] as Seat[]).map(s => ({ s, w: readyOn(state, s) })).filter(x => x.w.length)
-      .map(x => `<p>${esc(who(x.s))}: ready on <span class="tiles">${x.w.map(img).join('')}</span></p>`).join('');
+    ready.innerHTML = ([0, 1, 2, 3] as Seat[]).map(s => ({ s, w: readyInfo(state, s) })).filter(x => x.w.length)
+      .map(x => {
+        const left = x.w.reduce((n, w) => n + w.left, 0);
+        return `<p>${esc(who(x.s))}: ready on <span class="tiles">${x.w.map(w => img(w.kind)).join('')}</span> <small>${left ? `${left} left` : 'none left: every winning tile is already out'}</small></p>`;
+      }).join('');
     panel.querySelectorAll<HTMLButtonElement>('.review-moments button').forEach(b => b.setAttribute('aria-current', String(Number(b.dataset.step) === pos)));
     deps.show(state);
   };
@@ -70,6 +86,7 @@ export function showHandReview(log: HandLog, deps: ReviewDeps): Promise<void> {
   slider.addEventListener('input', () => go(Number(slider.value)));
   panel.querySelectorAll<HTMLButtonElement>('.review-moments button').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.step))));
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') { panel.querySelector<HTMLButtonElement>('[data-close]')!.click(); return; }
     if (e.target instanceof HTMLInputElement) return;
     if (e.key === 'ArrowLeft') go(pos - 1); else if (e.key === 'ArrowRight') go(pos + 1);
   };
@@ -81,6 +98,9 @@ export function showHandReview(log: HandLog, deps: ReviewDeps): Promise<void> {
     close.focus();
     close.addEventListener('click', () => {
       window.removeEventListener('keydown', onKey);
+      clearTimeout(announce);
+      ro?.disconnect();
+      behind.forEach(e => { e.inert = false; });
       panel.remove();
       deps.show(null);
       deps.setPanel(0);

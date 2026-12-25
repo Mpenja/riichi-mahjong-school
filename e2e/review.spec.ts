@@ -49,3 +49,19 @@ test('the review fits a small phone', async ({ page }) => {
   await page.getByRole('button', { name: 'Review hand' }).click();
   for (const b of await page.locator('.review-panel .review-controls button, .review-panel input').all()) await expect(b).toBeInViewport();
 });
+
+test('review: Escape closes it, the panel follows a resize, and moves are announced in one quiet live region', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await toResult(page);
+  await page.getByRole('button', { name: 'Review hand' }).click();
+  const panel = page.locator('.review-panel');
+  await expect(panel.locator('.review-live[aria-live="polite"]')).toHaveCount(1);
+  await expect(panel.locator('.review-body[aria-live]')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Previous move' }).click();
+  await expect(panel.locator('.review-live')).not.toBeEmpty();
+  await page.setViewportSize({ width: 667, height: 375 });
+  await expect.poll(async () => Math.round((await panel.boundingBox())!.width) - (await page.evaluate(() => (window as unknown as { __reviewPanelPx: number }).__reviewPanelPx))).toBe(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.review-panel')).toHaveCount(0);
+  await expect(page.locator('.result-panel')).toBeVisible();
+});

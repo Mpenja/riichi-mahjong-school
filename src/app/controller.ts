@@ -72,7 +72,7 @@ export class GameController {
   resize(w: number, h: number) {
     this.size = { w, h };
     const ins = safeInsets();
-    this.layout = computeTableLayout(w, h, { left: ins.left, right: ins.right + this.reviewPanel });
+    this.layout = computeTableLayout(w, h, { left: ins.left, right: this.reviewPanel || ins.right });
     this.hud.layout(this.layout);
     this.redraw();
   }
@@ -81,7 +81,13 @@ export class GameController {
   setBacks(b: Backs) { this.opts.backs = b; this.redraw(); }
 
   /** Hand review: lay the table out beside a side panel `px` wide (0 when the review closes). */
-  setReviewPanel(px: number) { this.reviewPanel = Math.max(0, Math.round(px)); this.resize(this.size.w, this.size.h); }
+  setReviewPanel(px: number) {
+    const next = Math.max(0, Math.round(px));
+    (window as unknown as { __reviewPanelPx?: number }).__reviewPanelPx = next;
+    if (next === this.reviewPanel) return;
+    this.reviewPanel = next;
+    this.resize(this.size.w, this.size.h);
+  }
   /** Hand review: show this moment of the hand with every hand face-up; null goes back to the live table. */
   showReview(state: RoundState | null) { this.reviewState = state; this.redraw(); }
 
