@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { graduate, playOutHand } from './helpers';
 
 async function openStats(page: import('@playwright/test').Page) {
   await page.click('[data-choice="stats"]');
@@ -96,4 +97,25 @@ test('a graph with games fits a small phone, Close included', async ({ page }) =
   await page.locator('.stats [data-graph]').first().click();
   await expect(page.locator('.stats-graph svg circle')).toHaveCount(4);
   await expect(page.locator('.stats-graph [data-close]')).toBeInViewport({ ratio: 1 });
+});
+
+test('the Final standings show "Your game": best hand, wins, deal-ins and how often you were ready', async ({ page }) => {
+  test.setTimeout(120000);
+  await graduate(page);
+  await page.goto('/?fast=1&lastHand=1&seed=3');
+  for (let hands = 0; hands < 8 && !(await page.locator('.panel h2', { hasText: 'Final standings' }).count()); hands++) {
+    await playOutHand(page);
+    await page.locator('.result .next').click();
+    await page.waitForTimeout(300);
+  }
+  const recap = page.locator('.panel .recap');
+  await expect(recap).toBeVisible();
+  await expect(recap).toContainText('Your game');
+  await expect(recap).toContainText(/Wins\s*\d/);
+  await expect(recap).toContainText(/Ready\s*\d+ of \d+ hands?/);
+  await expect(recap).toContainText(/Too few hands|After 20 hands/);   // one hand, and no earlier games: nothing to compare with
+  const panel = (await page.locator('.panel.final').boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(panel.y + panel.height).toBeLessThanOrEqual(vp.height);       // fits without scrolling on the test phone size
+  await page.getByRole('button', { name: 'Back to menu' }).click();
 });

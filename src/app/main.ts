@@ -9,12 +9,14 @@ import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
 import { showStats } from './statsScreen';
 import { loadRoad, saveRoad } from '../persist/road';
-import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, newlyReached, emptyRoad, safetyOn, type Award, type RoadState } from '../road/road';
+import { applyAwards, creditAwards, total, effectiveTeaching, lessonUnlock, playerUnlock, lockedAt, placementResult, newlyReached, emptyRoad, safetyOn, type Award, type RoadState, lessonOpen } from '../road/road';
 import { CAST } from '../ai/personality';
 import { handAwards, gameAwards } from '../road/earn';
 import { showFanfare, showBigHand } from '../render/fanfare';
 import { fanfareFor } from '../road/fanfare';
 import { addGame, addHand, emptyStats, readyAfterDiscard, statsGameFor, statsHandFor, type StatsData } from '../stats/record';
+import { gameRecap } from '../stats/recap';
+import { recapHtml } from '../render/recapView';
 import { loadStats, saveStats } from '../persist/stats';
 import { pickLine, type LineEvent } from '../ai/lines';
 import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
@@ -276,9 +278,13 @@ async function boot() {
       if (clearSaveWhenGameEnds({ inLesson })) await clearGame();
       const placementLine = !wasPlacement ? '' : road.graduated && !before ? '<p class="road-note">Placement game: you finished in the top two. Everything is open!</p>'
         : '<p class="road-note">Placement game over: finish 1st or 2nd to skip ahead. Your points still count, and you can try again anytime.</p>';
+      // "Your game": built from this game's hands on the Stats page (not for lessons)
+      const recap = inLesson || lessonGame ? '' : recapHtml(
+        gameRecap(stats, String(g.seed), { lessons: ALL_LESSONS.filter(l => lessonOpen(road, l.id)).map(l => l.id) }),
+        stats.hands.filter(h => h.gameId !== String(g.seed)).length);
       const wrap = document.createElement('div');
       wrap.className = 'overlay';
-      wrap.innerHTML = `<div class="panel"><h2>Final standings</h2><table class="scores">${st.map(r => `<tr><td>${r.place}.</td><td>${names[r.seat]}</td><td>${r.points.toLocaleString()}</td><td>${r.result > 0 ? '+' : ''}${r.result}</td></tr>`).join('')}</table>${earnedHtml}${placementLine}<div class="row"><button class="btn">Back to menu</button></div></div>`;
+      wrap.innerHTML = `<div class="panel final${recap ? ' with-recap' : ''}"><h2>Final standings</h2><div class="final-cols"><div><table class="scores">${st.map(r => `<tr><td>${r.place}.</td><td>${names[r.seat]}</td><td>${r.points.toLocaleString()}</td><td>${r.result > 0 ? '+' : ''}${r.result}</td></tr>`).join('')}</table>${earnedHtml}${placementLine}</div>${recap}</div><div class="row"><button class="btn">Back to menu</button></div></div>`;
       document.body.append(wrap);
       await new Promise<void>(res => wrap.querySelector('button')!.addEventListener('click', () => { wrap.remove(); res(); }));
       if (wasPlacement && road.graduated && !before) await showFanfare('Graduated!', 'Every player, lesson and switch is open. Points are bragging rights now.');
@@ -329,6 +335,9 @@ async function boot() {
   if (devPreset && DEV_PRESETS[devPreset]) {
     const d = DEV_PRESETS[devPreset];
     await ctl.run(newGameWithPreset(rulesFor(options), Number(params.get('seed') ?? 1), d.players, d.preset, d.dealer));
+  } else if (params.has('lastHand')) {
+    // browser tests: the last hand of an East-only game, so the Final standings come after one hand
+    await ctl.run(lastHandGame(rulesFor(options), Number(params.get('seed') ?? 3), [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: STAR1[s - 1].id }))]));
   } else if (params.has('seed')) {
     // A seeded game (browser tests) seats the ★ players in a fixed order so the whole game repeats exactly.
     const fixed = [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: STAR1[s - 1].id }))];

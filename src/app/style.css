@@ -514,3 +514,19 @@ button.stat-row { cursor: pointer; min-height: 30px; } .stat-row.dim { color: #9
 }
 .lessons-sub { margin: 10px 0 4px; font-size: 14px; color: #1F5A47; } .lessons-sub small { font-weight: 500; color: #5E5E5E; }
 .fu-pointer { display: block; width: 100%; margin: 8px 0 0; padding: 8px 10px; min-height: 44px; border: 1px dashed #C9BFA5; border-radius: 10px; background: #FBF7EC; font: 13px Inter, system-ui, sans-serif; color: #1E2A44; text-align: left; cursor: pointer; }
+
+/* Final standings with "Your game" beside the scores */
+.panel.final.with-recap { width: min(96vw, 760px); }
+.final-cols { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.panel.final.with-recap .final-cols { grid-template-columns: minmax(240px, 1fr) 1.2fr; align-items: start; }
+.recap { border-left: 1px solid #D1CABA; padding-left: 14px; }
+.recap h3 { margin: 0 0 6px; font-size: 16px; color: #1F5A47; }
+.recap p { margin: 0 0 6px; font-size: 14px; line-height: 1.35; }
+.recap-yaku { display: block; color: #5E5E5E; font-size: 13px; }
+.recap-nums { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 3px; font-size: 14px; }
+.recap-nums span { display: inline-block; min-width: 5.2em; color: #5E5E5E; }
+.recap .mark { margin-left: 4px; font-size: 12px; }
+.recap .mark.better { color: #1F7A4D; } .recap .mark.worse { color: #B23A3A; } .recap .mark.same { color: #8A8A8A; }
+.recap-note { color: #5E5E5E; font-size: 12.5px !important; }
+.recap-tip { background: #EFE8D6; border-radius: 8px; padding: 6px 8px; }
+@media (max-height: 400px) { .panel.final h2 { margin: 0 0 4px; } .recap p, .recap-nums { font-size: 13px; } }

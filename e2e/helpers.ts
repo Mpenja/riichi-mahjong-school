@@ -38,3 +38,18 @@ export async function graduate(page: Page) {
     });
   });
 }
+
+/** Plays the human seat (discarding its last tile, passing on calls, closing coach cards) until the hand's result shows. */
+export async function playOutHand(page: Page) {
+  for (let i = 0; i < 600; i++) {
+    if (await page.locator('.result').count()) return;
+    const card = page.locator('.coach-card .btn').first();
+    if (await card.count()) { await card.click(); continue; }
+    const pass = page.locator('.action-bar [data-action="pass"]');
+    if (await pass.count()) { await pass.click(); continue; }
+    const b = page.locator('#a11y-hand button:not([disabled])');
+    if (await b.count()) await b.last().evaluate((x: HTMLButtonElement) => x.click());
+    await page.waitForTimeout(30);
+  }
+  throw new Error('hand never ended');
+}

@@ -1,19 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
-import { startGame, graduate } from './helpers';
+import { startGame, graduate, playOutHand } from './helpers';
 
-async function playOutHand(page: Page) {
-  for (let i = 0; i < 600; i++) {
-    if (await page.locator('.result').count()) return;
-    const card = page.locator('.coach-card .btn').first();
-    if (await card.count()) { await card.click(); continue; }
-    const pass = page.locator('.action-bar [data-action="pass"]');
-    if (await pass.count()) { await pass.click(); continue; }
-    const b = page.locator('#a11y-hand button:not([disabled])');
-    if (await b.count()) await b.last().evaluate((x: HTMLButtonElement) => x.click());
-    await page.waitForTimeout(30);
-  }
-  throw new Error('hand never ended');
-}
 
 test('Lessons menu lists lesson 1 first and highlighted', async ({ page }) => {
   await page.goto('/?fast=1');
