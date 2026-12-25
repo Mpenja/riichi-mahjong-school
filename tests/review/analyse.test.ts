@@ -26,11 +26,11 @@ const discard = (before: RoundState, kind: number): LogStep => {
 };
 const k = (s: string) => parseKinds(s)[0];
 
-test('review steps leave out passes, and every step has text', () => {
+test('review steps leave out passes (except calls you let go), and every step has text', () => {
   for (const seed of [1, 2, 3]) {
     const log = logged(seed);
     const steps = reviewSteps(log);
-    expect(steps.every(s => s.action.type !== 'pass')).toBe(true);
+    expect(steps.every(s => s.action.type !== 'pass' || (s.seat === 0 && s.text.includes('You could have called')))).toBe(true);   // a pass shows only when you let a call go
     expect(steps.every(s => s.text.length > 0)).toBe(true);
     expect(steps.at(-1)!.after.result).toBeTruthy();
   }

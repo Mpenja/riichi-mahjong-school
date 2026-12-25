@@ -1,5 +1,5 @@
 import { acceptance, shanten, waits } from '../engine/shanten';
-import type { Action, RoundState } from '../engine/round';
+import { legalActions, type Action, type RoundState } from '../engine/round';
 import { doraFromIndicator, termForTile, type Seat, type TileKind } from '../engine/tiles';
 import { seatWindOf } from '../engine/round';
 import { viewFor } from '../engine/view';
@@ -80,24 +80,34 @@ function claimStep(group: LogStep[], names: string[]): LogStep & { text: string 
   const before = group[0].before, after = group.at(-1)!.after;
   const who = (seat: Seat) => (seat === 0 ? 'You' : names[seat] ?? `Seat ${seat}`);
   const said = (seat: Seat) => { const g = group.find(x => x.seat === seat); return seat !== 0 && g?.reason ? ` “${g.reason}”` : ''; };
+  // a call or ron you could have made and let go
+  const yours = group.find(g => g.seat === 0 && g.action.type === 'pass');
+  const could = yours ? [...new Set(legalActions(yours.before, 0).filter(a => a.type !== 'pass').map(a => a.type))] : [];
+  const tileKind = before.claim?.tile.kind;
+  const passNote = could.length
+    ? ` You could have called ${could.join(' or ')}${tileKind !== undefined ? ` on the ${name(tileKind)}` : ''}, and let it go.${could.includes('ron') ? (before.players[0].riichi !== 'none' ? ' In riichi, that means no more ron for the rest of the hand (furiten).' : ' That means no ron until your next discard (furiten).') : ''}`
+    : '';
+  const chankan = before.claim?.kind === 'chankan';
   const r = after.result;
   if (r && !before.result) {
     if (r.type === 'win') {
       const winners = r.wins.map(w => w.seat);
-      let text = winners.map(s => `${who(s)} called ron.${said(s)}`).join(' ');
+      let text = winners.map(s => `${who(s)} called ron${chankan ? ', robbing the kan (chankan)' : ''}.${said(s)}`).join(' ');
       const bumped = group.filter(g => g.action.type === 'ron' && !winners.includes(g.seat)).map(g => g.seat);
       for (const s of bumped) text += ` ${who(s)} called ron too, but ${who(winners[0])} ${winners[0] === 0 ? 'sit' : 'sits'} closer in turn order and ${winners[0] === 0 ? 'take' : 'takes'} the win (head bump).`;
       const win = group.find(g => g.seat === winners[0])!;
-      return { ...win, before, after, text };
+      return { ...win, before, after, text: text + (winners.includes(0) ? '' : passNote) };
     }
     const last = group.at(-1)!;
     return { ...last, before, after, text: (endWords({ ...last, before, after }).trim() || 'The hand ended.') };
   }
   const caller = ([0, 1, 2, 3] as Seat[]).find(s => after.players[s].melds.length > before.players[s].melds.length);
-  if (caller === undefined) return null;                       // everyone passed
+  if (caller === undefined) {                                   // everyone passed: only worth a step if you let something go
+    return yours && passNote ? { ...yours, before, after, text: passNote.trim() } : null;
+  }
   const call = group.find(g => g.seat === caller && g.action.type !== 'pass') ?? group.at(-1)!;
   const what = call.action.type === 'kan' ? `called kan on the ${name(call.action.kind)}` : `called ${call.action.type}`;
-  return { ...call, seat: caller, before, after, text: `${who(caller)} ${what}.${said(caller)}` };
+  return { ...call, seat: caller, before, after, text: `${who(caller)} ${what}.${said(caller)}${caller === 0 ? '' : passNote}` };
 }
 
 export function reviewSteps(log: HandLog): ReviewStep[] {
@@ -111,6 +121,7 @@ export function reviewSteps(log: HandLog): ReviewStep[] {
       while (group.at(-1)!.after.awaiting.kind === 'claims' && !group.at(-1)!.after.result && i + 1 < steps.length) group.push(steps[++i]);
       const c = claimStep(group, log.names);
       if (c) out.push({ ...c, flag: null });
+      else { const prev = out.at(-1); if (prev && prev.action.type === 'kan' && prev.after === group[0].before) out[out.length - 1] = { ...prev, after: group.at(-1)!.after }; }
       continue;
     }
     let flag = st.seat === 0 ? yourFlag(st) : null;

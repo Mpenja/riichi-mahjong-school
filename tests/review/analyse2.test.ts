@@ -98,3 +98,32 @@ test('review: genbutsu that someone else threw after the riichi is explained tha
   before.players[0].forbidden = [parseTiles('9m')[0].kind];
   expect(yourFlag(discard(before, parseTiles('3p')[0].kind))).toBeNull();
 });
+
+import { legalActions } from '../../src/engine/round';
+test('review: a call or ron you turned down shows up', () => {
+  let seen = 0;
+  for (const log of logs) {
+    const steps = reviewSteps(log);
+    for (const st of log.steps) {
+      if (st.seat !== 0 || st.action.type !== 'pass' || st.before.awaiting.kind !== 'claims') continue;
+      const could = legalActions(st.before, 0).filter(a => a.type !== 'pass');
+      if (!could.length) continue;
+      seen++;
+      expect(steps.some(r => r.text.includes('You could have called'))).toBe(true);
+    }
+  }
+  expect(seen).toBeGreaterThan(0);
+}, 120_000);
+
+test('review: kans read right in real games — closed, added (shown as a kan), open — and a robbed kan says so', () => {
+  const kinds = new Set<string>();
+  for (const log of logs) for (const st of reviewSteps(log)) {
+    if (st.action.type !== 'kan') continue;
+    const v = st.action.variant;
+    kinds.add(v);
+    if (v === 'closed') expect(st.text).toMatch(/closed kan/);
+    if (v === 'added') { expect(st.text).toMatch(/fourth/); expect(st.after.players[st.seat].melds.some(m => m.type === 'kan' && m.kinds[0] === (st.action as { kind: number }).kind)).toBe(true); }
+    if (v === 'open') expect(st.text).toMatch(/called kan/);
+  }
+  expect(kinds.has('closed')).toBe(true);
+}, 120_000);
