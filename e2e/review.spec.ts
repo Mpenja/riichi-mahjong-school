@@ -65,3 +65,19 @@ test('review: Escape closes it, the panel follows a resize, and moves are announ
   await expect(page.locator('.review-panel')).toHaveCount(0);
   await expect(page.locator('.result-panel')).toBeVisible();
 });
+
+test('review on a tiny phone: the players\' names stay beside the table, clear of the panel and of each other', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await toResult(page);
+  await page.getByRole('button', { name: 'Review hand' }).click();
+  const panelX = (await page.locator('.review-panel').boundingBox())!.x;
+  const boxes = [];
+  for (const el of await page.locator('.opp-label .name').all()) boxes.push((await el.boundingBox())!);
+  for (const b of boxes) expect(b.x + b.width).toBeLessThanOrEqual(panelX + 1);
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i], b = boxes[j];
+    expect(a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height).toBe(false);
+  }
+  // and each label's text fits its space beside the table instead of spilling over the tiles
+  for (const el of await page.locator('.opp-label').all()) expect(await el.evaluate(e => e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+});

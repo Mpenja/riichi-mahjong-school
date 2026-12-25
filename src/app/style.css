@@ -591,3 +591,9 @@ button.stat-row { cursor: pointer; min-height: 30px; } .stat-row.dim { color: #9
 .review-controls { display: flex; align-items: center; gap: 4px; }
 .review-controls input[type="range"] { flex: 1 1 auto; min-width: 0; }
 .review-controls .btn.small { padding: 4px 6px; }
+
+/* while reviewing, the table is narrower: names only, cut short rather than spilling over the tiles */
+.reviewing .opp-label { overflow: hidden; gap: 4px; }
+.reviewing .opp-label .seat, .reviewing .opp-label .stars, .reviewing .opp-label .pts, .reviewing .opp-label .riichi-tag { display: none; }
+.reviewing .opp-label .who { min-width: 0; }
+.reviewing .opp-label .name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; max-width: 100%; }

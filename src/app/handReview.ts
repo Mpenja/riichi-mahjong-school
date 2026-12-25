@@ -41,6 +41,7 @@ export function showHandReview(log: HandLog, deps: ReviewDeps): Promise<void> {
       <button class="btn small" data-go="last" aria-label="Last move">⏭</button>
     </div>`;
   document.body.append(panel);
+  document.body.classList.add('reviewing');      // compact name labels beside the narrower table
   // the panel's width follows the window (rotation, resize): keep the table beside it
   const fit = () => deps.setPanel(panel.getBoundingClientRect().width);
   fit();
@@ -101,6 +102,7 @@ export function showHandReview(log: HandLog, deps: ReviewDeps): Promise<void> {
       clearTimeout(announce);
       ro?.disconnect();
       behind.forEach(e => { e.inert = false; });
+      document.body.classList.remove('reviewing');
       panel.remove();
       deps.show(null);
       deps.setPanel(0);

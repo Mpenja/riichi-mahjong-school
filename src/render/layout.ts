@@ -92,7 +92,9 @@ function tableLayout(W: number, H: number): TableLayout {
   const leftX = m + oppT + 2 * g;
   const oppLabels: Rect[] = [
     { x: sideX, y: regionTop, w: sideW, h: lh },
-    { x: topEnd, y: m, w: W - m - topEnd, h: Math.max(24, oppT) },
+    // no room right of the top player's tiles (a narrow table): the name goes to their left instead
+    W - m - topEnd >= 70 ? { x: topEnd, y: m, w: W - m - topEnd, h: Math.max(24, oppT) }
+      : { x: m + oppT + 2 * g, y: m, w: Math.max(0, opponents[1].x - 2 * g - (m + oppT + 2 * g)), h: Math.max(24, oppT) },
     { x: leftX, y: regionTop, w: walls[3].x - g - leftX, h: lh },
   ];
   return {
