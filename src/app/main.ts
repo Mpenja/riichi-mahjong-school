@@ -261,7 +261,9 @@ async function boot() {
       }
       // The hand review: real games only (lessons have their own teaching).
       const log = !inLesson && !lessonGame ? ctl.lastHand : null;
-      const onReview = log && log.steps.length ? () => showHandReview({ ...log, names }, { show: s => ctl.showReview(s), setPanel: px => ctl.setReviewPanel(px) }) : undefined;
+      closeReadBox();
+      // reads describe the live hand, so they're off while the review shows past moments
+      const onReview = log && log.steps.length ? async () => { renderer.reads = false; try { await showHandReview({ ...log, names }, { show: s => ctl.showReview(s), setPanel: px => ctl.setReviewPanel(px) }); } finally { applyTermLevel(); } } : undefined;
       await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost }, earned, onReview);
     },
     askKeepPlaying() {
@@ -324,7 +326,7 @@ async function boot() {
       if (!d) return;
       const card = d.sideways ? { label: 'What is a sideways tile?', open: () => explain('sideways_discard') }
         : options.termCards !== 'off' ? { label: `What's the ${termForTile(d.tile.kind).english}?`, open: () => explain({ tile: d.tile.kind }) } : null;
-      showReadBox(discardReads(view, t.seat, t.index), names[t.seat] || 'You', view.players[t.seat].discards.length, t.rect, card);
+      showReadBox(discardReads(view, t.seat, t.index), names[t.seat] || 'You', view.players[t.seat].discards.length, t.rect, card, [ctl.layout.hand, ctl.layout.actionBar]);
       return;
     }
     if (t.kind === 'term') explain(t.termId); else if (t.kind === 'tile') explain({ tile: t.tileKind }); else { sound.unlock(); gate.tap(t); } });

@@ -20,28 +20,32 @@ export function discardReads(view: PlayerView, seat: Seat, index: number): Disca
 
   if (p.riichi !== 'none') {
     const rt = ds.find(x => x.sideways) ?? ds.find(x => x.seq === p.riichiSeq);
-    const safe = [...genbutsuKinds(view, seat)].sort((a, b) => a - b);
+    // the tile waiting for answers right now isn't safe yet: the riichi player hasn't passed on it
+    const pending = view.awaiting.kind === 'claims' ? view.claimTile : null;
+    const seen = pending ? { ...view, players: view.players.map(q => ({ ...q, discards: q.discards.filter(x => x.tile.id !== pending.id) })) } : view;
+    const safe = [...genbutsuKinds(seen, seat)].sort((a, b) => a - b);
     out.push(`${rt ? `Riichi on the ${name(rt.tile.kind)}: ` : 'Riichi: '}${you ? 'you are' : 'they are'} ready.${safe.length ? ` Certainly safe against ${you ? 'you' : 'them'}: ${list(safe.slice(0, 6))}${safe.length > 6 ? ' and more' : ''} (thrown already${you ? '' : ', so they can\'t ron on them'}).` : ''}`);
   }
 
+  // every set on the table counts, closed kans included (everyone can see them)
   const open = p.melds.filter(m => m.open);
-  const value = open.find(m => m.type !== 'chi' && valueFor(m.kinds[0]));
-  if (value) out.push(`Called a set of ${name(value.kinds[0])}: that's ${you ? 'your' : 'their'} yaku (a value tile), so the rest of the hand could be anything.`);
-  else if (open.length && open.every(m => m.kinds.every(k => !isTerminalOrHonor(k)))) out.push(`Calls of simple tiles only: probably going for all-simples (tanyao), so terminals and honors are fairly safe against ${you ? 'you' : 'them'}.`);
-  if (open.length >= 2) {
-    const suits = new Set(open.flatMap(m => m.kinds.filter(k => k < 27).map(k => Math.floor(k / 9))));
-    if (suits.size === 1 && !value) out.push(`Called sets all in ${SUITS[[...suits][0]]}: could be going for a one-suit hand.`);
-    if (p.riichi === 'none' && ds.length >= 9) out.push(`Two calls and it's late: ${you ? 'you' : 'they'} may well be ready.`);
-  }
+  const value = p.melds.find(m => m.type !== 'chi' && valueFor(m.kinds[0]));
+  const suits = new Set(p.melds.flatMap(m => m.kinds.filter(k => k < 27).map(k => Math.floor(k / 9))));
+  const oneSuit = open.length >= 2 && suits.size === 1 && !value;
+  if (value) out.push(`${value.open ? 'Called' : 'Made'} a set of ${name(value.kinds[0])}: that's ${you ? 'your' : 'their'} yaku (a value tile), so the rest of the hand could be anything.`);
+  else if (oneSuit) out.push(`Called sets all in ${SUITS[[...suits][0]]}: could be going for a one-suit hand (with honors, perhaps).`);
+  else if (open.length && view.rules.kuitan && p.melds.every(m => m.kinds.every(k => !isTerminalOrHonor(k)))) out.push(`Calls of simple tiles only: probably going for all-simples (tanyao), so terminals and honors are fairly safe against ${you ? 'you' : 'them'}.`);
+  if (open.length >= 2 && p.riichi === 'none' && ds.length >= 9) out.push(`${['', '', 'Two', 'Three', 'Four'][Math.min(4, open.length)]} calls and it's late: ${you ? 'you' : 'they'} may well be ready.`);
 
   if (p.riichi === 'none') {
     let run = 0;
     for (let i = ds.length - 1; i >= 0 && ds[i].tsumogiri; i--) run++;
-    if (run >= 3) out.push(`The last ${run} discards were tiles ${you ? 'you' : 'they'} had just drawn: the hand had probably settled — ${you ? 'you' : 'they'} may be ready.`);
+    if (run >= 3 && ds.length >= 8) out.push(`The last ${run} discards were tiles ${you ? 'you' : 'they'} had just drawn: the hand had probably settled — ${you ? 'you' : 'they'} may be ready.`);
   }
 
-  const early = ds.slice(0, 5).filter(x => { const k = x.tile.kind; return k < 27 && k % 9 >= 2 && k % 9 <= 6; });
-  if (early.length >= 2) out.push(`Middle tiles (${list(early.map(x => x.tile.kind).slice(0, 3))}) thrown early: unusual, and often a sign of a hand built from outside tiles or honors.`);
+  // middle tiles (3-7) among the very first discards: players usually throw honors and terminals first
+  const early = ds.slice(0, 3).filter(x => { const k = x.tile.kind; return k < 27 && k % 9 >= 2 && k % 9 <= 6; });
+  if (early.length >= 3) out.push(`Middle tiles (${list(early.map(x => x.tile.kind).slice(0, 3))}) among the first discards: often a sign of a hand built from outside tiles or honors.`);
 
   if (ds.length >= 8 && !p.melds.length) {
     const thrown = [0, 1, 2].map(s => ds.filter(x => x.tile.kind < 27 && Math.floor(x.tile.kind / 9) === s).length);

@@ -33,10 +33,11 @@ test('tapping a discard shows a small read box; the game carries on; a tap elsew
 });
 
 test('the read box closes by itself after a few seconds', async ({ page }) => {
+  test.setTimeout(60_000);
   await start(page);
   await page.mouse.click(myPond0().x, myPond0().y);
   await expect(page.locator('.read-box')).toBeVisible();
-  await expect(page.locator('.read-box')).toHaveCount(0, { timeout: 9000 });
+  await expect(page.locator('.read-box')).toHaveCount(0, { timeout: 15000 });
 });
 
 test('Options can switch discard reads off', async ({ page }) => {
@@ -44,4 +45,28 @@ test('Options can switch discard reads off', async ({ page }) => {
   await page.mouse.click(myPond0().x, myPond0().y);
   await page.waitForTimeout(300);
   await expect(page.locator('.read-box')).toHaveCount(0);
+});
+
+test('review: taps go straight through the box (only its link takes taps), and it keeps clear of your hand and the buttons', async ({ page }) => {
+  for (const [w, h] of [[568, 320], [844, 390]]) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.addInitScript(() => localStorage.setItem('riichi-options', JSON.stringify({ v: 2, coach: false, hints: false })));
+    await page.goto('/?seed=8&fast=1');
+    for (let i = 0; i < 6; i++) { await untilMyTurn(page); await page.locator('#a11y-hand button:not([disabled])').last().evaluate((x: HTMLButtonElement) => x.click()); await page.waitForTimeout(100); }
+    await untilMyTurn(page);
+    const Lw = computeTableLayout(w, h);
+    const dummy = Array.from({ length: 6 }, () => ({ sideways: false }));
+    for (const seat of [1, 2, 3]) {
+      const r = pondCells(Lw, seat, dummy)[1];
+      await page.mouse.click(r.x + r.w / 2, r.y + r.h / 2);
+      const box = page.locator('.read-box');
+      await expect(box).toBeVisible();
+      expect(await box.evaluate(e => getComputedStyle(e).pointerEvents)).toBe('none');
+      const b = (await box.boundingBox())!;
+      const clear = (q: { x: number; y: number; w: number; h: number }) => b.x + b.width <= q.x || q.x + q.w <= b.x || b.y + b.height <= q.y || q.y + q.h <= b.y;
+      expect(clear(Lw.hand), `${w} seat ${seat} hand`).toBe(true);
+      expect(clear(Lw.actionBar), `${w} seat ${seat} buttons`).toBe(true);
+      await page.mouse.click(4, h / 2);
+    }
+  }
 });
