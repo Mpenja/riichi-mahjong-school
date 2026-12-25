@@ -38,6 +38,8 @@ export class TableRenderer {
   setSafety(marks: Map<number, SafetyMark> | null) { this.safety = marks && marks.size ? marks : null; }
   /** How much of the table opens term cards. */
   termLevel: TermCardLevel = 'standard';
+  /** Discard reads: tapping a pond tile reports it (Options; off in lessons). */
+  reads = false;
   setHighlights(ids: number[], dimIds: number[] = []) { this.highlight = new Set(ids); this.dim = new Set(dimIds); }
 
   private sprite(t: Texture, r: Rect, rotation = 0): Sprite {
@@ -189,8 +191,8 @@ export class TableRenderer {
     }
 
     // invisible tap zones for terms
-    for (const pt of computeHitTargets(view, L, this.termLevel)) {
-      if (pt.target.kind !== 'term' && pt.target.kind !== 'tile') continue;
+    for (const pt of computeHitTargets(view, L, this.termLevel, this.reads)) {
+      if (pt.target.kind !== 'term' && pt.target.kind !== 'tile' && pt.target.kind !== 'discard') continue;
       const z = new Graphics().rect(pt.rect.x, pt.rect.y, pt.rect.w, pt.rect.h).fill({ color: 0xffffff, alpha: 0.001 });
       z.eventMode = 'static';
       z.cursor = 'help';

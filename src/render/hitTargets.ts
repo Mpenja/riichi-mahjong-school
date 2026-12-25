@@ -1,6 +1,6 @@
 import type { PlayerView } from '../engine/view';
 import type { Meld } from '../engine/agari';
-import { isRedId } from '../engine/tiles';
+import { isRedId, type Seat } from '../engine/tiles';
 import type { HitTarget } from './input';
 import type { Rect, TableLayout } from './layout';
 import { wallStacks } from './wallModel';
@@ -15,13 +15,15 @@ export function meldFaces(m: Meld, rules: { redFives: { m: number; p: number; s:
 }
 
 /** Everything on the table a player can tap, with where it is. Pure: used by the renderer and by tests. */
-export function computeHitTargets(view: PlayerView, L: TableLayout, level: TermCardLevel = 'standard'): PlacedTarget[] {
+export function computeHitTargets(view: PlayerView, L: TableLayout, level: TermCardLevel = 'standard', reads = false): PlacedTarget[] {
   const out: PlacedTarget[] = [];
   const { w: tw, h: th } = L.handTile;
   handOrder(view).forEach((t, i) => {
     const drawnGap = view.justDrew && t.id === view.justDrew.id ? tw * 0.5 : 0;
     out.push({ target: { kind: 'handTile', tileId: t.id }, rect: { x: L.hand.x + i * tw + drawnGap, y: L.hand.y, w: tw, h: th } });
   });
+  // discard reads: every pond tile opens a read of that player (it replaces the pond tiles' term and tile cards)
+  if (reads) view.players.forEach((p, seat) => pondCells(L, seat, p.discards).forEach((rect, index) => out.push({ target: { kind: 'discard', seat: seat as Seat, index, rect }, rect })));
   if (level === 'off') return out;
   const c = L.center;
   const q = c.w / 4;
@@ -36,7 +38,7 @@ export function computeHitTargets(view: PlayerView, L: TableLayout, level: TermC
   }
   view.players.forEach((p, seat) => {
     const cells = pondCells(L, seat, p.discards);
-    p.discards.forEach((d, i) => {
+    if (!reads) p.discards.forEach((d, i) => {
       if (d.sideways) out.push({ target: { kind: 'term', termId: 'sideways_discard' }, rect: cells[i] });
       else if (level === 'everything') out.push({ target: { kind: 'tile', tileKind: d.tile.kind }, rect: cells[i] });
     });

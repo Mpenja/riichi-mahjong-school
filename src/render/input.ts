@@ -1,8 +1,10 @@
+import type { Seat } from '../engine/tiles';
+import type { Rect } from './layout';
 import type { Action } from '../engine/round';
 import type { TermId } from '../explain/terms';
 import type { TileKind } from '../engine/tiles';
 
-export type HitTarget = { kind: 'handTile'; tileId: number } | { kind: 'action'; action: Action } | { kind: 'term'; termId: TermId } | { kind: 'tile'; tileKind: TileKind };
+export type HitTarget = { kind: 'discard'; seat: Seat; index: number; rect: Rect } | { kind: 'handTile'; tileId: number } | { kind: 'action'; action: Action } | { kind: 'term'; termId: TermId } | { kind: 'tile'; tileKind: TileKind };
 
 const same = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -37,7 +39,7 @@ export class InputGate {
   }
 
   tap(t: HitTarget): void {
-    if (!this.resolve || t.kind === 'term' || t.kind === 'tile') return;
+    if (!this.resolve || t.kind === 'term' || t.kind === 'tile' || t.kind === 'discard') return;
     let chosen: Action | undefined;
     if (t.kind === 'handTile') {
       chosen = this.legal.find(a => a.type === 'discard' && a.tileId === t.tileId && !!a.riichi === this.riichiArmed);

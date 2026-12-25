@@ -51,6 +51,7 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
         <option value="standard"${o.termCards === 'standard' ? ' selected' : ''}>Standard</option>
         <option value="everything"${o.termCards === 'everything' ? ' selected' : ''}>Everything</option>
       </select></label>
+    <label class="opt"><input type="checkbox" id="opt-reads" ${o.discardReads ? 'checked' : ''}> Discard reads: tap a discard for what that player's pond suggests</label>
     <h3>Table</h3>
     <label class="opt"><input type="checkbox" id="opt-bubbles" ${o.speechBubbles ? 'checked' : ''}> Speech bubbles: opponents talk when they riichi or win</label>
     <div class="opt"><button class="btn small" id="opt-reset-coach">Reset coach</button> <span class="note">Starts the coach's teaching over.</span></div>
@@ -73,7 +74,7 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
         backs: { A: $<HTMLInputElement>('opt-a').value.toUpperCase(), B: $<HTMLInputElement>('opt-b').value.toUpperCase() },
         rulesetId: $<HTMLSelectElement>('opt-rules').value as RulesetId, custom, playerName: $<HTMLInputElement>('opt-name').value,
         coach: teachLock !== null ? o.coach : $<HTMLInputElement>('opt-coach').checked, hints: teachLock !== null ? o.hints : $<HTMLInputElement>('opt-hints').checked, termCards: $<HTMLSelectElement>('opt-cards').value,
-        speechBubbles: $<HTMLInputElement>('opt-bubbles').checked,
+        speechBubbles: $<HTMLInputElement>('opt-bubbles').checked, discardReads: $<HTMLInputElement>('opt-reads').checked,
         safetyHelper: $<HTMLSelectElement>('opt-safety').value as AppOptions['safetyHelper'],
       });
       saveOptions(out);

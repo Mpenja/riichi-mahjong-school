@@ -21,6 +21,8 @@ export interface AppOptions {
   speechBubbles: boolean;
   /** Safe-tile markers while someone is in riichi: always, with Hints (the default), or never. */
   safetyHelper: 'always' | 'hints' | 'off';
+  /** Tap a discard for what that player's pond suggests (public information only). */
+  discardReads: boolean;
 }
 
 export const NAME_MAX = 16;
@@ -56,6 +58,7 @@ export function normalizeOptions(raw: unknown): AppOptions {
     coach: typeof o.coach === 'boolean' ? o.coach : true, hints: typeof o.hints === 'boolean' ? o.hints : true, termCards,
     speechBubbles: typeof o.speechBubbles === 'boolean' ? o.speechBubbles : true,
     safetyHelper: o.safetyHelper === 'always' || o.safetyHelper === 'off' ? o.safetyHelper : 'hints',
+    discardReads: typeof o.discardReads === 'boolean' ? o.discardReads : true,
   };
 }
 

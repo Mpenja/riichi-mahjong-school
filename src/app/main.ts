@@ -3,7 +3,7 @@ import { Application } from 'pixi.js';
 import { newGame, newGameWithPreset, finalStandings, type GameState } from '../engine/game';
 import { WRC } from '../engine/rules';
 import { viewFor } from '../engine/round';
-import type { Seat } from '../engine/tiles';
+import { termForTile, type Seat } from '../engine/tiles';
 import { STAR1, personalityById } from '../ai/personality';
 import { showSeatSelect } from './seatSelect';
 import { showRoad } from './roadScreen';
@@ -33,6 +33,8 @@ import { Hud } from '../render/hud';
 import { InputGate } from '../render/input';
 import { showResult } from '../render/resultScreen';
 import { showHandReview } from './handReview';
+import { closeReadBox, showReadBox } from './readBox';
+import { discardReads } from '../teach/reads';
 import { TableRenderer } from '../render/table';
 import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
@@ -111,11 +113,15 @@ async function boot() {
   const teaching = () => effectiveTeaching(options, road);
   const coachOn = () => teaching().coach || coachForced;
   let riichiExplained = false; // this hand: the coach explained an opponent's riichi, so markers stay on
+  // discard reads are off in lessons (they have their own taps); set up before the lesson flag below exists
+  let inLessonNow = () => false;
   const applyTermLevel = () => {
     renderer.termLevel = options.termCards; hud.setTerms(options.termCards, explain);
+    renderer.reads = options.discardReads && !inLessonNow();
     ctl.showHints = teaching().hints; ctl.showSafety = safetyOn(options, road, riichiExplained, coachForced);
   };
   let inLesson = false; // lessons and their practice hands never overwrite your saved game
+  inLessonNow = () => inLesson;
   const persist = async (g: GameState) => {
     if (inLesson || scratch) return;
     const { ok } = canSave ? await saveGame(g) : { ok: false };
@@ -308,7 +314,20 @@ async function boot() {
   applyTermLevel();
   // Development only: lets browser tests read the round and play the human seat like a bot.
   if (import.meta.env.DEV) (window as unknown as { __dev: unknown }).__dev = { ctl, gate, viewFor, setRoad: async (r: RoadState) => { road = r; await saveRoad(r); } };
-  renderer.onTap(t => { if (t.kind === 'term') explain(t.termId); else if (t.kind === 'tile') explain({ tile: t.tileKind }); else { sound.unlock(); gate.tap(t); } });
+  renderer.onTap(t => {
+    if (t.kind === 'discard') {
+      // a read of that player's pond, from the table only; the game carries on
+      const g = ctl.game;
+      if (!g) return;
+      const view = viewFor(g.round, 0);
+      const d = view.players[t.seat].discards[t.index];
+      if (!d) return;
+      const card = d.sideways ? { label: 'What is a sideways tile?', open: () => explain('sideways_discard') }
+        : options.termCards !== 'off' ? { label: `What's the ${termForTile(d.tile.kind).english}?`, open: () => explain({ tile: d.tile.kind }) } : null;
+      showReadBox(discardReads(view, t.seat, t.index), names[t.seat] || 'You', view.players[t.seat].discards.length, t.rect, card);
+      return;
+    }
+    if (t.kind === 'term') explain(t.termId); else if (t.kind === 'tile') explain({ tile: t.tileKind }); else { sound.unlock(); gate.tap(t); } });
   window.addEventListener('resize', () => ctl.resize(window.innerWidth, window.innerHeight));
   document.body.dataset.ready = '1';
   document.body.dataset.storage = canSave ? 'ok' : 'off';
@@ -414,6 +433,7 @@ async function boot() {
       if (!lesson) continue;
       hud.root.hidden = false;
       inLesson = true;
+      renderer.reads = false; closeReadBox();
       // Advanced lessons seat their chosen players (even ones still locked on the road).
       const lessonPlayers = lesson.opponents ? [{ seat: 0 as Seat, kind: 'human' as const }, ...lesson.opponents.map((botId, i) => ({ seat: (i + 1) as Seat, kind: 'bot' as const, botId }))] : newPlayers();
       names = lessonPlayers.map(p => (p.kind === 'human' ? options.playerName : personalityById(p.botId).name));
