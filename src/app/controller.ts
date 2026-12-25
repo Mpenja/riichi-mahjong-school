@@ -60,13 +60,19 @@ export class GameController {
   /** Whether a run is going on right now (main's deal animation uses this to stop early). */
   /** The hand being played (or just played), every move with the bots' reasons: the hand review reads it. */
   lastHand: HandLog | null = null;
+  /** While the hand review is open: the moment it shows (all hands face-up), and the width its side panel takes. */
+  private reviewState: RoundState | null = null;
+  private reviewPanel = 0;
+  private size = { w: window.innerWidth, h: window.innerHeight };
 
   isRunning(id: number) { return id === this.runId; }
   get currentRun() { return this.runId; }
   abandon() { this.runId++; this.gate.cancel(); }
 
   resize(w: number, h: number) {
-    this.layout = computeTableLayout(w, h, safeInsets());
+    this.size = { w, h };
+    const ins = safeInsets();
+    this.layout = computeTableLayout(w, h, { left: ins.left, right: ins.right + this.reviewPanel });
     this.hud.layout(this.layout);
     this.redraw();
   }
@@ -74,7 +80,25 @@ export class GameController {
   get backs(): Backs { return this.opts.backs; }
   setBacks(b: Backs) { this.opts.backs = b; this.redraw(); }
 
+  /** Hand review: lay the table out beside a side panel `px` wide (0 when the review closes). */
+  setReviewPanel(px: number) { this.reviewPanel = Math.max(0, Math.round(px)); this.resize(this.size.w, this.size.h); }
+  /** Hand review: show this moment of the hand with every hand face-up; null goes back to the live table. */
+  showReview(state: RoundState | null) { this.reviewState = state; this.redraw(); }
+
   redraw() {
+    if (this.reviewState) {
+      const view = viewFor(this.reviewState, 0);
+      for (const s of [1, 2, 3] as const) view.revealedHands[s] = this.reviewState.players[s].hand.map(t => ({ ...t }));
+      (window as unknown as { __reviewRevealed?: number }).__reviewRevealed = Object.keys(view.revealedHands).length;
+      this.renderer.setHighlights([], []);
+      this.renderer.setSafety(null);
+      this.renderer.render(view, this.layout, this.opts.backs);
+      this.hud.waitHelper = false;
+      this.hud.update(view, [], view.tileSet === 'A' ? this.opts.backs.A : this.opts.backs.B);
+      this.hud.setHint(null);
+      this.hud.setSafetyAttrs(null);
+      return;
+    }
     if (!this.game) return;
     const r = this.game.round;
     const view = viewFor(r, 0);

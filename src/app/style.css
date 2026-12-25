@@ -571,3 +571,23 @@ button.stat-row { cursor: pointer; min-height: 30px; } .stat-row.dim { color: #9
 .daily-earn { font-weight: 600; color: #B8641E; }
 .daily-panel .verdict.ok { color: #1F7A4D; font-weight: 700; } .daily-panel .verdict.no { color: #B23A3A; font-weight: 700; }
 @media (max-height: 400px) { .daily-panel .sq-hand img { width: 28px; height: auto; } }
+
+/* Hand review: a side panel; the table lays itself out in the space left of it */
+.review-panel { position: fixed; top: 0; right: 0; bottom: 0; width: clamp(190px, 32vw, 280px); z-index: 12; background: #F7F3E8; color: #1E2A44;
+  display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) 10px; box-shadow: -6px 0 20px #0006; box-sizing: border-box; }
+.review-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.review-head h2 { font-size: 15px; margin: 0; }
+.review-count { margin: 0; font-size: 11px; color: #5A6478; }
+.review-body { flex: 1 1 auto; min-height: 0; overflow: auto; font-size: 13px; line-height: 1.35; }
+.review-body p { margin: 0 0 6px; }
+.review-flag { background: #FFF1D6; border-left: 3px solid #C98A1B; padding: 4px 6px; border-radius: 4px; }
+.review-ready p { font-size: 12px; }
+.review-ready .tiles img { width: 16px; height: auto; vertical-align: middle; margin-left: 1px; }
+.review-moments { display: flex; flex-wrap: wrap; gap: 4px; max-height: 64px; overflow: auto; }
+.review-moments button { font-size: 11px; padding: 2px 7px; border-radius: 999px; border: 1px solid #1F5C45; background: #fff; color: #1F5C45; cursor: pointer; }
+.review-moments button.riichi { border-color: #B23A3A; color: #B23A3A; }
+.review-moments button.end { background: #1F5C45; color: #fff; }
+.review-moments button[aria-current="true"] { outline: 2px solid #C98A1B; }
+.review-controls { display: flex; align-items: center; gap: 4px; }
+.review-controls input[type="range"] { flex: 1 1 auto; min-width: 0; }
+.review-controls .btn.small { padding: 4px 6px; }

@@ -32,6 +32,7 @@ import { playDeal } from '../render/dealSequence';
 import { Hud } from '../render/hud';
 import { InputGate } from '../render/input';
 import { showResult } from '../render/resultScreen';
+import { showHandReview } from './handReview';
 import { TableRenderer } from '../render/table';
 import { TextureBank } from '../render/textures';
 import { GameController } from './controller';
@@ -252,7 +253,10 @@ async function boot() {
           if (spec) await showBigHand(spec, { points: tierAward?.pts, tiles: [...mine.hand.map(t => t.kind), ...g.round.players[0].melds.flatMap(m => m.kinds)] });
         }
       }
-      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost }, earned);
+      // The hand review: real games only (lessons have their own teaching).
+      const log = !inLesson && !lessonGame ? ctl.lastHand : null;
+      const onReview = log && log.steps.length ? () => showHandReview({ ...log, names }, { show: s => ctl.showReview(s), setPanel: px => ctl.setReviewPanel(px) }) : undefined;
+      await showResult(g.round.result, names, g.round.scores, explain, 'Next hand', g.round.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, teach, { left: g.round.riichiSticks, cost: g.rules.riichiCost }, earned, onReview);
     },
     askKeepPlaying() {
       const wrap = document.createElement('div');

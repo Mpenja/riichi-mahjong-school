@@ -60,7 +60,7 @@ export function winningHandHtml(hand: { kind: number; red: boolean }[], melds: M
 const tiles = (kinds: { kind: number; red: boolean }[]) => `<div class="mini-hand">${kinds.slice().sort((a, b) => handSortKey(a.kind) - handSortKey(b.kind)).map(t => `<img alt="" src="${svgDataUri(tileFaceSvg(t.kind, t.red))}">`).join('')}</div>`;
 
 /** Shows how a hand ended. Every yaku line can be tapped for its explanation. Resolves on "Next hand". */
-export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand', backColor = '#E9B949', teach?: { title: string; kinds: number[] }, sticks?: { left: number; cost: number }, earned: { label: string; pts: number }[] = []): Promise<void> {
+export function showResult(result: RoundResult, names: string[], scoresAfter: number[], onTerm: (id: TermId) => void, buttonLabel = 'Next hand', backColor = '#E9B949', teach?: { title: string; kinds: number[] }, sticks?: { left: number; cost: number }, earned: { label: string; pts: number }[] = [], onReview?: () => Promise<void>): Promise<void> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay result';
   let html = '';
@@ -97,7 +97,7 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
   const delta = [0, 0, 0, 0];
   pays.forEach(p => { if (p.from !== -1) delta[p.from] -= p.amount; delta[p.to] += p.amount; });
   const side = `<table class="scores">${names.map((n, i) => `<tr><td>${esc(n)}</td><td>${scoresAfter[i].toLocaleString()}</td><td class="${delta[i] > 0 ? 'up' : delta[i] < 0 ? 'down' : ''}">${delta[i] ? (delta[i] > 0 ? '+' : '') + delta[i].toLocaleString() : ''}</td></tr>`).join('')}</table>`;
-  wrap.innerHTML = `<div class="panel result-panel"><div class="res-main">${html}</div><div class="res-side">${side}${doraHtml}<div class="row"><button class="btn next">${esc(buttonLabel)}</button><button class="btn view-table">View table</button></div></div></div>`;
+  wrap.innerHTML = `<div class="panel result-panel"><div class="res-main">${html}</div><div class="res-side">${side}${doraHtml}<div class="row"><button class="btn next">${esc(buttonLabel)}</button><button class="btn view-table">View table</button>${onReview ? '<button class="btn review-hand">Review hand</button>' : ''}</div></div></div>`;
   wrap.querySelectorAll<HTMLButtonElement>('button[data-term]').forEach(b => b.addEventListener('click', () => onTerm(b.dataset.term as TermId)));
   wrap.querySelectorAll<HTMLButtonElement>('button[data-fu-win]').forEach(b => b.addEventListener('click', () => {
     const w = result.type === 'win' ? result.wins[Number(b.dataset.fuWin)] : undefined;
@@ -112,6 +112,13 @@ export function showResult(result: RoundResult, names: string[], scoresAfter: nu
   document.body.append(bar);
   wrap.querySelector('.view-table')!.addEventListener('click', () => { wrap.hidden = true; bar.hidden = false; });
   bar.querySelector('.back')!.addEventListener('click', () => { bar.hidden = true; wrap.hidden = false; });
+  // "Review hand" steps back through the hand on the table; closing it brings the results back.
+  wrap.querySelector('.review-hand')?.addEventListener('click', async () => {
+    wrap.hidden = true;
+    await onReview!();
+    wrap.hidden = false;
+    wrap.querySelector<HTMLButtonElement>('.review-hand')?.focus();
+  });
   return new Promise(res => {
     const done = () => { wrap.remove(); bar.remove(); res(); };
     const btn = wrap.querySelector('.next') as HTMLButtonElement;
