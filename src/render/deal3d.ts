@@ -50,8 +50,10 @@ export async function wallsRise3d(L: TableLayout, backColor: string, durationMs:
 
   const start = performance.now();
   const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+  const size0 = `${window.innerWidth}x${window.innerHeight}`;
   await new Promise<void>(resolve => {
     const frame = () => {
+      if (`${window.innerWidth}x${window.innerHeight}` !== size0) { resolve(); return; }   // the phone turned: end now
       const el = performance.now() - start;
       stacks.forEach((s, i) => {
         const delay = s.wall * 0.12;
@@ -118,8 +120,11 @@ export async function shuffleIntoWalls3d(L: TableLayout, wall: Pick<PlayerView, 
   const radius = Math.max(20, (L.walls[0].y - cy) * 0.82);
 
   const start = performance.now();
+  const size0 = `${window.innerWidth}x${window.innerHeight}`;
   await new Promise<void>(resolve => {
     const frame = () => {
+      // the phone turned (the table moved under it): end now rather than land the tiles in the old places
+      if (`${window.innerWidth}x${window.innerHeight}` !== size0) { resolve(); return; }
       const t = Math.min(1, (performance.now() - start) / durationMs);
       spots.forEach((s, i) => {
         const p = shufflePose(i, t, s.spot, { x: cx, y: cy }, radius, s.floor);

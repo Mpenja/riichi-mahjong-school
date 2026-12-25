@@ -77,3 +77,15 @@ test('a new game opens with the shuffle that builds the walls, then the deal', a
   await expect(page.locator('canvas.shuffle-3d')).toHaveCount(0, { timeout: 10000 });
   await expect(page.locator('#a11y-hand')).toHaveAttribute('data-count', /^(13|14)$/, { timeout: 15000 });
 });
+
+test('turning the phone during the opening shuffle ends it right away instead of leaving it out of place', async ({ page }) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await graduate(page);
+  await page.goto('/');
+  await startGame(page);
+  await expect(page.locator('canvas.shuffle-3d')).toHaveCount(1, { timeout: 5000 });
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expect(page.locator('canvas.shuffle-3d')).toHaveCount(0, { timeout: 1200 });
+  await expect(page.locator('#a11y-hand')).toHaveAttribute('data-count', /^(13|14)$/, { timeout: 15000 });
+});
