@@ -16,6 +16,9 @@ import { showFanfare, showBigHand } from '../render/fanfare';
 import { fanfareFor } from '../road/fanfare';
 import { addGame, addHand, emptyStats, readyAfterDiscard, statsGameFor, statsHandFor, type StatsData } from '../stats/record';
 import { gameRecap } from '../stats/recap';
+import { isSolved, todayKey } from '../daily/progress';
+import { loadDaily, saveDaily } from '../persist/daily';
+import { showDailyPuzzle } from './dailyScreen';
 import { recapHtml } from '../render/recapView';
 import { loadStats, saveStats } from '../persist/stats';
 import { pickLine, type LineEvent } from '../ai/lines';
@@ -347,6 +350,9 @@ async function boot() {
     const fixed = [{ seat: 0 as Seat, kind: 'human' as const }, ...[1, 2, 3].map(s => ({ seat: s as Seat, kind: 'bot' as const, botId: STAR1[s - 1].id }))];
     await ctl.run(newGame(WRC, Number(params.get('seed')), fixed));
   }
+  // the daily puzzle: `?today=` pins the date for browser tests
+  const today = params.get('today') ?? todayKey();
+  let daily = await loadDaily();
   for (;;) {
     hud.root.hidden = true;
     const saved = await loadGame();
@@ -356,7 +362,7 @@ async function boot() {
     earn(creditAwards(lessonsDone, school), { toastPoints: true });
     const roadLine = `${road.graduated ? 'Graduated · ' : ''}${total(road).toLocaleString('en-US')} pts`;
     const choice = await showMenu(saved, ({ wrc: 'WRC', classic: 'Classic', house: 'House Rules', custom: 'Custom' } as const)[options.rulesetId], school.stars.length, roadLine,
-      fast ? null : { backColor: options.backs.A, still: matchMedia('(prefers-reduced-motion: reduce)').matches });
+      fast ? null : { backColor: options.backs.A, still: matchMedia('(prefers-reduced-motion: reduce)').matches }, !isSolved(daily, today));
     if (choice === 'stats') {
       await showStats(stats, id => showExplainer(id));
       continue;
@@ -375,6 +381,16 @@ async function boot() {
     }
     if (choice === 'yaku') {
       await showScoring(rulesFor(options), id => showExplainer(id));
+      continue;
+    }
+    if (choice === 'daily') {
+      await showDailyPuzzle({
+        rules: rulesFor(options), today, state: daily,
+        level: road.graduated || total(road) >= 800 ? 'advanced' : 'beginner',   // advanced from the road's ★★★ stop
+        defenseOpen: lessonOpen(road, 10),
+        onSolved: (st, award) => { daily = st; void saveDaily(st); if (award) earn([award]); },
+        onTerm: id => showExplainer(id),
+      });
       continue;
     }
     if (choice === 'school') {
