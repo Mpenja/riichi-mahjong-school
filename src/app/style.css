@@ -608,7 +608,7 @@ button.stat-row { cursor: pointer; min-height: 30px; } .stat-row.dim { color: #9
 .read-box .read-card { pointer-events: auto; background: none; border: none; padding: 0; color: #1F5C45; text-decoration: underline; font-size: 11px; cursor: pointer; }
 @media (max-height: 400px) { .read-box { font-size: 11px; padding: 6px 8px; } .read-box .read-title { font-size: 12px; } }
 /* on the smallest phones the waiting strip stays one line (cut short) instead of wrapping down over the left player's name */
-@media (max-width: 600px), (max-height: 330px) {
+@media (max-height: 330px) {
   .riichi-panel.waiting .wp-line { min-width: 0; }
   .riichi-panel.waiting .wp-more { flex-wrap: nowrap; overflow: hidden; min-width: 0; }
 }

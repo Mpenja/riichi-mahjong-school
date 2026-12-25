@@ -149,6 +149,8 @@ export class Hud {
       return b;
     }));
     const turn = view.awaiting.kind === 'turn' ? view.awaiting.seat : -1;
+    // the labels are rebuilt below: a keyboard user on a read button keeps their place
+    const focusedRead = (document.activeElement as HTMLElement | null)?.dataset?.readSeat;
     this.oppLabels.forEach((el, i) => {
       const seat = i + 1;
       const wind = (seat - view.dealer + 4) % 4;
@@ -160,7 +162,8 @@ export class Hud {
     this.a11yHand.dataset.pond = String(view.players[0].discards.length);
     const seatWind = ['East', 'South', 'West', 'North'][(view.seat - view.dealer + 4) % 4];
     // compact so it fits beside the hand on small phones: the English wind name is for screen readers
-    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}<span class="sr-only"> ${seatWind}</span>${view.seat === view.dealer ? `<span class="pl-dealer">${this.term('dealer', 'dealer')}</span>` : ''}</span><span class="pl-name">${escHtml(this.playerName)}</span><span class="pl-pts">${view.scores[0].toLocaleString()}</span>${this.readButton(0, 'your pond', view)}`;
+    this.label.innerHTML = `<span class="seat">${this.term('seat_wind', ['東', '南', '西', '北'][(view.seat - view.dealer + 4) % 4])}<span class="sr-only"> ${seatWind}</span>${view.seat === view.dealer ? `<span class="pl-dealer">${this.term('dealer', 'dealer')}</span>` : ''}</span><span class="pl-name">${escHtml(this.playerName)}</span><span class="pl-pts">${view.scores[0].toLocaleString()}</span>${this.readButton(0, 'your own discards', view)}`;
+    if (focusedRead !== undefined) this.root.querySelector<HTMLElement>(`[data-read-seat="${focusedRead}"]`)?.focus({ preventScroll: true });
   }
 
   private readButton(seat: number, who: string, view: PlayerView): string {

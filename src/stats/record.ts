@@ -56,7 +56,8 @@ export function statsHandFor(g: GameState, gameId: string, track: { readyTurn?: 
         result: 'won', byTsumo: mine.from === null, han: s.han, limit: s.limit, yaku: s.yaku.map(y => y.id),
         dora: s.dora, red: s.red, ippatsu: s.yaku.some(y => y.id === 'ippatsu'), hardWait: s.fuParts.some(p => p.id === 'wait'),
         // the hand's own value: what the others paid, less the honba (repeat-counter) bonus on top
-        points: res.payments.filter(p => p.to === 0 && p.from !== -1).reduce((a, p) => a + p.amount, 0) - r.honba * (g.rules.honbaRon ?? 300),
+        // (the honba bonus goes only to the first winner of a multiple ron)
+        points: res.payments.filter(p => p.to === 0 && p.from !== -1).reduce((a, p) => a + p.amount, 0) - (res.wins[0].seat === 0 ? r.honba * (g.rules.honbaRon ?? 300) : 0),
         winTurn: me.discards.length,
       });
       if (h.riichi) h.ura = s.ura;

@@ -73,3 +73,12 @@ test('a win\'s points are the hand\'s own value, without the honba bonus; an abo
   const ab = statsHandFor({ ...g, round: { ...g.round, result: { type: 'abortive', reason: 'suufon', wind: 27 } } } as unknown as GameState, '42', {});
   expect(ab.abortive).toBe(true);
 });
+
+test('a second ron winner keeps the full hand value (honba goes only to the first winner)', () => {
+  const g = game();
+  const score = { yaku: [{ id: 'tanyao', han: 1, yakuman: 0 }], dora: 0, ura: 0, red: 0, han: 1, fu: 30, fuParts: [], limit: null, yakumanCount: 0 };
+  const round = { ...g.round, honba: 4, scores: [31000, 27800, 30000, 31200],
+    result: { type: 'win', wins: [{ seat: 3, from: 1, score, hand: [], winTile: tile(5) }, { seat: 0, from: 1, score, hand: [], winTile: tile(5) }],
+      payments: [{ from: 1, to: 3, amount: 1000 + 1200 }, { from: 1, to: 0, amount: 1000 }], doraIndicators: [], uraIndicators: [] } };
+  expect(statsHandFor({ ...g, round } as unknown as GameState, '42', {}).points).toBe(1000);
+});

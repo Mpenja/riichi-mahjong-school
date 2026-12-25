@@ -85,3 +85,16 @@ test('no read buttons when discard reads are off', async ({ page }) => {
   await start(page, false);
   await expect(page.getByRole('button', { name: /^Discard reads for/ })).toHaveCount(0);
 });
+
+test('keyboard focus stays on a read button while the table updates', async ({ page }) => {
+  await start(page);
+  const btn = page.locator('[data-read-seat="0"]');
+  await btn.focus();
+  const pond = Number(await page.locator('#a11y-hand').getAttribute('data-pond'));
+  await untilMyTurn(page);                                   // the computer players took their turns meanwhile
+  await page.locator('#a11y-hand button:not([disabled])').last().evaluate((x: HTMLButtonElement) => x.click());
+  await expect(page.locator('#a11y-hand')).toHaveAttribute('data-pond', String(pond + 1));
+  await btn.focus();
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (document.activeElement as HTMLElement | null)?.dataset.readSeat)).toBe('0');
+});
