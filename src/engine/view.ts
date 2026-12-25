@@ -29,6 +29,8 @@ export interface PlayerView {
   awaiting: Awaiting;
   claimTile: Tile | null;
   result?: RoundResult;
+  /** Your own winning tiles you passed on: since your last turn, and while in riichi (for furiten). */
+  passed?: { sinceTurn: TileKind[]; afterRiichi: TileKind[] };
   /** Hands shown face up once the hand is over: winners, and tenpai players at a draw. */
   revealedHands: Partial<Record<Seat, Tile[]>>;
 }
@@ -47,6 +49,7 @@ export function viewFor(s: RoundState, seat: Seat): PlayerView {
     awaiting: s.awaiting.kind === 'claims' ? { ...s.awaiting, discard: { ...s.awaiting.discard } } : { ...s.awaiting },
     claimTile: s.awaiting.kind === 'claims' ? { ...s.awaiting.discard } : null,
     result: revealHands ? structuredClone(s.result) : undefined,
+    passed: { sinceTurn: me.passedSinceOwnTurn.slice(), afterRiichi: me.passedAfterRiichi.slice() },
     revealedHands: revealedFor(s),
   };
 }

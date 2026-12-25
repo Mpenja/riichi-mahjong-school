@@ -39,6 +39,8 @@ export class GameController {
   showHints = false;
   /** The tenpai panel (which discards leave you ready); lessons 13–18 switch it off for their puzzles. */
   showReady = true;
+  /** True while the deal (or the opening shuffle) plays. */
+  dealing = false;
   /** Safety markers: on with hints, or for the rest of a hand once the coach explained an opponent's riichi. */
   showSafety = false;
   private rng = createRng(Date.now() >>> 0);
@@ -79,7 +81,7 @@ export class GameController {
     this.renderer.setSafety(this.showSafety ? safetyMarks(view) : null);
     this.renderer.render(view, this.layout, this.opts.backs);
     this.hud.readyHelper = this.showReady;
-    this.hud.waitHelper = this.showHints;   // the while-you-wait strip is a hint
+    this.hud.waitHelper = this.showHints && !this.dealing;   // the while-you-wait strip is a hint; not while the deal plays
     this.hud.update(view, legal, view.tileSet === 'A' ? this.opts.backs.A : this.opts.backs.B);
     this.hud.setHint(this.showHints && legal.some(a => a.type === 'discard') ? hintLine(view) : null);
     this.hud.setSafetyAttrs(this.showSafety ? safetyMarks(view) : null);

@@ -81,6 +81,10 @@ export class Hud {
     place(this.hint, { ...L.callout, h: Math.min(L.callout.h, 64) });
     place(this.label, L.playerLabel);
     this.oppLabels.forEach((el, i) => place(el, L.oppLabels[i]));
+    // the waiting strip sits between the 役 button and the top player's name, wrapping rather than covering it
+    const stripLeft = Math.max(4, L.opponents[2].x) + L.opponents[2].w + 12;
+    this.riichiPanel.style.setProperty('--wait-left', `${stripLeft}px`);
+    this.riichiPanel.style.setProperty('--wait-max', `${Math.max(200, L.oppLabels[1].x - stripLeft - 8)}px`);
   }
 
   update(view: PlayerView, legal: Action[], backColor = '#E9B949') {
@@ -162,6 +166,7 @@ export class Hud {
       const ready = ids.filter(id => discardPreview(view, id, false).waits.length > 0);
       if (ready.length) return this.showDiscardPanel(view, 'tenpai', ready, backColor);
     }
+    if (!view.result && !myTurn && view.hand.length % 3 === 2 && this.riichiPanel.classList.contains('waiting')) return;   // just drew; your moves come next — no flicker
     if (this.readyHelper && this.waitHelper) {
       // waiting: a ready hand between your turns, or your own turn after riichi (only the drawn tile can go)
       const ownRiichiTurn = myTurn && view.players[view.seat].riichi !== 'none';
@@ -183,7 +188,7 @@ export class Hud {
     if (key === this.waitingKey && panel.classList.contains('show')) return;
     this.waitingKey = key;
     if (this.tenpaiHidden) {
-      panel.className = 'riichi-panel show tucked';
+      panel.className = 'riichi-panel show tucked waiting';
       panel.innerHTML = '<button class="rp-open">テンパイ Waiting · show winning tiles</button>';
       panel.querySelector('button')!.addEventListener('click', () => { this.tenpaiHidden = false; this.showWaitingPanel(view, p, backColor); });
       return;
@@ -196,21 +201,21 @@ export class Hud {
       const lo = Math.min(...v), hi = Math.max(...v);
       return lo === hi ? n(lo) : `${n(lo)}–${n(hi)}`;
     };
-    const ron = p.furiten ? `<span class="rp-bad">${this.term('furiten', 'furiten')}: no ron</span>` : (range(p.waits.map(w => w.ron)) ? `${this.term('ron', 'Ron')} ${range(p.waits.map(w => w.ron))}` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')} for ron</span>`);
-    const tsumo = range(p.waits.map(w => w.tsumo)) ? `${this.term('tsumo', 'Tsumo')} ${range(p.waits.map(w => w.tsumo))}` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')}</span>`;
+    const sum = p.live.length ? p.live : p.waits;        // the one line counts only tiles that can still come
+    const ron = p.furiten ? '<span class="rp-bad">furiten: no ron</span>' : (range(sum.map(w => w.ron)) ? `Ron ${range(sum.map(w => w.ron))}` : '<span class="rp-bad">no yaku for ron</span>');
+    const tsumo = range(sum.map(w => w.tsumo)) ? `Tsumo ${range(sum.map(w => w.tsumo))}` : '<span class="rp-bad">no yaku</span>';
     const rows = p.waits.map(w => `<div class="wp-row${w.remaining === 0 ? ' dead' : ''}"><figure${this.termLevel !== 'off' ? ` data-tile-card="${w.kind}"` : ''}>${img(w.kind)}<figcaption>${w.remaining} left</figcaption></figure>
-      <span>${p.furiten ? `<span class="rp-bad">no ron</span>` : w.ron !== null ? `Ron ${n(w.ron)}` : '<span class="rp-bad">no yaku for ron</span>'}</span>
-      <span>${w.tsumo !== null ? `Tsumo ${n(w.tsumo)} <span class="rp-left">(${w.tsumoSplit})</span>` : '<span class="rp-bad">no yaku</span>'}</span></div>`).join('');
-    const notes = [p.riichi ? 'Before ura dora and ippatsu, which can add more.' : 'What the hand is worth now, before bonus sticks.'];
-    if (p.furiten) notes.push('Furiten: a winning tile is in your own discards, so you can only win by tsumo.');
+      <span>${p.furiten ? `<span class="rp-bad">no ron</span>` : w.ron !== null ? `${this.term('ron', 'Ron')} ${n(w.ron)}` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')} for ron</span>`}</span>
+      <span>${w.tsumo !== null ? `${this.term('tsumo', 'Tsumo')} ${n(w.tsumo)} <span class="rp-left">(${w.tsumoSplit})</span>` : `<span class="rp-bad">${this.term('yaku_nashi', 'no yaku')}</span>`}</span></div>`).join('');
+    const notes = [p.riichi ? 'Could be more with ura dora, ippatsu, a red five, the last tile, or counters and sticks.' : 'Could be more with a red five, the last tile, or counters and sticks.'];
+    if (p.furitenReason === 'own_discard') notes.push(`${this.term('furiten', 'Furiten')}: a winning tile is in your own discards, so you can only win by tsumo.`);
+    if (p.furitenReason === 'temporary') notes.push(`${this.term('furiten', 'Furiten')}: you passed a winning tile, so no ron until your next turn. Tsumo still wins.`);
+    if (p.furitenReason === 'riichi_permanent') notes.push(`${this.term('furiten', 'Furiten')}: you passed a winning tile after riichi, so you can only win by tsumo for the rest of the hand.`);
     panel.className = `riichi-panel show waiting${this.waitingOpen ? ' open' : ''}`;
-    panel.innerHTML = `<div class="wp-line"><div class="wp-more" role="button" tabindex="0" aria-expanded="${this.waitingOpen}">${this.term('tenpai', 'テンパイ')}<span class="sr-only"> Waiting on</span> <span class="wp-tiles">${p.waits.map(w => img(w.kind)).join('')}</span> · ${ron} · ${tsumo}</div><button class="rp-hide" aria-label="Hide the tenpai helper">Hide</button></div>
+    panel.innerHTML = `<div class="wp-line"><button class="wp-more" aria-expanded="${this.waitingOpen}" aria-label="Waiting: show each winning tile">テンパイ <span class="wp-tiles">${sum.map(w => img(w.kind)).join('')}</span> · ${ron} · ${tsumo}</button><button class="rp-hide" aria-label="Hide the tenpai helper">Hide</button></div>
       ${this.waitingOpen ? `<div class="wp-rows">${rows}</div><p class="rp-note">${notes.join(' ')}</p>` : ''}`;
-    // a div acting as the button, because the term words inside it are buttons of their own
-    const more = panel.querySelector<HTMLElement>('.wp-more')!;
-    const toggle = (e: Event) => { if ((e.target as HTMLElement).closest('.hud-term')) return; this.waitingOpen = !this.waitingOpen; this.showWaitingPanel(view, p, backColor); };
-    more.addEventListener('click', toggle);
-    more.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(e); } });
+    // the one line is plain text in a real button (the words' cards are in the detail rows and notes below)
+    panel.querySelector('.wp-more')!.addEventListener('click', () => { this.waitingOpen = !this.waitingOpen; this.waitingKey = ''; this.showWaitingPanel(view, p, backColor); });
     panel.querySelector('.rp-hide')!.addEventListener('click', () => { this.tenpaiHidden = true; this.showWaitingPanel(view, p, backColor); });
   }
 

@@ -1,3 +1,4 @@
+import { furitenState, type FuritenReason } from './furiten';
 import { payments, scoreHand } from './score';
 import { waits } from './shanten';
 import { EAST, type Seat, type TileKind } from './tiles';
@@ -37,18 +38,21 @@ export function discardPreview(v: PlayerView, discardId: number, withRiichi: boo
 }
 
 export interface WaitingWait extends RiichiWait { tsumoSplit: string | null }
-export interface WaitingPreview { waits: WaitingWait[]; furiten: boolean; noYaku: boolean; riichi: boolean }
+export interface WaitingPreview { waits: WaitingWait[]; live: WaitingWait[]; furiten: boolean; furitenReason: FuritenReason | null; noYaku: boolean; riichi: boolean }
 
 /**
  * While the player waits (a ready hand, not their turn to discard): each winning tile, how many are left,
  * and what ron and tsumo pay as things stand: no ura dora, ippatsu, honba or sticks, so a real win can be larger.
  */
 export function waitingPreview(v: PlayerView): WaitingPreview | null {
+  if (v.result) return null;                                // the hand is over
   if (v.hand.length % 3 !== 1) return null;                 // 14 (or 11, 8...) tiles: it's a turn to discard
   const me = v.players[v.seat];
   const ws = waits(v.hand.map(t => t.kind), me.melds.length);
   if (!ws.length) return null;
-  const furiten = ws.some(w => me.discards.some(d => d.tile.kind === w));
+  const f = furitenState({ waits: ws, ownDiscards: me.discards.map(d => d.tile.kind), passedSinceOwnTurn: v.passed?.sinceTurn ?? [],
+    passedAfterRiichi: v.passed?.afterRiichi ?? [], riichi: me.riichi !== 'none' });
+  const furiten = f.furiten;
   const pay = valuer(v, v.hand, me.riichi);
   const visible = visibleCounts(v);
   const isDealer = v.seat === v.dealer;
@@ -61,7 +65,7 @@ export function waitingPreview(v: PlayerView): WaitingPreview | null {
     };
   });
   const noYaku = out.every(w => w.tsumo === null && w.ron === null);
-  return { waits: out, furiten, noYaku, riichi: me.riichi !== 'none' };
+  return { waits: out, live: out.filter(w => w.remaining > 0), furiten, furitenReason: f.reason, noYaku, riichi: me.riichi !== 'none' };
 }
 
 /** "700/1,300" (from each non-dealer / from the dealer), or "1,300 all" when the dealer wins. */

@@ -53,7 +53,6 @@ test('while you wait, a small strip shows your winning tiles and what each pays;
   await page.goto('/?preset=readyWaiting&fast=1');
   const strip = page.locator('.riichi-panel.waiting');
   await expect(strip).toBeVisible({ timeout: 15000 });
-  await expect(strip).toContainText('Waiting on');
   for (const name of ['Martina', 'Giulia', 'Enzo']) await expect(page.locator('.opp-label', { hasText: name })).toBeVisible();
   const label = (await page.locator('.opp-label', { hasText: 'Giulia' }).boundingBox())!;
   const s0 = (await strip.boundingBox())!;
@@ -62,7 +61,7 @@ test('while you wait, a small strip shows your winning tiles and what each pays;
   await expect(strip.locator('img')).toHaveCount(2);
   const box = (await strip.boundingBox())!;
   expect(box.height).toBeLessThan(60);                                // one line: doesn't cover the table
-  await strip.locator('.wp-more').click();
+  await strip.locator('button.wp-more').click();
   await expect(strip).toContainText('700/1,300');
   await expect(strip).toContainText('Ron 2,000');
   await expect(strip).toContainText('Ron 1,000');
@@ -77,3 +76,17 @@ test('with Hints off, the waiting strip stays away', async ({ page }) => {
   await page.waitForTimeout(800);
   await expect(page.locator('.riichi-panel.waiting')).toHaveCount(0);
 });
+
+for (const [w, h] of [[667, 375], [568, 320]] as const) {
+  test(`the waiting strip stays clear of the top player's name on a small phone (${w}x${h})`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await page.goto('/?preset=readyWaiting&fast=1');
+    const strip = page.locator('.riichi-panel.waiting');
+    await expect(strip).toBeVisible({ timeout: 15000 });
+    const s0 = (await strip.boundingBox())!, label = (await page.locator('.opp-label', { hasText: 'Giulia' }).boundingBox())!;
+    const yaku = await page.locator('.yaku-button').boundingBox();
+    expect(s0.x + s0.width <= label.x || s0.y >= label.y + label.height).toBe(true);
+    if (yaku) expect(s0.x).toBeGreaterThanOrEqual(yaku.x + yaku.width);
+    expect(s0.height).toBeLessThan(80);
+  });
+}

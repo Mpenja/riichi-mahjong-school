@@ -51,3 +51,29 @@ test('tsumo split: a dealer is paid by everyone the same; otherwise less by the 
   expect(tsumoSplit([1300, 1300, 1300], true)).toBe('1,300 all');
   expect(tsumoSplit([700, 1300, 700], false)).toBe('700/1,300');
 });
+
+test('passing a winning tile: furiten until your next turn (or for the rest of the hand in riichi), and the reason says which (final review)', () => {
+  // the dealer (right player) throws your 6 of characters first thing; you pass
+  let s = startRound({ seed: 7, dealer: 1, roundWind: EAST, roundNumber: 1, honba: 0, riichiSticks: 0, scores: [30000, 30000, 30000, 30000], tileSet: 'A', rules: WRC,
+    preset: { hands: ['234m567p345s66s45m', '6m11m999m111p999p', '555p777s888s22p3p', '222z333z444z78s8p'], live: '1z1z1z1z', dead: '5z5z5z5z6z6z6z6z7z7z7z7z9s9s' } });
+  const six = s.players[1].hand.find(t => t.kind === k('6m'))!;
+  s = applyAction(s, 1, { type: 'discard', tileId: six.id }).state;
+  expect(legalActions(s, 0).some(a => a.type === 'ron')).toBe(true);
+  s = applyAction(s, 0, { type: 'pass' }).state;
+  while (s.awaiting.kind === 'claims') { const who = s.awaiting.seats.find(i => s.claim!.responses[i] === undefined)!; s = applyAction(s, who, { type: 'pass' }).state; }
+  const p = waitingPreview(viewFor(s, 0))!;
+  expect(p.furiten).toBe(true);
+  expect(p.furitenReason).toBe('temporary');
+  expect(p.waits.every(w => w.ron === null)).toBe(true);
+});
+
+test('after the hand is over there is nothing to show (final review)', () => {
+  const v = viewFor(at('234m567p345s66s45m', 1), 0);
+  expect(waitingPreview({ ...v, result: { type: 'exhaustive', tenpai: [0], payments: [] } as never })).toBeNull();
+});
+
+test('a winning tile with none left is left out of the one-line summary (final review)', () => {
+  const v = viewFor(at('234m567p345s66s45m', 1), 0);
+  const p = waitingPreview(v)!;
+  expect(p.live.map(w => w.kind)).toEqual(p.waits.filter(w => w.remaining > 0).map(w => w.kind));
+});

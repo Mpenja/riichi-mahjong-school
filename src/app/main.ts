@@ -133,6 +133,7 @@ async function boot() {
       const midHand = r.players.some(p => p.discards.length > 0 || p.melds.length > 0) || !!r.result;
       if (midHand) { renderer.diceShown = null; ctl.redraw(); return; }
       sound.play('shuffle');
+      ctl.dealing = true;
       await playDeal({
         setDice: d => { renderer.diceShown = d; ctl.redraw(); },
         setWalls: v => { renderer.wallsVisible = v; ctl.redraw(); },
@@ -142,6 +143,7 @@ async function boot() {
         shuffle3d: ms => shuffleIntoWalls3d(ctl.layout, r.wall, r.tileSet === 'A' ? ctl.backs.A : ctl.backs.B, ms),
         sfx: id => sound.play(id),
       }, r.wall, reduced, { shuffle: g.handIndex === 0 && !inLesson });   // a new game opens with the shuffle that builds the walls
+      ctl.dealing = false;
       renderer.diceShown = null;
     },
     async onEvents(events, state) {
