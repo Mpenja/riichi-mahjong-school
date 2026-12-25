@@ -66,3 +66,18 @@ test('kans happen in a realistic share of hands across the cast', () => {
   expect(share).toBeGreaterThan(0.01);
   expect(share).toBeLessThan(0.2);
 }, 120_000);
+
+test('review: a closed kan in a hand that is already open does not claim the hand stays closed', () => {
+  const s = turn('123m456p9s1111z', [{ type: 'pon', kind: 33, from: 2 }]);
+  const r = d(s, 0);
+  expect(r.action).toEqual({ type: 'kan', kind: EAST, variant: 'closed' });
+  expect(r.reason).not.toMatch(/stays closed/);
+});
+
+test('review: no kan that leaves an open hand without a yaku (all-simples only, kanning a terminal)', () => {
+  // open with a chi of simples: all-simples is the only yaku, so a kan of 1 bamboo would leave none
+  const s = turn('678p234s5m1111s', []);
+  s.players[0].melds = [{ type: 'chi', kinds: [2, 3, 4], open: true, from: 3, tileIds: [3000, 3001, 3002] }];
+  expect(legalActions(s, 0).some(a => a.type === 'kan')).toBe(true);
+  expect(d(s, 0).action.type).not.toBe('kan');
+});

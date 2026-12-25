@@ -74,3 +74,12 @@ test('review: with a side panel taking width, your hand still fits in the space 
   // and the normal game is unchanged
   expect(computeTableLayout(844, 390).handTile.w).toBe(Math.round(Math.round(0.13 * 390) * 0.75));
 });
+
+test('review: the top player\'s name goes on whichever side of their tiles has more room', () => {
+  for (const [W, H, panel] of [[1024, 768, 280], [568, 320, 190], [600, 580, 0], [660, 660, 0], [844, 390, 270], [844, 390, 0]]) {
+    const L = computeTableLayout(W, H, { left: 0, right: panel });
+    const top = L.opponents[1];
+    const room = Math.max(W - panel - top.x - top.w, top.x - L.opponents[2].x - L.opponents[2].w);
+    expect(L.oppLabels[1].w, `${W}x${H}+${panel}`).toBeGreaterThanOrEqual(room - 40);
+  }
+});

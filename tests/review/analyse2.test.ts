@@ -107,7 +107,7 @@ test('review: a call or ron you turned down shows up', () => {
     for (const st of log.steps) {
       if (st.seat !== 0 || st.action.type !== 'pass' || st.before.awaiting.kind !== 'claims') continue;
       const could = legalActions(st.before, 0).filter(a => a.type !== 'pass');
-      if (!could.length) continue;
+      if (!could.length || could.every(a => a.type === 'chi')) continue;   // a plain chi let go isn't worth its own step
       seen++;
       expect(steps.some(r => r.text.includes('You could have called'))).toBe(true);
     }

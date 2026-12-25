@@ -101,6 +101,13 @@ function bestAfterDiscard(kinds: TileKind[], melds: number): number {
   return best;
 }
 
+/** An open hand with no value-tile set can only win with all-simples: a kan of a terminal or honor would leave it no yaku. */
+function kanKeepsYaku(view: PlayerView, k: TileKind): boolean {
+  if (!view.players[view.seat].melds.some(m => m.open)) return true;
+  if (isValueHonor(view, k)) return true;
+  return !needsSimples(view) || !isTerminalOrHonor(k);
+}
+
 /** A kan on your own turn (closed, or adding the fourth tile to a pon): taken when it doesn't slow the hand.
  *  It gives an extra dora (for everyone) and a replacement draw. Cautious players hold off while someone else is in
  *  riichi, since the new dora may feed that hand; an added kan is skipped then too, as it can be robbed (chankan). */
@@ -122,8 +129,10 @@ function decideOwnKan(view: PlayerView, legal: Action[], p: Personality, rng: Rn
     for (let i = 0; i < (a.variant === 'closed' ? 4 : 1); i++) rest.splice(rest.indexOf(a.kind), 1);
     // after the kan comes a replacement draw: compare the hand without those tiles against the best plain discard
     if (shanten(rest, a.variant === 'closed' ? melds + 1 : melds) > bestAfterDiscard(kinds, melds)) continue;
+    if (!kanKeepsYaku(view, a.kind)) continue;
+    const open = me.melds.some(m => m.open);
     return a.variant === 'closed'
-      ? { action: a, reason: `I have all four ${name(a.kind)}, so I declare a closed kan: one more dora, a replacement draw, and my hand stays closed.` }
+      ? { action: a, reason: `I have all four ${name(a.kind)}, so I declare a closed kan: one more dora and a replacement draw${open ? '' : ', and my hand stays closed'}.` }
       : { action: a, reason: `I drew the fourth ${name(a.kind)} for my pon, so I add it to make a kan: one more dora and a replacement draw.` };
   }
   return null;
@@ -293,7 +302,7 @@ function decideClaim(view: PlayerView, legal: Action[], p: Personality, rng: Rng
     const otherRiichi = view.players.some((pl, i) => i !== view.seat && pl.riichi !== 'none');
     const rest = kinds.filter(k => k !== tile.kind);
     const slows = shanten(rest, meldCount + 1) > before;
-    if ((yakuhai || handOpen) && !slows && (!otherRiichi || p.habits.neverFolds) && rng.next() < p.habits.callEagerness * 0.6)
+    if ((yakuhai || (handOpen && kanKeepsYaku(view, tile.kind))) && !slows && (!otherRiichi || p.habits.neverFolds) && rng.next() < p.habits.callEagerness * 0.6)
       return { action: openKan, reason: `I call kan on the ${name(tile.kind)}${yakuhai ? ' — a value tile, so the set scores' : ''}: one more dora and a replacement draw.` };
   }
   for (const a of legal) {
@@ -328,7 +337,7 @@ export function decide(view: PlayerView, legal: Action[], p: Personality, rng: R
     const reason = `Under ${p.habits.minHan} han? Not worth it — I'm playing for more.`;
     if (win.type === 'ron') return { action: { type: 'pass' }, reason };
     const turn = decideTurn(view, legal.filter(a => a.type !== 'tsumo'), p, rng);
-    return { action: turn.action, reason };
+    return { action: turn.action, reason: turn.action.type === 'kan' ? `${reason} ${turn.reason}` : reason };
   }
   if (win) return { action: win, reason: win.type === 'tsumo' ? 'I drew my winning tile — tsumo!' : 'That tile completes my hand — ron!' };
   if (view.awaiting.kind === 'claims') return decideClaim(view, legal, p, rng);

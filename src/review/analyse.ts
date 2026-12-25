@@ -85,7 +85,7 @@ function claimStep(group: LogStep[], names: string[]): LogStep & { text: string 
   const could = yours ? [...new Set(legalActions(yours.before, 0).filter(a => a.type !== 'pass').map(a => a.type))] : [];
   const tileKind = before.claim?.tile.kind;
   const passNote = could.length
-    ? ` You could have called ${could.join(' or ')}${tileKind !== undefined ? ` on the ${name(tileKind)}` : ''}, and let it go.${could.includes('ron') ? (before.players[0].riichi !== 'none' ? ' In riichi, that means no more ron for the rest of the hand (furiten).' : ' That means no ron until your next discard (furiten).') : ''}`
+    ? ` You could have called ${could.join(' or ')}${tileKind !== undefined ? ` on the ${name(tileKind)}` : ''}, and let it go.${could.includes('ron') && !after.result ? (before.players[0].riichi !== 'none' ? ' In riichi, that means no more ron for the rest of the hand (furiten).' : ' That means no ron until your next discard (furiten).') : ''}`
     : '';
   const chankan = before.claim?.kind === 'chankan';
   const r = after.result;
@@ -103,7 +103,8 @@ function claimStep(group: LogStep[], names: string[]): LogStep & { text: string 
   }
   const caller = ([0, 1, 2, 3] as Seat[]).find(s => after.players[s].melds.length > before.players[s].melds.length);
   if (caller === undefined) {                                   // everyone passed: only worth a step if you let something go
-    return yours && passNote ? { ...yours, before, after, text: passNote.trim() } : null;
+    const onlyChi = could.length === 1 && could[0] === 'chi';
+    return yours && passNote && !onlyChi ? { ...yours, before, after, text: passNote.trim() } : null;
   }
   const call = group.find(g => g.seat === caller && g.action.type !== 'pass') ?? group.at(-1)!;
   const what = call.action.type === 'kan' ? `called kan on the ${name(call.action.kind)}` : `called ${call.action.type}`;
