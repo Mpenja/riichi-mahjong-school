@@ -1,8 +1,8 @@
 import type { Ruleset } from '../engine/rules';
-import { termForTile, type TileKind } from '../engine/tiles';
+import { doraFromIndicator, termForTile, type TileKind } from '../engine/tiles';
 import type { TermId } from '../explain/terms';
 import { dailyPuzzle, discardOptions, type Level, type Puzzle } from '../daily/generate';
-import { attemptFor, dailyAward, lastDays, noteAttempt, recordAnswer, streak, type DailyState } from '../daily/progress';
+import { attemptFor, dailyAward, isSolved, lastDays, noteAttempt, recordAnswer, streak, type DailyState } from '../daily/progress';
 import type { Award } from '../road/road';
 import { svgDataUri, tileFaceSvg } from '../render/tileArt';
 import { feedback } from '../school/choices';
@@ -39,7 +39,7 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
   document.body.append(wrap);
   let state = deps.state;
   let date = deps.today;
-  let p: Puzzle, tries = 0, hint = false, picked: TileKind[] = [], wrong: TileKind | number | null = null, done = false, firstPick: TileKind | null = null, earned: Award | null = null, showHint = false;
+  let p: Puzzle, tries = 0, hint = false, picked: TileKind[] = [], wrong: TileKind | number | null = null, done = false, firstPick: TileKind | null = null, earned: Award | null = null, showHint = false, review = false;
 
   const load = (d: string) => {
     date = d;
@@ -49,6 +49,9 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
     if (d === deps.today && !was.level) { state = noteAttempt(state, d, { tries: 0, hint: false, level }); deps.onSave(state); }
     p = dailyPuzzle(d, level, deps.rules, { defenseOpen: deps.defenseOpen });
     tries = was.tries; hint = was.hint; picked = []; wrong = null; done = false; firstPick = null; earned = null; showHint = hint;
+    // Already solved: show how it went (answer marked, explanation), with Try it again for practice.
+    review = isSolved(state, d);
+    if (review) { done = true; tries = state.days[d].tries; hint = state.days[d].hint; }
     live.textContent = '';
     render();
   };
@@ -86,7 +89,10 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
       const best = opts[0];
       const tiles = (o: typeof best) => o.accepts.map(a => `<span class="acc">${img(a.kind)}<small>${a.remaining}</small></span>`).join('');
       const theirs = firstPick !== null ? opts.find(o => o.kind === firstPick) : undefined;
-      return `<p>Throwing the <b>${esc(name(best.kind))}</b> keeps <b>${best.live}</b> tiles that help:</p><div class="daily-acc">${tiles(best)}</div>`
+      // Throwing the dora surprises beginners: say why speed comes first.
+      const keepDora = best.kind === doraFromIndicator(p.doraIndicator) ? opts.find(o => o.kind !== best.kind) : undefined;
+      const doraNote = keepDora ? `<p class="daily-dora-note">Yes, it's the dora. But keeping it would leave you ${keepDora.shanten > best.shanten ? 'further from ready' : `<b>${best.live - keepDora.live}</b> fewer tiles that help`}. Speed first: a dora in a hand that never wins is worth nothing.</p>` : '';
+      return `<p>Throwing the <b>${esc(name(best.kind))}</b> keeps <b>${best.live}</b> tiles that help:</p><div class="daily-acc">${tiles(best)}</div>${doraNote}`
         + (theirs ? `<p>Your first pick, the ${esc(name(theirs.kind))}, kept ${theirs.live}${theirs.shanten > best.shanten ? ' and moved you further from ready' : ''}.</p>` : '')
         + `<p class="note">Counted from what you can see: your hand and the dora indicator.</p>`;
     }
@@ -129,15 +135,15 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
     const practice = date !== deps.today;
     const verdict = done
       ? `<div class="daily-result"><p class="verdict ok">✓ Right${tries > 1 ? ` (${tries} tries)` : ''}</p>${explanation()}
-          <p class="daily-earn">${practice ? 'Practice: points and streaks count on the day itself.' : [earned ? `+${earned.pts} road points` : '', s ? `${s}-day streak` : ''].filter(Boolean).join(' · ')}</p></div>`
+          <p class="daily-earn">${review ? `Solved${state.days[date].onTheDay ? ' on the day' : ''}. <button class="btn small ghost" data-again>Try it again</button>` : practice ? 'Practice: points and streaks count on the day itself.' : [earned ? `+${earned.pts} road points` : '', s ? `${s}-day streak` : ''].filter(Boolean).join(' · ')}</p></div>`
       : wrong !== null ? '<p class="verdict no">✗ Not quite. Try again.</p>' : '';
     // Redrawing replaces the buttons: keep the scroll place and which button had focus.
     const scrollers = [wrap, host.querySelector<HTMLElement>('.daily-panel')].map(e => e ? e.scrollTop : 0);
     const a = document.activeElement as HTMLElement | null;
-    const focusKey = a && host.contains(a) ? ['tile', 'kind', 'pick', 'day', 'check', 'hint', 'close'].map(k => a.dataset[k] !== undefined ? `[data-${k}${a.dataset[k] ? `="${a.dataset[k]}"` : ''}]` : '').find(Boolean) : '';
+    const focusKey = a && host.contains(a) ? ['tile', 'kind', 'pick', 'day', 'check', 'hint', 'again', 'close'].map(k => a.dataset[k] !== undefined ? `[data-${k}${a.dataset[k] ? `="${a.dataset[k]}"` : ''}]` : '').find(Boolean) : '';
     host.innerHTML = `<div class="panel daily-panel">
       <div class="daily-head"><h2>Daily puzzle</h2><span>${esc(longDate(date))}${practice ? ' · Practice' : ''}</span>${s ? `<span class="streak">${s}-day streak</span>` : ''}<button class="btn small" data-close>Close</button></div>
-      <div class="daily-days" role="tablist">${days.map(d => `<button role="tab" aria-selected="${d.date === date}" data-day="${d.date}" class="${d.date === date ? 'on' : ''}">${dayLabel(d.date, deps.today)}${d.solved ? ' ✓' : ''}</button>`).join('')}</div>
+      <div class="daily-days">${days.map(d => `<button aria-pressed="${d.date === date}" aria-label="${esc(longDate(d.date))}${d.solved ? ', solved' : ''}" data-day="${d.date}" class="${d.date === date ? 'on' : ''}">${dayLabel(d.date, deps.today)}${d.solved ? ' ✓' : ''}</button>`).join('')}</div>
       <h3 class="daily-title">${TITLE[p.type]}</h3>
       ${body()}
       ${!done ? `<div class="daily-tools"><button class="btn small ghost" data-hint${showHint ? ' disabled' : ''}>Hint</button>${showHint ? `<p class="daily-hint">${esc(p.hint)}</p>` : ''}</div>` : ''}
@@ -152,6 +158,10 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
     host.querySelector('[data-hint]')?.addEventListener('click', () => { hint = true; showHint = true; render(); });
     host.querySelectorAll<HTMLButtonElement>('[data-day]').forEach(b => b.addEventListener('click', () => load(b.dataset.day!)));
     host.querySelectorAll<HTMLButtonElement>('[data-term]').forEach(b => b.addEventListener('click', () => deps.onTerm(b.dataset.term as TermId)));
+    host.querySelector('[data-again]')?.addEventListener('click', () => {
+      review = false; done = false; tries = 0; hint = false; showHint = false; picked = []; wrong = null; firstPick = null; earned = null;
+      live.textContent = ''; render();
+    });
     host.querySelector('[data-close]')!.addEventListener('click', () => { wrap.remove(); resolve(); });
     wrap.scrollTop = scrollers[0];
     const panel = host.querySelector<HTMLElement>('.daily-panel'); if (panel) panel.scrollTop = scrollers[1];

@@ -135,3 +135,43 @@ test('review: the safe-tile explanation says genbutsu is safe from your discard,
   await expect(panel).not.toContainText('can never win');
   await expect(panel).toContainText('your discard');
 });
+
+test('when the answer is the dora, the explanation says so and why speed comes first', async ({ page }) => {
+  await open(page, '2027-01-06');
+  const panel = page.locator('.daily-panel');
+  await panel.locator('.daily-hand button[data-ok]').first().click();
+  await expect(panel.locator('.daily-dora-note')).toContainText("it's the dora");
+  await expect(panel.locator('.daily-dora-note')).toContainText('fewer tiles that help');
+});
+
+test('a dora answer note does not appear on other days', async ({ page }) => {
+  await open(page);
+  await page.locator('.daily-hand button[data-ok]').first().click();
+  await expect(page.locator('.daily-dora-note')).toHaveCount(0);
+});
+
+test('reopening a solved puzzle shows your result and explanation, with Try it again for practice', async ({ page }) => {
+  await open(page);
+  let panel = page.locator('.daily-panel');
+  await panel.locator('.daily-hand button[data-ok]').first().click();
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await page.click('[data-choice="daily"]');
+  panel = page.locator('.daily-panel');
+  await expect(panel).toContainText('Right');
+  await expect(panel).toContainText('tiles that help');
+  await expect(panel).toContainText('Solved');
+  await expect(panel.locator('.daily-hand button[data-ok]').first()).toHaveClass(/right/);
+  await panel.getByRole('button', { name: 'Try it again' }).click();
+  await expect(panel).not.toContainText('tiles that help');
+  await panel.locator('.daily-hand button[data-ok]').first().click();
+  await expect(panel).toContainText('Right');
+  await expect(panel).not.toContainText('+10');   // practice: no second award
+});
+
+test('day buttons are plain buttons that say which day is showing', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.daily-days [role="tab"]')).toHaveCount(0);
+  await expect(page.locator('.daily-days [role="tablist"], .daily-days[role="tablist"]')).toHaveCount(0);
+  await expect(page.locator('.daily-days button[aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator('.daily-days button').nth(1)).toHaveAttribute('aria-label', /^Sunday, Jan 3/);
+});
