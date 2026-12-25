@@ -2,7 +2,7 @@ import type { Ruleset } from '../engine/rules';
 import { termForTile, type TileKind } from '../engine/tiles';
 import type { TermId } from '../explain/terms';
 import { dailyPuzzle, discardOptions, type Level, type Puzzle } from '../daily/generate';
-import { dailyAward, lastDays, recordAnswer, streak, type DailyState } from '../daily/progress';
+import { attemptFor, dailyAward, lastDays, noteAttempt, recordAnswer, streak, type DailyState } from '../daily/progress';
 import type { Award } from '../road/road';
 import { svgDataUri, tileFaceSvg } from '../render/tileArt';
 import { feedback } from '../school/choices';
@@ -24,20 +24,32 @@ export interface DailyDeps {
   rules: Ruleset; level: Level; defenseOpen: boolean; today: string; state: DailyState;
   /** Called when a puzzle is solved: save the new state and credit any award. */
   onSolved(state: DailyState, award: Award | null): void;
+  /** Save progress that isn't a solve (today's tries and hint use). */
+  onSave(state: DailyState): void;
   onTerm(id: TermId): void;
 }
 
 export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
+  const host = document.createElement('div');
+  const live = document.createElement('p');            // one live region that stays put, so screen readers announce each answer
+  live.className = 'daily-live sr-only'; live.setAttribute('aria-live', 'polite');
+  wrap.append(host, live);
   document.body.append(wrap);
   let state = deps.state;
   let date = deps.today;
   let p: Puzzle, tries = 0, hint = false, picked: TileKind[] = [], wrong: TileKind | number | null = null, done = false, firstPick: TileKind | null = null, earned: Award | null = null, showHint = false;
 
   const load = (d: string) => {
-    date = d; p = dailyPuzzle(d, deps.level, deps.rules, { defenseOpen: deps.defenseOpen });
-    tries = 0; hint = false; picked = []; wrong = null; done = false; firstPick = null; earned = null; showHint = false;
+    date = d;
+    // Today's tries and hint use are saved, so closing and reopening can't reset them; the level it was first played at sticks.
+    const was = d === deps.today ? attemptFor(state, d) : { tries: 0, hint: false };
+    const level = (d === deps.today && was.level) || deps.level;
+    if (d === deps.today && !was.level) { state = noteAttempt(state, d, { tries: 0, hint: false, level }); deps.onSave(state); }
+    p = dailyPuzzle(d, level, deps.rules, { defenseOpen: deps.defenseOpen });
+    tries = was.tries; hint = was.hint; picked = []; wrong = null; done = false; firstPick = null; earned = null; showHint = hint;
+    live.textContent = '';
     render();
   };
 
@@ -58,8 +70,14 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
     else if (p.type === 'waits') ok = [...(choice as TileKind[])].sort((a, b) => a - b).join() === [...p.answer].sort((a, b) => a - b).join();
     else ok = p.answer.includes(choice as TileKind);
     if (!ok && firstPick === null && p.type === 'discard') firstPick = choice as TileKind;
-    if (ok) solve(); else wrong = Array.isArray(choice) ? -1 : choice;
+    if (ok) solve();
+    else {
+      wrong = Array.isArray(choice) ? -1 : choice;
+      if (date === deps.today) { state = noteAttempt(state, date, { tries: 1, hint: false }); deps.onSave(state); }
+    }
+    live.textContent = ok ? 'Right.' : 'Not quite. Try again.';
     render();
+    if (ok) wrap.querySelector('.daily-result')?.scrollIntoView({ block: 'nearest' });
   };
 
   const explanation = (): string => {
@@ -72,9 +90,9 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
         + (theirs ? `<p>Your first pick, the ${esc(name(theirs.kind))}, kept ${theirs.live}${theirs.shanten > best.shanten ? ' and moved you further from ready' : ''}.</p>` : '')
         + `<p class="note">Counted from what you can see: your hand and the dora indicator.</p>`;
     }
-    if (p.type === 'waits') return `<p>This hand wins on ${p.answer.map(k => `<b>${esc(name(k))}</b>`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p><div class="daily-acc">${p.answer.map(img).join('')}</div>`;
+    if (p.type === 'waits') return `<p>This hand completes on ${p.answer.map(k => `<b>${esc(name(k))}</b>`).join(', ').replace(/, ([^,]*)$/, ' and $1')}.</p><div class="daily-acc">${p.answer.map(img).join('')}</div>`;
     if (p.type === 'safe') {
-      return `<p>The <b>${esc(name(p.answer[0]))}</b> is genbutsu: the riichi player already threw one, and a player can never win on a tile they've discarded.</p>`
+      return `<p>The <b>${esc(name(p.answer[0]))}</b> is genbutsu: the riichi player already threw one, and so they can't win on it from your discard (that's furiten).</p>`
         + `<p>Their hand was: </p><div class="daily-acc">${p.riichiHand.map(img).join('')}</div>`
         + '<p class="note">Other tiles might be safe too, but only genbutsu is certain.</p>';
     }
@@ -113,24 +131,31 @@ export function showDailyPuzzle(deps: DailyDeps): Promise<void> {
       ? `<div class="daily-result"><p class="verdict ok">✓ Right${tries > 1 ? ` (${tries} tries)` : ''}</p>${explanation()}
           <p class="daily-earn">${practice ? 'Practice: points and streaks count on the day itself.' : [earned ? `+${earned.pts} road points` : '', s ? `${s}-day streak` : ''].filter(Boolean).join(' · ')}</p></div>`
       : wrong !== null ? '<p class="verdict no">✗ Not quite. Try again.</p>' : '';
-    wrap.innerHTML = `<div class="panel daily-panel">
+    // Redrawing replaces the buttons: keep the scroll place and which button had focus.
+    const scrollers = [wrap, host.querySelector<HTMLElement>('.daily-panel')].map(e => e ? e.scrollTop : 0);
+    const a = document.activeElement as HTMLElement | null;
+    const focusKey = a && host.contains(a) ? ['tile', 'kind', 'pick', 'day', 'check', 'hint', 'close'].map(k => a.dataset[k] !== undefined ? `[data-${k}${a.dataset[k] ? `="${a.dataset[k]}"` : ''}]` : '').find(Boolean) : '';
+    host.innerHTML = `<div class="panel daily-panel">
       <div class="daily-head"><h2>Daily puzzle</h2><span>${esc(longDate(date))}${practice ? ' · Practice' : ''}</span>${s ? `<span class="streak">${s}-day streak</span>` : ''}<button class="btn small" data-close>Close</button></div>
       <div class="daily-days" role="tablist">${days.map(d => `<button role="tab" aria-selected="${d.date === date}" data-day="${d.date}" class="${d.date === date ? 'on' : ''}">${dayLabel(d.date, deps.today)}${d.solved ? ' ✓' : ''}</button>`).join('')}</div>
       <h3 class="daily-title">${TITLE[p.type]}</h3>
       ${body()}
       ${!done ? `<div class="daily-tools"><button class="btn small ghost" data-hint${showHint ? ' disabled' : ''}>Hint</button>${showHint ? `<p class="daily-hint">${esc(p.hint)}</p>` : ''}</div>` : ''}
-      <div aria-live="polite">${verdict}</div>
+      ${verdict}
     </div>`;
-    wrap.querySelectorAll<HTMLButtonElement>('[data-tile]').forEach(b => b.addEventListener('click', () => answer(Number(b.dataset.tile))));
-    wrap.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(b => b.addEventListener('click', () => {
+    host.querySelectorAll<HTMLButtonElement>('[data-tile]').forEach(b => b.addEventListener('click', () => answer(Number(b.dataset.tile))));
+    host.querySelectorAll<HTMLButtonElement>('[data-kind]').forEach(b => b.addEventListener('click', () => {
       const k = Number(b.dataset.kind); picked = picked.includes(k) ? picked.filter(x => x !== k) : [...picked, k]; wrong = null; render();
     }));
-    wrap.querySelector('[data-check]')?.addEventListener('click', () => answer(picked));
-    wrap.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.addEventListener('click', () => answer(Number(b.dataset.pick))));
-    wrap.querySelector('[data-hint]')?.addEventListener('click', () => { hint = true; showHint = true; render(); });
-    wrap.querySelectorAll<HTMLButtonElement>('[data-day]').forEach(b => b.addEventListener('click', () => load(b.dataset.day!)));
-    wrap.querySelectorAll<HTMLButtonElement>('[data-term]').forEach(b => b.addEventListener('click', () => deps.onTerm(b.dataset.term as TermId)));
-    wrap.querySelector('[data-close]')!.addEventListener('click', () => { wrap.remove(); resolve(); });
+    host.querySelector('[data-check]')?.addEventListener('click', () => answer(picked));
+    host.querySelectorAll<HTMLButtonElement>('[data-pick]').forEach(b => b.addEventListener('click', () => answer(Number(b.dataset.pick))));
+    host.querySelector('[data-hint]')?.addEventListener('click', () => { hint = true; showHint = true; render(); });
+    host.querySelectorAll<HTMLButtonElement>('[data-day]').forEach(b => b.addEventListener('click', () => load(b.dataset.day!)));
+    host.querySelectorAll<HTMLButtonElement>('[data-term]').forEach(b => b.addEventListener('click', () => deps.onTerm(b.dataset.term as TermId)));
+    host.querySelector('[data-close]')!.addEventListener('click', () => { wrap.remove(); resolve(); });
+    wrap.scrollTop = scrollers[0];
+    const panel = host.querySelector<HTMLElement>('.daily-panel'); if (panel) panel.scrollTop = scrollers[1];
+    if (focusKey) (host.querySelector<HTMLElement>(`${focusKey}:not([disabled])`) ?? panel)?.focus({ preventScroll: true });
   };
 
   let resolve: () => void = () => {};

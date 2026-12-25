@@ -2,7 +2,9 @@ import type { Award } from '../road/road';
 
 /** What you've done with the daily puzzles: each day's first solve, kept as it was. */
 export interface DayResult { correct: boolean; tries: number; hint: boolean; onTheDay: boolean }
-export interface DailyState { v: 1; days: Record<string, DayResult> }
+/** Today's tries and hint so far, kept so closing and reopening doesn't reset them; and the level it was first played at. */
+export interface Attempt { tries: number; hint: boolean; level?: 'beginner' | 'advanced' }
+export interface DailyState { v: 1; days: Record<string, DayResult>; attempts?: Record<string, Attempt> }
 export const emptyDaily = (): DailyState => ({ v: 1, days: {} });
 
 export const isSolved = (d: DailyState, date: string) => !!d.days[date]?.correct;
@@ -19,6 +21,16 @@ export function recordAnswer(d: DailyState, date: string, today: string, a: { co
   if (isSolved(d, date)) return d;
   if (!a.correct) return d;
   return { ...d, days: { ...d.days, [date]: { ...a, onTheDay: date === today } } };
+}
+
+export const attemptFor = (d: DailyState, date: string): Attempt => d.attempts?.[date] ?? { tries: 0, hint: false };
+/** Add tries and hint use for `date`. Only one day is kept (older ones no longer matter); the first level sticks. */
+export function noteAttempt(d: DailyState, date: string, a: Attempt): DailyState {
+  const was = attemptFor(d, date);
+  const next: Attempt = { tries: was.tries + a.tries, hint: was.hint || a.hint };
+  const level = was.level ?? a.level;
+  if (level) next.level = level;
+  return { ...d, attempts: { [date]: next } };
 }
 
 /** Road points: only for today's puzzle, solved; 10 first try without the hint, otherwise 5. Keyed by date, so once a day. */
@@ -46,5 +58,9 @@ export function normalizeDaily(x: unknown): DailyState {
   if (!o || o.v !== 1 || typeof o.days !== 'object' || !o.days) return emptyDaily();
   const days: Record<string, DayResult> = {};
   for (const [k, r] of Object.entries(o.days)) if (/^\d{4}-\d\d-\d\d$/.test(k) && r && typeof (r as DayResult).correct === 'boolean') days[k] = r as DayResult;
-  return { v: 1, days };
+  const attempts: Record<string, Attempt> = {};
+  for (const [k, a] of Object.entries((o.attempts ?? {}) as Record<string, Attempt>)) {
+    if (/^\d{4}-\d\d-\d\d$/.test(k) && a && typeof a.tries === 'number' && typeof a.hint === 'boolean') attempts[k] = { tries: a.tries, hint: a.hint, ...(a.level === 'beginner' || a.level === 'advanced' ? { level: a.level } : {}) };
+  }
+  return { v: 1, days, attempts };
 }

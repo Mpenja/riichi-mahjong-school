@@ -52,3 +52,43 @@ test('every puzzle for two months is legal (no fifth tile) and has exactly one c
     }
   }
 });
+
+const years = Array.from({ length: 730 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
+const isolatedCount = (hand: number[]) => [...new Set(hand)].filter(k => isolated(hand, k)).length;
+
+test('final review: no discard answer depends on seven pairs or thirteen orphans; the lone-tile hint only when exactly one tile is lone', async () => {
+  const { shantenParts } = await import('../../src/engine/shanten');
+  for (const level of ['beginner', 'advanced'] as const) for (const d of years) {
+    const p = dailyPuzzle(d, level, rules, { defenseOpen: false });
+    if (p.type !== 'discard') continue;
+    for (const k of new Set(p.hand)) {
+      const rest = [...p.hand]; rest.splice(rest.indexOf(k), 1);
+      const s = shantenParts(rest);
+      expect(Math.min(s.chiitoi, s.kokushi), `${d} ${level}`).toBeGreaterThan(s.standard);
+    }
+    if (p.hint.startsWith('One tile')) expect(isolatedCount(p.hand), d).toBe(1);
+  }
+}, 60_000);
+
+test('final review: safe puzzles have no second certain tile (all four copies visible), and the riichi player can still win', () => {
+  for (const level of ['beginner', 'advanced'] as const) for (const d of years) {
+    const p = dailyPuzzle(d, level, rules, { defenseOpen: true });
+    if (p.type !== 'safe') continue;
+    const c = counts([...p.hand, ...p.riichiDiscards]);
+    for (const k of new Set(p.hand)) if (k !== p.answer[0]) expect(c[k], `${d}: all four of a tile visible`).toBeLessThan(4);
+    const all = counts([...p.hand, ...p.riichiDiscards, ...p.riichiHand]);
+    expect(waits(p.riichiHand, 0).some(w => all[w] < 4), `${d}: the riichi hand's waits are all used up`).toBe(true);
+  }
+}, 60_000);
+
+test('final review: waits hands never hold four of a tile (unrealistic without a kan)', () => {
+  for (const d of years) {
+    const p = dailyPuzzle(d, 'advanced', rules);
+    if (p.type === 'waits') expect(counts(p.hand).every(n => n < 4), d).toBe(true);
+  }
+});
+
+test('final review: the same puzzle on every browser: the generator never uses sort() with a random comparator', async () => {
+  const src = (await import('node:fs')).readFileSync('src/daily/generate.ts', 'utf8');
+  expect(src).not.toMatch(/sort\(\(\) => rng/);
+});

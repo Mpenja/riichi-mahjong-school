@@ -351,9 +351,9 @@ async function boot() {
     await ctl.run(newGame(WRC, Number(params.get('seed')), fixed));
   }
   // the daily puzzle: `?today=` pins the date for browser tests
-  const today = params.get('today') ?? todayKey();
   let daily = await loadDaily();
   for (;;) {
+    const today = params.get('today') ?? todayKey();   // each time round, so an app left open past midnight moves to the new day
     hud.root.hidden = true;
     const saved = await loadGame();
     const school = await loadSchoolProgress();
@@ -389,6 +389,7 @@ async function boot() {
         level: road.graduated || total(road) >= 800 ? 'advanced' : 'beginner',   // advanced from the road's ★★★ stop
         defenseOpen: lessonOpen(road, 10),
         onSolved: (st, award) => { daily = st; void saveDaily(st); if (award) earn([award]); },
+        onSave: st => { daily = st; void saveDaily(st); },
         onTerm: id => showExplainer(id),
       });
       continue;

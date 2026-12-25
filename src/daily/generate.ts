@@ -1,6 +1,6 @@
 import { createRng, type Rng } from '../engine/rng';
 import type { Ruleset } from '../engine/rules';
-import { acceptance, shanten, waits } from '../engine/shanten';
+import { acceptance, shanten, shantenParts, waits } from '../engine/shanten';
 import type { TileKind } from '../engine/tiles';
 import { buildExerciseSafe, type Exercise } from '../school/builder';
 import { choicesFor, type Choices } from '../school/choices';
@@ -15,7 +15,7 @@ export type Puzzle =
   | Base & { type: 'safe'; hand: TileKind[]; riichiDiscards: TileKind[]; riichiHand: TileKind[]; answer: TileKind[] }
   | Base & { type: 'worth'; ex: Exercise; choices: Choices };
 
-// Mon..Sun (getUTCDay: Sun = 0)
+// Sun..Sat (getUTCDay: Sun = 0)
 const WEEK: PuzzleType[] = ['safe', 'discard', 'waits', 'discard', 'worth', 'discard', 'waits'];
 /** Which kind of puzzle a date gets. Sunday's safe-tile puzzle waits until defense (lesson 10) is open. */
 export function puzzleTypeFor(date: string, defenseOpen: boolean): PuzzleType {
@@ -84,11 +84,24 @@ function randomPartial(rng: Rng, bag: Bag, suits: number[]): TileKind[] | null {
 }
 
 const sorted = (ks: TileKind[]) => [...ks].sort((a, b) => a - b);
+/** Fisher-Yates: the same draws on every browser (sort() with a random comparator differs between engines). */
+function shuffled<T>(rng: Rng, xs: T[]): T[] {
+  const a = [...xs];
+  for (let i = a.length - 1; i > 0; i--) { const j = rng.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+/** True if seven pairs or thirteen orphans is as close as a normal hand after some discard: those puzzles teach the wrong thing. */
+const specialShapesMatter = (hand: TileKind[]) => [...new Set(hand)].some(k => {
+  const rest = [...hand]; rest.splice(rest.indexOf(k), 1);
+  const s = shantenParts(rest);
+  return Math.min(s.chiitoi, s.kokushi) <= s.standard;
+});
+const countsOf = (ks: TileKind[]) => { const c = new Array(34).fill(0); for (const k of ks) c[k]++; return c; };
 
 function discardPuzzle(rng: Rng, level: Level): { hand: TileKind[]; doraIndicator: TileKind; answer: TileKind[] } | null {
   for (let i = 0; i < 400; i++) {
     const bag = new Bag(rng);
-    const suits = [0, 1, 2].sort(() => rng.next() - 0.5).slice(0, level === 'beginner' ? 2 : 3);
+    const suits = shuffled(rng, [0, 1, 2]).slice(0, level === 'beginner' ? 2 : 3);
     const parts = [randomSet(rng, bag, suits, true), randomSet(rng, bag, suits, true), randomPair(rng, bag, suits, true),
       randomPartial(rng, bag, suits), randomPartial(rng, bag, suits)];
     if (parts.some(p => !p)) continue;
@@ -96,7 +109,7 @@ function discardPuzzle(rng: Rng, level: Level): { hand: TileKind[]; doraIndicato
     const dora = bag.random();
     if (floats.some(f => f === null) || dora === null) continue;
     const hand = sorted([...parts.flat() as TileKind[], ...(floats as TileKind[])]);
-    if (shanten(hand, 0) !== 1) continue;
+    if (shanten(hand, 0) !== 1 || specialShapesMatter(hand)) continue;
     const opts = discardOptions(hand, dora);
     const best = opts[0], next = opts.find(o => o.kind !== best.kind && o.shanten === best.shanten);
     if (best.shanten !== 1 || (next && best.live - next.live < 4)) continue;
@@ -121,7 +134,7 @@ function waitsPuzzle(rng: Rng, level: Level): { hand: TileKind[]; answer: TileKi
     const bag = new Bag(rng);
     const suits = level === 'beginner' ? [rng.int(3), rng.int(3)] : [rng.int(3)];   // one suit makes many-sided waits
     const hand = readyHand(rng, bag, suits, level === 'beginner');
-    if (!hand) continue;
+    if (!hand || countsOf(hand).some(n => n === 4)) continue;   // four of a tile without a kan is unrealistic
     const w = waits(hand, 0);
     if (level === 'beginner' ? w.length === 2 : w.length >= 3) return { hand, answer: w };
   }
@@ -144,7 +157,12 @@ function safePuzzle(rng: Rng): { hand: TileKind[]; riichiDiscards: TileKind[]; r
     const rest: TileKind[] = [];
     for (let t = 0; t < 60 && rest.length < 13; t++) { const k = bag.random(k2 => !thrownSet.has(k2)); if (k !== null) rest.push(k); }
     if (rest.length < 13) continue;
-    return { hand: sorted([safe, ...rest]), riichiDiscards: thrown, riichiHand, answer: [safe] };
+    const hand = sorted([safe, ...rest]);
+    const seen = countsOf([...hand, ...thrown]);
+    if (hand.some(k => k !== safe && seen[k] === 4)) continue;                 // all four visible: a second certain tile
+    const all = countsOf([...hand, ...thrown, ...riichiHand]);
+    if (![...w].some(k => all[k] < 4)) continue;                                 // their winning tiles all used up
+    return { hand, riichiDiscards: thrown, riichiHand, answer: [safe] };
   }
   return null;
 }
@@ -153,7 +171,9 @@ const isolated = (hand: TileKind[], k: TileKind) => hand.filter(x => x === k).le
   && !hand.some(x => x !== k && !isHonor(x) && !isHonor(k) && suitOf(x) === suitOf(k) && Math.abs(x - k) <= 2);
 
 function discardHint(hand: TileKind[], k: TileKind): string {
-  if (isolated(hand, k)) return 'One tile here doesn\'t connect to anything around it.';
+  const lone = [...new Set(hand)].filter(x => isolated(hand, x)).length;
+  if (isolated(hand, k) && lone === 1) return 'One tile here doesn\'t connect to anything around it.';
+  if (isolated(hand, k)) return 'Some tiles here don\'t connect to anything. Compare them: which could grow into a set more ways?';
   return 'Find your weakest shape: an edge (1-2 or 8-9), a middle wait (like 4-6), or a spare tile, and compare how many tiles each keeps live.';
 }
 

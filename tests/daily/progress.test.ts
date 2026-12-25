@@ -39,3 +39,13 @@ test('saved data that is garbled is dropped, not trusted', async () => {
   expect(normalizeDaily(null)).toEqual(emptyDaily());
   expect(normalizeDaily({ v: 1, days: { 'nope': { correct: true }, '2027-01-01': { correct: true, tries: 1, hint: false, onTheDay: true } } }).days).toEqual({ '2027-01-01': { correct: true, tries: 1, hint: false, onTheDay: true } });
 });
+
+test('final review: tries and hint use are kept per day, so closing and reopening cannot turn 5 points into 10', async () => {
+  const { noteAttempt, attemptFor } = await import('../../src/daily/progress');
+  let d = noteAttempt(emptyDaily(), '2027-01-05', { tries: 1, hint: false, level: 'beginner' });
+  d = noteAttempt(d, '2027-01-05', { tries: 0, hint: true });
+  expect(attemptFor(d, '2027-01-05')).toEqual({ tries: 1, hint: true, level: 'beginner' });
+  // the level a day was first played at sticks, so crossing 800 points mid-day can't swap the puzzle
+  d = noteAttempt(d, '2027-01-05', { tries: 0, hint: false, level: 'advanced' });
+  expect(attemptFor(d, '2027-01-05').level).toBe('beginner');
+});

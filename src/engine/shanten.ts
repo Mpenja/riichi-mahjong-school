@@ -66,6 +66,12 @@ function kokushiShanten(c: number[]): number {
   return 13 - kinds - pair;
 }
 
+/** The three ways of counting steps to ready for a closed hand, separately (normal hand, seven pairs, thirteen orphans). */
+export function shantenParts(concealed: TileKind[]): { standard: number; chiitoi: number; kokushi: number } {
+  const c = toCounts(concealed);
+  return { standard: standardShanten(c, 4), chiitoi: chiitoitsuShanten(c), kokushi: kokushiShanten(c) };
+}
+
 /** -1 complete, 0 tenpai, n = tiles away from tenpai. */
 export function shanten(concealed: TileKind[], meldCount: number): number {
   const c = toCounts(concealed);

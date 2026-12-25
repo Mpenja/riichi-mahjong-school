@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { graduate } from './helpers';
 
 // 2027-01-04 is a Monday (a discard puzzle); a fresh player gets the beginner level
 const open = async (page: import('@playwright/test').Page, today = '2027-01-04') => {
@@ -69,4 +70,68 @@ test('the daily puzzle fits a small phone', async ({ page }) => {
   const close = page.locator('.daily-panel').getByRole('button', { name: 'Close' });
   await expect(close).toBeInViewport();
   for (const b of await page.locator('.daily-hand button').all()) await expect(b).toBeInViewport();
+});
+
+test('review: a wrong try is remembered after closing and reopening, so it earns 5, not 10', async ({ page }) => {
+  await open(page);
+  let panel = page.locator('.daily-panel');
+  await panel.locator('.daily-hand button:not([data-ok])').first().click();
+  await expect(panel).toContainText('Not quite');
+  await panel.getByRole('button', { name: 'Close' }).click();
+  await page.click('[data-choice="daily"]');
+  panel = page.locator('.daily-panel');
+  await panel.locator('.daily-hand button[data-ok]').first().click();
+  await expect(panel).toContainText('+5');
+});
+
+test('review: tapping tiles in the waits picker keeps the scroll place and keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await open(page, '2027-01-05');
+  const last = page.locator('.daily-pick button').last();
+  await last.scrollIntoViewIfNeeded();
+  const before = (await last.boundingBox())!.y;
+  await last.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.daily-pick button').last()).toHaveAttribute('aria-pressed', 'true');
+  const after = (await page.locator('.daily-pick button').last().boundingBox())!.y;
+  expect(after).toBe(before);
+  expect(await page.evaluate(() => document.activeElement?.getAttribute('data-kind'))).not.toBeNull();
+  // the waits hand fits across without scrolling sideways
+  const hand = page.locator('.daily-hand.static');
+  expect(await hand.evaluate(e => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+});
+
+test('review: the answer is announced in a live region that stays in place', async ({ page }) => {
+  await open(page);
+  const live = page.locator('.daily-live[aria-live="polite"]');
+  await expect(live).toHaveCount(1);
+  const h = await live.elementHandle();
+  await page.locator('.daily-hand button:not([data-ok])').first().click();
+  await expect(live).toContainText('Not quite');
+  expect(await h!.evaluate(e => e.isConnected)).toBe(true);
+});
+
+test('review: left open past midnight, the menu picks up the new day', async ({ page }) => {
+  await page.clock.install({ time: new Date(2027, 0, 4, 23, 58) });
+  await page.goto('/?fast=1');
+  await page.click('[data-choice="daily"]');
+  await page.locator('.daily-hand button[data-ok]').first().click();
+  await page.locator('.daily-panel').getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('[data-choice="daily"] .dot')).toHaveCount(0);
+  await page.clock.fastForward('05:00');
+  await page.click('[data-choice="stats"]');
+  await page.getByRole('button', { name: /close|back/i }).first().click();
+  await expect(page.locator('[data-choice="daily"] .dot')).toHaveCount(1);
+});
+
+test('review: the safe-tile explanation says genbutsu is safe from your discard, not that they can never win on it', async ({ page }) => {
+  // 2027-01-10 is a Sunday; a graduated player has defense open
+  await graduate(page);
+  await page.goto('/?fast=1&today=2027-01-10');
+  await page.click('[data-choice="daily"]');
+  const panel = page.locator('.daily-panel');
+  await expect(panel).toContainText('Which tile is safe?');
+  await panel.locator('.daily-hand button[data-ok]').click();
+  await expect(panel).not.toContainText('can never win');
+  await expect(panel).toContainText('your discard');
 });

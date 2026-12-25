@@ -555,7 +555,7 @@ button.stat-row { cursor: pointer; min-height: 30px; } .stat-row.dim { color: #9
 .daily-hand { display: flex; gap: 2px; flex-wrap: nowrap; margin: 6px 0; }
 .daily-hand button { padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; flex: 1 1 0; max-width: 46px; }
 .daily-hand button img, .daily-hand.static img { width: 100%; max-width: 44px; height: auto; display: block; }
-.daily-hand.static img { width: 40px; }
+.daily-hand.static img { flex: 1 1 0; min-width: 0; width: auto; max-width: 40px; }
 .daily-hand button.right { border-color: #1F7A4D; } .daily-hand button.wrong { border-color: #B23A3A; }
 .daily-pick { display: flex; flex-wrap: wrap; gap: 3px; }
 .daily-pick button { padding: 1px; border: 2px solid #D1CABA; border-radius: 6px; background: #fff; }
