@@ -24,6 +24,19 @@ export function resolveLine(cast: string, want: string, rng: () => number): stri
   return s[plain] ? (s[`${plain}~2`] && rng() < 0.5 ? `${plain}~2` : plain) : null;
 }
 
+/** Lines said together, one after another: in the order wanted, except that reactions (squeaks, groans) wait for the calls,
+ *  and each starts only once the one before it has finished. */
+export function sequenceCues(cues: VoiceCue[]): VoiceCue[] {
+  const reaction = (c: VoiceCue) => /^(eek|ouch|nooo)$/.test(c.line);
+  const ordered = [...cues.filter(c => !reaction(c)), ...cues.filter(reaction)];
+  let end = 0;
+  return ordered.map(c => {
+    const at = Math.max(c.delayMs, end);
+    end = at + (SPRITES[c.cast]?.[c.line]?.[1] ?? 0.6) * 1000 + 60;
+    return { ...c, delayMs: Math.round(at) };
+  });
+}
+
 /** Credits for the voices in use (VOICEVOX's terms ask for one per character). */
 export const voiceCredits = (): string[] => [...new Set(Object.values(CAST).map(c => `VOICEVOX:${c.credit}`))];
 
@@ -41,7 +54,9 @@ export function voiceCues(e: GameEvent, s: RoundState, castOf: (seat: Seat) => s
     case 'discard': {
       if (!e.sideways) return [];
       // riichi: tense when chasing someone else's, fired up from last place
-      const last = s.scores[e.seat] < Math.min(...s.scores.filter((_, i) => i !== e.seat));
+      // (scores from before the riichi stick, which may already be down)
+      const own = s.scores[e.seat] + (s.players[e.seat].riichi !== 'none' ? s.rules.riichiCost : 0);
+      const last = own < Math.min(...s.scores.filter((_, i) => i !== e.seat));
       return cue(e.seat, otherRiichi(e.seat) ? 'riichi-tense' : last ? 'riichi-up' : 'riichi');
     }
     case 'call': return cue(e.seat, otherRiichi(e.seat) ? `${e.call}-tense` : e.call);

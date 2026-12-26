@@ -33,7 +33,7 @@ import { Hud } from '../render/hud';
 import { InputGate } from '../render/input';
 import { showResult } from '../render/resultScreen';
 import { showHandReview } from './handReview';
-import { voiceCues } from '../audio/voices';
+import { sequenceCues, voiceCues, type VoiceCue } from '../audio/voices';
 import { closeReadBox, showReadBox } from './readBox';
 import { discardReads } from '../teach/reads';
 import { TableRenderer } from '../render/table';
@@ -151,6 +151,8 @@ async function boot() {
       hud.setNames(names, g.players.map(p => (p.kind === 'human' ? 0 : personalityById(p.botId).stars)));
       const r = g.round;
       ctl.game = g;
+      // the voices at this table start loading now, before the deal (and when a saved hand is picked back up)
+      void voice.preload(['you', ...g.players.map(p => (p.kind === 'bot' ? p.botId : null)).filter((c): c is string => !!c)]);
       const midHand = r.players.some(p => p.discards.length > 0 || p.melds.length > 0) || !!r.result;
       if (midHand) { renderer.diceShown = null; ctl.redraw(); return; }
       sound.play('shuffle');
@@ -166,13 +168,14 @@ async function boot() {
       }, r.wall, reduced, { shuffle: opensWithShuffle({ handIndex: g.handIndex, inLesson, resumed: g.seed === resumedSeed }) });   // a new game opens with the shuffle that builds the walls
       ctl.dealing = false;
       renderer.diceShown = null;
-      void voice.preload(['you', ...([1, 2, 3] as Seat[]).map(castOf).filter((c): c is string => !!c)]);
     },
     async onEvents(events, state) {
+      const said: VoiceCue[] = [];
       for (const e of events) {
         const id = sfxForEvent(e); if (id) sound.play(id);
-        for (const cue of voiceCues(e, state, castOf, { reactions: sound.voiceExtras.reactions, youVoiced: sound.voiceExtras.you, rng: Math.random })) voice.play(cue);
+        said.push(...voiceCues(e, state, castOf, { reactions: sound.voiceExtras.reactions, youVoiced: sound.voiceExtras.you, rng: Math.random }));
       }
+      for (const cue of sequenceCues(said)) voice.play(cue);   // one after another, never over each other
       // Stats: the first of your discards after which your hand really was ready.
       if (handTrack.readyTurn === undefined && events.some(e => e.type === 'discard' && e.seat === 0)) handTrack.readyTurn = readyAfterDiscard(state);
       // Opponents talk: a riichi, a win, or a win off your tile. Said after any coach card is up, so they never cover it.
@@ -481,7 +484,8 @@ async function boot() {
     if (choice === 'options') {
       const log = canSave ? await loadLog() : { version: 1 as const, hands: [], lessons: [] };
       const wins = log.hands.filter(h => h.result === 'won').length;
-      options = await showOptions(options, sound, { onResetCoach: async () => { await resetCoach(); coach = await loadCoach(); }, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id), teachingLockedAt: lockedAt(road, 'teaching') });
+      options = await showOptions(options, sound, { onResetCoach: async () => { await resetCoach(); coach = await loadCoach(); }, logSummary: `Hands played: ${log.hands.length} · Wins: ${wins}`, onTerm: id => showExplainer(id), teachingLockedAt: lockedAt(road, 'teaching'),
+        onVoicePreview: () => { sound.unlock(); void voice.sample({ cast: 'you', line: 'riichi', delayMs: 0 }); } });
       applyTermLevel();
       await tex.load([options.backs.A, options.backs.B]);
       ctl.setBacks(options.backs);

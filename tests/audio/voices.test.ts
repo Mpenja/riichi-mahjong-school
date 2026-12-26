@@ -86,3 +86,32 @@ test('the voice player plays a line from its character\'s sprite at the right of
   p.play({ cast: 'rita', line: 'pon', delayMs: 0 });
   expect(started).toHaveLength(1);
 });
+
+import { sequenceCues } from '../../src/audio/voices';
+test('cues said together never talk over each other: each starts after the one before it ends', () => {
+  const S = sprites as Record<string, Record<string, number[]>>;
+  const seq = sequenceCues([{ cast: 'enzo', line: 'riichi', delayMs: 0 }, { cast: 'giulia', line: 'eek', delayMs: 350 }, { cast: 'rita', line: 'pon', delayMs: 0 }]);
+  for (let i = 1; i < seq.length; i++) expect(seq[i].delayMs).toBeGreaterThanOrEqual(seq[i - 1].delayMs + S[seq[i - 1].cast][seq[i - 1].line][1] * 1000);
+  expect(seq.map(c => c.line)).toEqual(['riichi', 'pon', 'eek']);   // the call comes first; the squeak waits
+});
+
+test('fired up from last place counts the riichi stick the declarer just put down', () => {
+  const s = base();
+  s.scores = [25000, 24000, 25500, 25500];          // 25,000 before the stick
+  s.players[1].riichi = 'riichi';
+  const e: GameEvent = { type: 'discard', seat: 1, tile: t, sideways: true, tsumogiri: false };
+  expect(cues(e, s, castOf, opts())[0].line).toBe('riichi');
+});
+
+test('the voice player keeps only the voices at the table, and stops retrying a voice that fails to load', async () => {
+  let fetches = 0;
+  const ctx = { currentTime: 0, destination: {}, createGain: () => ({ gain: {}, connect: () => {} }), createBufferSource: () => ({ connect: () => {}, start: () => {} }), decodeAudioData: async () => { throw new Error('bad'); } } as unknown as AudioContext;
+  const p = new VoicePlayer(() => ctx, { volume: 1, enabled: true }, async () => { fetches++; return { ok: true, arrayBuffer: async () => new ArrayBuffer(1) } as unknown as Response; }, '/');
+  for (let i = 0; i < 6; i++) { await p.preload(['rita']); p.play({ cast: 'rita', line: 'pon', delayMs: 0 }); await Promise.resolve(); }
+  expect(fetches).toBeLessThanOrEqual(2);
+  const ok = { ...ctx, decodeAudioData: async () => ({ duration: 9 }) } as unknown as AudioContext;
+  const q = new VoicePlayer(() => ok, { volume: 1, enabled: true }, async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) }) as unknown as Response, '/');
+  await q.preload(['rita', 'enzo']);
+  await q.preload(['you', 'enzo']);
+  expect(q.loadedVoices().sort()).toEqual(['enzo', 'you']);
+});

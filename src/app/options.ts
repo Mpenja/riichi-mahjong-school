@@ -17,7 +17,7 @@ export function loadOptions(): AppOptions {
 export function saveOptions(o: AppOptions) { try { localStorage.setItem(KEY, JSON.stringify({ ...o, v: OPTIONS_VERSION })); } catch { /* storage off */ } }
 
 /** Options: your name, sound effects, tile back colors, and the rules for new games. */
-export function showOptions(o: AppOptions, sound: SoundManager, extras: { onResetCoach(): Promise<void>; logSummary: string; onTerm?: (id: TermId) => void; teachingLockedAt?: number | null } = { onResetCoach: async () => {}, logSummary: '' }): Promise<AppOptions> {
+export function showOptions(o: AppOptions, sound: SoundManager, extras: { onResetCoach(): Promise<void>; logSummary: string; onVoicePreview?: () => void; onTerm?: (id: TermId) => void; teachingLockedAt?: number | null } = { onResetCoach: async () => {}, logSummary: '' }): Promise<AppOptions> {
   const teachLock = extras.teachingLockedAt ?? null;
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
@@ -65,8 +65,11 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
     <div class="row"><button class="btn" id="opt-done">Done</button></div></div>`;
   document.body.append(wrap);
   const $ = <T extends HTMLElement>(id: string) => wrap.querySelector(`#${id}`) as T;
-  $<HTMLInputElement>('opt-voice').addEventListener('change', e => sound.setEnabled('voice', (e.target as HTMLInputElement).checked));
+  const voiceParts = () => { for (const id of ['opt-vvol', 'opt-react', 'opt-you']) $<HTMLInputElement>(id).disabled = !sound.settings.voice.enabled; };
+  voiceParts();
+  $<HTMLInputElement>('opt-voice').addEventListener('change', e => { sound.setEnabled('voice', (e.target as HTMLInputElement).checked); voiceParts(); });
   $<HTMLInputElement>('opt-vvol').addEventListener('input', e => sound.setVolume('voice', Number((e.target as HTMLInputElement).value) / 100));
+  $<HTMLInputElement>('opt-vvol').addEventListener('change', () => extras.onVoicePreview?.());   // a sample at the new volume
   $<HTMLInputElement>('opt-react').addEventListener('change', e => sound.setVoiceExtras({ reactions: (e.target as HTMLInputElement).checked }));
   $<HTMLInputElement>('opt-you').addEventListener('change', e => sound.setVoiceExtras({ you: (e.target as HTMLInputElement).checked }));
   $<HTMLInputElement>('opt-sfx').addEventListener('change', e => sound.setEnabled('sfx', (e.target as HTMLInputElement).checked));
