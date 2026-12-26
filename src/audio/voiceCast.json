@@ -1,0 +1,19 @@
+{
+  "about": "Who speaks for whom and in which VOICEVOX styles (ids from VOICEVOX 0.27 models). tools/voices/generate.py records public/voices/<id>.mp3 sprites from this; src/audio/voices.ts picks the line.",
+  "texts": { "pon": "ポン！", "chi": "チー！", "kan": "カン！", "riichi": "リーチ！", "tsumo": "ツモ！", "ron": "ロン！", "ouch": "うっ…", "nooo": "そんなぁ…", "eek": "ひっ…" },
+  "cast": {
+    "you":       { "credit": "春日部つむぎ", "moods": { "normal": 8 } },
+    "enzo":      { "credit": "白上虎太郎", "moods": { "normal": 12, "up": 32, "tense": 33, "down": 35 }, "huge": { "tsumo": "ツモだー！", "ron": "ロンだー！" } },
+    "martina":   { "credit": "ずんだもん", "moods": { "normal": 3, "up": 1, "tense": 7, "down": 76 }, "huge": { "tsumo": "ツモなのだ！", "ron": "ロンなのだ！" } },
+    "paolo":     { "credit": "玄野武宏", "moods": { "normal": 11, "up": 39, "tense": 40, "down": 41 }, "huge": { "tsumo": "来た！ツモ！", "ron": "来た！ロン！" } },
+    "giulia":    { "credit": "中国うさぎ", "moods": { "normal": 61, "up": 62, "tense": 63, "down": 64 }, "timid": true },
+    "lorenzo":   { "credit": "青山龍星", "moods": { "normal": 13, "up": 81, "tense": 82, "down": 85 } },
+    "bianca":    { "credit": "九州そら", "moods": { "normal": 16, "up": 15, "tense": 18, "down": 19 } },
+    "parigi":    { "credit": "猫使ビィ", "moods": { "normal": 58, "up": 112, "tense": 60, "down": 59 }, "timid": true },
+    "francesca": { "credit": "四国めたん", "moods": { "normal": 2, "up": 0, "tense": 6, "down": 36 } },
+    "gianluigi": { "credit": "離途", "moods": { "normal": 99, "up": 101, "tense": 101, "down": 99 }, "huge": { "tsumo": "ツモ。これが俺の手だ", "ron": "ロン。これが俺の手だ" } },
+    "eleonora":  { "credit": "夜語トバリ", "moods": { "normal": 118, "up": 119, "tense": 121, "down": 120 } },
+    "salvatore": { "credit": "雀松朱司", "moods": { "normal": 52, "up": 52, "tense": 52, "down": 52 } },
+    "rita":      { "credit": "波音リツ", "moods": { "normal": 9, "up": 65, "tense": 9, "down": 9 }, "huge": { "tsumo": "ツモ。ふふっ", "ron": "ロン。ふふっ" } }
+  }
+}
