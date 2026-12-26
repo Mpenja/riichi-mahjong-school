@@ -23,7 +23,7 @@ import { recapHtml } from '../render/recapView';
 import { loadStats, saveStats } from '../persist/stats';
 import { pickLine, type LineEvent } from '../ai/lines';
 import { showBubble, clearBubbles, winPauseMs } from '../render/bubbles';
-import { SoundManager, sfxForEvent } from '../audio/sound';
+import { SoundManager, VoicePlayer, sfxForEvent } from '../audio/sound';
 import { contextFromView, showExplainer, type CardSubject } from '../explain/card';
 import type { TermId } from '../explain/terms';
 import { clearGame, kvGet, kvSet, loadGame, saveGame, storageAvailable } from '../persist/save';
@@ -33,6 +33,7 @@ import { Hud } from '../render/hud';
 import { InputGate } from '../render/input';
 import { showResult } from '../render/resultScreen';
 import { showHandReview } from './handReview';
+import { voiceCues } from '../audio/voices';
 import { closeReadBox, showReadBox } from './readBox';
 import { discardReads } from '../teach/reads';
 import { TableRenderer } from '../render/table';
@@ -79,6 +80,9 @@ async function boot() {
   const renderer = new TableRenderer(app, tex);
   const hud = new Hud(document.body, gate);
   const sound = new SoundManager();
+  // voiced calls and reactions (VOICEVOX voices), sharing the sound effects' audio context
+  const voice = new VoicePlayer(() => sound.context(), sound.settings.voice, undefined, import.meta.env.BASE_URL);
+  const castOf = (seat: Seat): string | null => { const p = ctl.game?.players[seat]; return p && p.kind === 'bot' ? p.botId : null; };
   window.addEventListener('pointerdown', () => sound.unlock(), { once: true });
   let names = [options.playerName, '', '', ''];
   let saveWarned = false;
@@ -162,9 +166,13 @@ async function boot() {
       }, r.wall, reduced, { shuffle: opensWithShuffle({ handIndex: g.handIndex, inLesson, resumed: g.seed === resumedSeed }) });   // a new game opens with the shuffle that builds the walls
       ctl.dealing = false;
       renderer.diceShown = null;
+      void voice.preload(['you', ...([1, 2, 3] as Seat[]).map(castOf).filter((c): c is string => !!c)]);
     },
     async onEvents(events, state) {
-      for (const e of events) { const id = sfxForEvent(e); if (id) sound.play(id); }
+      for (const e of events) {
+        const id = sfxForEvent(e); if (id) sound.play(id);
+        for (const cue of voiceCues(e, state, castOf, { reactions: sound.voiceExtras.reactions, youVoiced: sound.voiceExtras.you, rng: Math.random })) voice.play(cue);
+      }
       // Stats: the first of your discards after which your hand really was ready.
       if (handTrack.readyTurn === undefined && events.some(e => e.type === 'discard' && e.seat === 0)) handTrack.readyTurn = readyAfterDiscard(state);
       // Opponents talk: a riichi, a win, or a win off your tile. Said after any coach card is up, so they never cover it.

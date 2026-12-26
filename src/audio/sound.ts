@@ -6,6 +6,8 @@ export type SfxId = 'draw' | 'discard' | 'riichiDiscard' | 'call' | 'reveal' | '
 type ChannelSettings = { volume: number; enabled: boolean };
 const KEY = 'riichi-sound';
 const DEFAULTS: Record<Channel, ChannelSettings> = { sfx: { volume: 0.8, enabled: true }, voice: { volume: 0.9, enabled: true }, music: { volume: 0.5, enabled: false } };
+/** Voice extras kept with the sound settings: short reactions (groans, squeaks), and a voice for your own calls. */
+export interface VoiceExtras { reactions: boolean; you: boolean }
 
 export function sfxForEvent(e: GameEvent): SfxId | null {
   switch (e.type) {
@@ -27,6 +29,7 @@ export function sfxForEvent(e: GameEvent): SfxId | null {
  */
 export class SoundManager {
   settings: Record<Channel, ChannelSettings>;
+  voiceExtras: VoiceExtras = { reactions: true, you: true };
   private ctx: AudioContext | null = null;
   private clips = new Map<SfxId, AudioBuffer>();
 
@@ -34,9 +37,12 @@ export class SoundManager {
     let saved: Partial<Record<Channel, ChannelSettings>> = {};
     try { saved = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* ignore */ }
     this.settings = { sfx: { ...DEFAULTS.sfx, ...saved.sfx }, voice: { ...DEFAULTS.voice, ...saved.voice }, music: { ...DEFAULTS.music, ...saved.music } };
+    const ex = (saved as { voiceExtras?: Partial<VoiceExtras> }).voiceExtras;
+    if (ex) this.voiceExtras = { reactions: ex.reactions !== false, you: ex.you !== false };
   }
 
-  private persist() { try { localStorage.setItem(KEY, JSON.stringify(this.settings)); } catch { /* storage off */ } }
+  private persist() { try { localStorage.setItem(KEY, JSON.stringify({ ...this.settings, voiceExtras: this.voiceExtras })); } catch { /* storage off */ } }
+  setVoiceExtras(x: Partial<VoiceExtras>) { this.voiceExtras = { ...this.voiceExtras, ...x }; this.persist(); }
   setVolume(ch: Channel, v: number) { this.settings[ch].volume = Math.max(0, Math.min(1, v)); this.persist(); }
   setEnabled(ch: Channel, on: boolean) { this.settings[ch].enabled = on; this.persist(); }
   useClip(id: SfxId, buf: AudioBuffer) { this.clips.set(id, buf); }
@@ -44,7 +50,8 @@ export class SoundManager {
   /** Call from a tap handler: iOS only starts audio after a user gesture. */
   unlock() { this.context()?.resume?.(); }
 
-  private context(): AudioContext | null {
+  /** The one audio context, shared with the voice player. */
+  context(): AudioContext | null {
     if (!this.ctx) { try { this.ctx = this.makeCtx(); } catch { return null; } }
     return this.ctx;
   }
@@ -114,5 +121,54 @@ export class SoundManager {
     g.gain.exponentialRampToValueAtTime(0.001, t + len);
     src.connect(f).connect(g).connect(out);
     src.start(t);
+  }
+}
+
+import voiceSprites from '../../public/voices/sprites.json';
+import type { VoiceCue } from './voices';
+
+/** Plays voiced lines: one MP3 per character (public/voices/<id>.mp3), each line a slice of it (sprites.json). */
+export class VoicePlayer {
+  private bufs = new Map<string, AudioBuffer>();
+  private loading = new Map<string, Promise<void>>();
+  private ctx: AudioContext | null = null;
+  constructor(private makeCtx: () => AudioContext | null, private settings: { volume: number; enabled: boolean },
+    private fetcher: (url: string) => Promise<Response> = u => fetch(u), private base = '/') {}
+
+  private context(): AudioContext | null {
+    if (!this.ctx) { try { this.ctx = this.makeCtx(); } catch { return null; } }
+    return this.ctx;
+  }
+
+  /** Fetch and decode these characters' voices (call when a game starts; quietly does nothing offline-without-cache). */
+  preload(casts: string[]): Promise<void> {
+    const ctx = this.context();
+    if (!ctx) return Promise.resolve();
+    return Promise.all(casts.map(c => {
+      if (this.bufs.has(c) || !(voiceSprites as Record<string, unknown>)[c]) return undefined;
+      let p = this.loading.get(c);
+      if (!p) {
+        p = this.fetcher(`${this.base}voices/${c}.mp3`).then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+          .then(b => ctx.decodeAudioData(b)).then(buf => { this.bufs.set(c, buf); }).catch(() => { this.loading.delete(c); });
+        this.loading.set(c, p);
+      }
+      return p;
+    })).then(() => undefined);
+  }
+
+  play(cue: VoiceCue): void {
+    const s = this.settings;
+    if (!s.enabled || s.volume <= 0) return;
+    const ctx = this.context();
+    const buf = this.bufs.get(cue.cast);
+    const slice = (voiceSprites as Record<string, Record<string, number[]>>)[cue.cast]?.[cue.line];
+    if (!ctx || !buf || !slice) { void this.preload([cue.cast]); return; }   // not loaded yet: this one is skipped, the next will play
+    const out = ctx.createGain();
+    out.gain.value = s.volume;
+    out.connect(ctx.destination);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(out);
+    src.start(ctx.currentTime + cue.delayMs / 1000, slice[0], slice[1]);
   }
 }

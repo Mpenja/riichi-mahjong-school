@@ -7,6 +7,7 @@ Each character becomes one MP3 (public/voices/<id>.mp3) with its lines back to b
 public/voices/sprites.json gives each line's start and length in seconds.
 """
 import argparse, glob, io, json, os, subprocess, tempfile, wave
+import numpy as np
 from voicevox_core.blocking import Onnxruntime, OpenJtalk, Synthesizer, VoiceModelFile
 
 ap = argparse.ArgumentParser()
@@ -17,7 +18,8 @@ spec = json.load(open('src/audio/voiceCast.json', encoding='utf-8'))
 T = spec['texts']
 CALLS = ['pon', 'chi', 'kan', 'riichi', 'tsumo', 'ron']
 RATE = 24000
-GAP = 0.08   # silence between lines in a sprite
+GAP = 0.35   # silence between lines in a sprite: room for MP3 lead-in that some browsers don't strip
+PAD = 0.08   # each slice starts a little early and ends a little late, inside that silence
 
 def lines_for(c):
     """(line id, style id, text, speed, pitch, intonation) for one character."""
@@ -44,7 +46,8 @@ os.makedirs(a.out, exist_ok=True)
 sprites = {}
 for cid, c in spec['cast'].items():
     lines = lines_for(c)
-    pcm = io.BytesIO(); index = {}; t = 0.0
+    pcm = io.BytesIO(); index = {}; t = GAP
+    pcm.write(b'\x00\x00' * int(GAP * RATE))
     for lid, style, text, speed, pitch, inton in lines:
         with VoiceModelFile.open(models[style]) as vm:
             if not syn.is_loaded_voice_model(vm.id): syn.load_voice_model(vm)
@@ -53,8 +56,10 @@ for cid, c in spec['cast'].items():
         q.output_sampling_rate, q.output_stereo = RATE, False
         q.pre_phoneme_length, q.post_phoneme_length = 0.02, 0.06
         w = wave.open(io.BytesIO(syn.synthesis(q, style)))
-        frames = w.readframes(w.getnframes()); dur = w.getnframes() / RATE
-        index[lid] = [round(t, 3), round(dur, 3)]
+        x = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float64)
+        x *= 26000 / max(1.0, np.abs(x).max())          # every line at the same peak, so none is much quieter
+        frames = x.astype(np.int16).tobytes(); dur = w.getnframes() / RATE
+        index[lid] = [round(max(0.0, t - PAD), 3), round(dur + 2 * PAD, 3)]
         pcm.write(frames + b'\x00\x00' * int(GAP * RATE)); t += dur + GAP
     with tempfile.NamedTemporaryFile(suffix='.raw') as raw:
         raw.write(pcm.getvalue()); raw.flush()

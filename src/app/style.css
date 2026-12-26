@@ -619,3 +619,4 @@ button.stat-row { cursor: pointer; min-height: 30px; } .stat-row.dim { color: #9
   .riichi-panel.waiting .wp-tiles img { width: 14px; height: 19px; }
   .riichi-panel.waiting .rp-hide { font-size: 11px; padding: 1px 8px; }
 }
+.options .credits { font-size: 11px; color: #5A6478; }

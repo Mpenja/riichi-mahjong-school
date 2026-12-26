@@ -1,4 +1,5 @@
 import type { SoundManager } from '../audio/sound';
+import { voiceCredits } from '../audio/voices';
 import { toast } from './menu';
 import type { TermId } from '../explain/terms';
 import { DEFAULT_BACKS } from '../render/tileArt';
@@ -20,12 +21,17 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
   const teachLock = extras.teachingLockedAt ?? null;
   const wrap = document.createElement('div');
   wrap.className = 'overlay';
-  const s = sound.settings.sfx;
+  const s = sound.settings.sfx, v = sound.settings.voice;
   wrap.innerHTML = `<div class="panel options">
     <h2>Options</h2>
     <label class="opt" for="opt-name">Your name <input type="text" id="opt-name" maxlength="${NAME_MAX}" autocomplete="nickname" value="${esc(o.playerName)}"></label>
     <label class="opt"><input type="checkbox" id="opt-sfx" ${s.enabled ? 'checked' : ''}> Sound effects</label>
     <label class="opt" for="opt-vol">Volume <input type="range" id="opt-vol" min="0" max="100" step="1" value="${Math.round(s.volume * 100)}"></label>
+    <label class="opt"><input type="checkbox" id="opt-voice" ${v.enabled ? 'checked' : ''}> Voices</label>
+    <label class="opt" for="opt-vvol">Voice volume <input type="range" id="opt-vvol" min="0" max="100" step="1" value="${Math.round(v.volume * 100)}"></label>
+    <label class="opt"><input type="checkbox" id="opt-react" ${sound.voiceExtras.reactions ? 'checked' : ''}> Reactions (a groan when someone deals in, a squeak at a riichi)</label>
+    <label class="opt"><input type="checkbox" id="opt-you" ${sound.voiceExtras.you ? 'checked' : ''}> A voice for your own calls</label>
+    <p class="opt credits">Voices: ${voiceCredits().map(esc).join(', ')}</p>
     <div class="opt">Tile backs (alternate every hand):
       <label>Set A <input type="color" id="opt-a" value="${o.backs.A}"></label>
       <label>Set B <input type="color" id="opt-b" value="${o.backs.B}"></label>
@@ -59,6 +65,10 @@ export function showOptions(o: AppOptions, sound: SoundManager, extras: { onRese
     <div class="row"><button class="btn" id="opt-done">Done</button></div></div>`;
   document.body.append(wrap);
   const $ = <T extends HTMLElement>(id: string) => wrap.querySelector(`#${id}`) as T;
+  $<HTMLInputElement>('opt-voice').addEventListener('change', e => sound.setEnabled('voice', (e.target as HTMLInputElement).checked));
+  $<HTMLInputElement>('opt-vvol').addEventListener('input', e => sound.setVolume('voice', Number((e.target as HTMLInputElement).value) / 100));
+  $<HTMLInputElement>('opt-react').addEventListener('change', e => sound.setVoiceExtras({ reactions: (e.target as HTMLInputElement).checked }));
+  $<HTMLInputElement>('opt-you').addEventListener('change', e => sound.setVoiceExtras({ you: (e.target as HTMLInputElement).checked }));
   $<HTMLInputElement>('opt-sfx').addEventListener('change', e => sound.setEnabled('sfx', (e.target as HTMLInputElement).checked));
   $<HTMLInputElement>('opt-vol').addEventListener('input', e => { sound.setVolume('sfx', Number((e.target as HTMLInputElement).value) / 100); sound.play('discard'); });
   $<HTMLButtonElement>('opt-reset').addEventListener('click', () => { $<HTMLInputElement>('opt-a').value = DEFAULT_BACKS.A; $<HTMLInputElement>('opt-b').value = DEFAULT_BACKS.B; });
